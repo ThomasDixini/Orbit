@@ -195,6 +195,25 @@
   background: rgba(255, 255, 255, 0.08);
 }
 
+.step.extend-block {
+  flex-basis: 28px;
+  font-size: 11px;
+}
+
+/* Extra time given to the block today; a button while the block can still be put back to plan. */
+.extra {
+  font-size: 11px;
+  color: var(--color-mint);
+}
+
+.remove-extension {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: rgba(var(--color-mint-rgb), 0.12);
+  cursor: pointer;
+}
+
 /* The pill look shared by the outcome label and the category badge. */
 .outcome-label,
 .category-badge {
@@ -264,6 +283,21 @@
 }
 
 @container (max-width: 520px) {
+  /* The badges wrap before the name and time do. */
+  .block.is-extended .block-name,
+  .block.is-extended .block-range {
+    white-space: nowrap;
+  }
+
+  /* The extra time needs the room; the category stays as its dot. */
+  .block.is-extended .category-badge {
+    gap: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 0;
+  }
+
   .block-slot.is-ended[class*='shares-row'] .done-check,
   .block-slot.is-ended[class*='shares-row'] .block-range,
   .block-slot.is-ended[class*='shares-row'] .ui-dot {

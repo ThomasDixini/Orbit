@@ -136,6 +136,22 @@ public sealed class RoutineEndpointsTests : IDisposable
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
+    [Fact]
+    public async Task BlockExtension_IsStoredListedForItsDayAndRemoved()
+    {
+        await CreateLanguagesCategoryAsync();
+        await SaveWeekdaysAsync();
+        const string path = "/routines/weekdays/days/2026-10-27/blocks/csharp/extension";
+
+        var response = await _client.PutAsJsonAsync(path, new { minutes = 30 });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await _client.GetStringAsync("/block-extensions?date=2026-10-27"))
+            .ShouldBe("""[{"routineId":"weekdays","blockId":"csharp","minutes":30}]""");
+        (await _client.DeleteAsync(path)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await _client.GetStringAsync("/block-extensions?date=2026-10-27")).ShouldBe("[]");
+    }
+
     /// <summary>
     /// Stores the weekday routine, failing the test right away if that does not work: deletes and undos
     /// answer 204 and unknown blocks 404 even when nothing was saved, so those tests would pass anyway.

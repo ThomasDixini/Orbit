@@ -295,3 +295,26 @@ describe('Today filtering tasks by block', () => {
     expect(element.querySelector('.tasks:not(.not-today) .task-category')).toBeNull();
   });
 });
+
+describe('Today block extension', () => {
+  const nowRange = (element: HTMLElement) => text(element, '.now-card .meta .ui-tabular');
+
+  it('gives the running block more time today, and takes it back', async () => {
+    const outcomes = new FakeBlockOutcomesGateway();
+    const element = await openToday(
+      new FixedClock(new Date(2026, 9, 26, 14, 10)),
+      SAMPLE_ROUTINES,
+      outcomes,
+    );
+    const planned = nowRange(element);
+
+    press(element, 'Extend C# study by 15 minutes');
+    press(element, 'Extend C# study by 15 minutes');
+    const extended = nowRange(element);
+    press(element, 'Remove the extension of C# study');
+
+    expect(outcomes.extended.map((call) => call.extension.minutes)).toEqual([15, 30]);
+    expect(extended).not.toBe(planned);
+    expect([nowRange(element), outcomes.removedExtensions.length]).toEqual([planned, 1]);
+  });
+});

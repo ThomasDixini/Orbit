@@ -24,6 +24,8 @@ interface TimelineBlockView {
   readonly width: number;
   readonly isNow: boolean;
   readonly isSelected: boolean;
+  /** Extra minutes the block got today. */
+  readonly extraMinutes?: number;
   /** Set once the block was completed or skipped today. */
   readonly outcome?: BlockOutcomeKind;
   /** Drawn on a single line because the block is short. */
@@ -59,6 +61,12 @@ export class DayTimeline {
   readonly outcomes = input<ReadonlyMap<string, BlockOutcomeKind>>(new Map());
   /** Planned length in minutes of each ended block, used when the day is not running. */
   readonly plannedLengths = input<ReadonlyMap<string, number>>(new Map());
+  /** Extra minutes of each extended block, by block id. */
+  readonly extensions = input<ReadonlyMap<string, number>>(new Map());
+  /** Emits the id of a pending block that gets more time today. */
+  readonly extend = output<string>();
+  /** Emits the id of a block to put back to its planned length. */
+  readonly removeExtension = output<string>();
   /** Emits the id of an ended block the user wants back as it was planned. */
   readonly undo = output<string>();
   /** The block picked to filter the day's tasks, if any. */
@@ -110,6 +118,7 @@ export class DayTimeline {
       isNow: isRunning,
       isSelected: block.id === this.selectedBlockId(),
       outcome,
+      extraMinutes: this.extensions().get(block.id),
       isCompact: isCompactBlock(placement.height),
       category,
       ...blockColors(category, isRunning, outcome),

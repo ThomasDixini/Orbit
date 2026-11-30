@@ -3,7 +3,7 @@ import { Clock } from '../../calendar/clock';
 import { isoDate } from '../../calendar/date-label';
 import { minutesOfDay } from '../../calendar/time-of-day';
 import { Category } from '../category';
-import { BlockOutcome } from '../day-plan';
+import { BlockExtension, BlockOutcome } from '../day-plan';
 import { Goal } from '../goal';
 import { Routine } from '../routine';
 import { NO_ROTATION, RoutineRotation } from '../routine-rotation';
@@ -35,6 +35,7 @@ export class DemoRoutines {
   goals: Goal[];
   private readonly outcomes: Map<string, BlockOutcome[]>;
   private readonly completedTasks: Map<string, Set<string>>;
+  private readonly extensions = new Map<string, readonly BlockExtension[]>();
 
   constructor() {
     const now = inject(Clock).now();
@@ -64,6 +65,19 @@ export class DemoRoutines {
   /** Takes back a block's outcome on a day. */
   removeOutcome(day: string, routineId: string, blockId: string): void {
     this.outcomes.set(day, this.withoutOutcome(day, routineId, blockId));
+  }
+
+  /** Extra time blocks got on a day. */
+  extensionsOn(day: string): readonly BlockExtension[] {
+    return this.extensions.get(day) ?? [];
+  }
+
+  /** Sets a block's extra time on a day; zero minutes takes it back. */
+  setExtension(day: string, extension: BlockExtension): void {
+    const others = this.extensionsOn(day).filter(
+      (item) => item.routineId !== extension.routineId || item.blockId !== extension.blockId,
+    );
+    this.extensions.set(day, extension.minutes > 0 ? [...others, extension] : others);
   }
 
   /** Ids of the tasks done on a day. */
