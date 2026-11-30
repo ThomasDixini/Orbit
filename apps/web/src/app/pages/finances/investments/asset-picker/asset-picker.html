@@ -1,0 +1,40 @@
+<span class="ui-muted">{{ 'Asset' | t }}</span>
+<button
+  class="ui-input toggle"
+  type="button"
+  aria-controls="asset-picker-panel"
+  [attr.aria-expanded]="isOpen()"
+  (click)="toggleOpen()"
+>
+  @if (selected().length === 0) {
+    {{ 'All' | t }}
+  } @else if (onlyName(); as name) {
+    {{ name }}
+  } @else {
+    {{ '{count} assets' | t: { count: selected().length } }}
+  }
+  <span aria-hidden="true">▾</span>
+</button>
+@if (isOpen()) {
+  <div class="panel" id="asset-picker-panel" role="group" [attr.aria-label]="'Asset' | t">
+    <button
+      class="ui-button-ghost"
+      type="button"
+      [disabled]="selected().length === 0"
+      (click)="clearAssets.emit()"
+    >
+      {{ 'All' | t }}
+    </button>
+    @for (option of options(); track option.id) {
+      <label class="option">
+        <input
+          type="checkbox"
+          [value]="option.id"
+          [checked]="selected().includes(option.id)"
+          (change)="toggleAsset.emit(option.id)"
+        />
+        <span>{{ option.name }}{{ option.isSold ? ' · ' + ('sold' | t) : '' }}</span>
+      </label>
+    }
+  </div>
+}

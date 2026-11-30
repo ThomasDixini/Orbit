@@ -184,11 +184,55 @@ describe('Investments page', () => {
   it('narrows the cards to one asset picked in the table, and back to all', async () => {
     const { fixture } = await render();
 
-    await clickButton(fixture, 'Show only PETR4');
+    await clickButton(fixture, 'Select PETR4');
     const picked = texts(fixture, '.stat .value')[0];
-    await clickButton(fixture, 'Show only PETR4');
+    await clickButton(fixture, 'Select PETR4');
 
     expect([picked, texts(fixture, '.stat .value')[0]]).toEqual(['R$1,200.00', 'R$1,310.00']);
+  });
+
+  it('adds up the kinds picked together, and a kind pressed again leaves', async () => {
+    const { fixture } = await render();
+
+    await clickButton(fixture, 'Real estate fund');
+    await clickButton(fixture, 'Stock');
+    const both = [texts(fixture, '.stat .label')[0], texts(fixture, '.stat .value')[0]];
+    await clickButton(fixture, 'Real estate fund');
+
+    expect([both, texts(fixture, '.assets .asset .name')]).toEqual([
+      ['Current value · Real estate fund + Stock', 'R$1,310.00'],
+      ['PETR4'],
+    ]);
+  });
+
+  it('adds up the assets picked in the table, in the cards and the movements', async () => {
+    const gateway = new FakeInvestmentsGateway();
+    const itsa4 = {
+      investment: { id: 'itsa4', name: 'ITSA4', kind: 'stock' as const },
+      quantityThousandths: 1000,
+      costCents: 5000,
+      incomeCents: 0,
+    };
+    gateway.portfolioToServe = {
+      ...gateway.portfolioToServe,
+      lines: [...gateway.portfolioToServe.lines, itsa4],
+    };
+    const { fixture } = await render(gateway);
+
+    await clickButton(fixture, 'Select XPML11');
+    await clickButton(fixture, 'Select ITSA4');
+
+    expect([
+      texts(fixture, '.stat .label')[0],
+      texts(fixture, '.stat .value')[0],
+      texts(fixture, '.assets .holding.picked .name'),
+      texts(fixture, '.movement .name'),
+    ]).toEqual([
+      'Current value · XPML11 + ITSA4',
+      'R$160.00',
+      ['XPML11', 'ITSA4'],
+      ['Oct 20 · XPML11 · Buy 10'],
+    ]);
   });
 
   it('charts proventos by month over the period and leaves the history charts empty', async () => {

@@ -132,8 +132,8 @@
         <button
           class="ui-chip"
           type="button"
-          [attr.aria-pressed]="filters().kind === undefined"
-          (click)="pickKind(undefined)"
+          [attr.aria-pressed]="isWholePortfolio()"
+          (click)="pickWholePortfolio()"
         >
           {{ 'Whole portfolio' | t }}
         </button>
@@ -141,30 +141,19 @@
           <button
             class="ui-chip"
             type="button"
-            [attr.aria-pressed]="filters().kind === option.value"
-            (click)="pickKind(option.value)"
+            [attr.aria-pressed]="filters().kinds.includes(option.value)"
+            (click)="toggleKind(option.value)"
           >
             {{ option.label | t }}
           </button>
         }
       </div>
-      <label class="asset-picker">
-        <span class="ui-muted">{{ 'Asset' | t }}</span>
-        <select
-          class="ui-input"
-          name="asset"
-          [value]="filters().investmentId ?? ''"
-          (change)="pickAsset($any($event.target).value || undefined)"
-        >
-          <option value="">{{ 'All' | t }}</option>
-          @for (line of pickerLines(); track line.investment.id) {
-            <option [value]="line.investment.id">
-              {{ line.investment.name
-              }}{{ isClosed(line.investment.id) ? ' · ' + ('sold' | t) : '' }}
-            </option>
-          }
-        </select>
-      </label>
+      <app-asset-picker
+        [options]="assetOptions()"
+        [selected]="filters().investmentIds"
+        (toggleAsset)="toggleAsset($event)"
+        (clearAssets)="clearAssets()"
+      />
       <button
         class="ui-chip"
         type="button"
@@ -304,7 +293,9 @@
     <section class="ui-card card" [attr.aria-label]="'Holdings' | t">
       <div class="card-head">
         <h2 class="card-title">{{ 'Your assets' | t }}</h2>
-        <span class="ui-muted hint">{{ 'Click an asset to see only it above.' | t }}</span>
+        <span class="ui-muted hint">{{
+          'Click assets to see them above, added together.' | t
+        }}</span>
       </div>
       @if (tableLines().length > 0) {
         <div class="table-wrap">
@@ -327,15 +318,15 @@
               @for (line of tableLines(); track line.investment.id) {
                 <tr
                   class="holding"
-                  [class.picked]="filters().investmentId === line.investment.id"
+                  [class.picked]="isPicked(line.investment.id)"
                   [attr.data-kind]="line.investment.kind"
                 >
                   <th scope="row" class="asset">
                     <button
                       class="asset-button"
                       type="button"
-                      [attr.aria-pressed]="filters().investmentId === line.investment.id"
-                      [attr.aria-label]="'Show only {name}' | t: { name: line.investment.name }"
+                      [attr.aria-pressed]="isPicked(line.investment.id)"
+                      [attr.aria-label]="'Select {name}' | t: { name: line.investment.name }"
                       (click)="toggleAsset(line.investment.id)"
                     >
                       <span class="name">{{ line.investment.name }}</span>
@@ -468,11 +459,11 @@
       />
     }
 
-    @if (balanceInvestments().length > 0) {
+    @if (statementInvestments().length > 0) {
       <app-balance-history
         title="Deposits and withdrawals"
         [kinds]="depositKinds"
-        [entries]="balanceEntries()"
+        [entries]="selectedEntries()"
         [investmentNames]="investmentNames()"
         (remove)="removeBalanceEntry($event)"
       />
@@ -480,7 +471,7 @@
       <app-balance-history
         title="Yield and what is taken out of it"
         [kinds]="yieldKinds"
-        [entries]="balanceEntries()"
+        [entries]="selectedEntries()"
         [investmentNames]="investmentNames()"
         (remove)="removeBalanceEntry($event)"
       />

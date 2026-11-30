@@ -152,3 +152,29 @@ test('an investment keeps its risk rating and the notes written about it', async
   await expect(investments.notes(note)).toHaveCount(1);
   expect(await investments.horizontalOverflow()).toBe(0);
 });
+
+test('two assets picked together are followed side by side', async ({ page }) => {
+  const first = uniqueName(test.info(), 'WEGE');
+  const second = uniqueName(test.info(), 'EGIE');
+  await page.clock.setFixedTime(ownMonth(test.info(), FIRST_SLOT + 6));
+  await investments.goto();
+  for (const name of [first, second]) {
+    await investments.addInvestment(name, '10,00');
+    await investments.trade(name, 'Buy', '1', '10,00');
+    await expect(investments.holding(name).getByRole('cell').first()).toHaveText('1');
+  }
+
+  await page.getByRole('button', { name: `Select ${first}` }).click();
+  await page.getByRole('button', { name: `Select ${second}` }).click();
+
+  // The card names them in the order of the table, which depends on their values.
+  const card = page.getByText(/^Current value · /);
+  await expect(card).toContainText(first);
+  await expect(card).toContainText(second);
+  await expect(investments.movements(first)).toHaveCount(1);
+  await expect(investments.movements(second)).toHaveCount(1);
+  await expect(page.getByRole('region', { name: 'Movements' }).getByRole('listitem')).toHaveCount(
+    2,
+  );
+  expect(await investments.horizontalOverflow()).toBe(0);
+});

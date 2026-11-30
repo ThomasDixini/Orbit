@@ -6,6 +6,8 @@ import {
   distribution,
   filterLines,
   incomeByMonth,
+  isNarrowed,
+  toggled,
   lineValueCents,
   periodPerformance,
 } from './investments-analytics';
@@ -30,14 +32,30 @@ describe('investments analytics', () => {
     expect(lineValueCents(line('a', 'stock', 500))).toBe(500);
   });
 
-  it('filters lines by kind and by investment', () => {
+  it('filters lines by the kinds and the investments picked', () => {
     const lines = [line('a', 'stock', 1), line('b', 'fund', 1), line('c', 'stock', 1)];
+    const ids = (kinds: PortfolioLine['investment']['kind'][], investmentIds: string[]) =>
+      filterLines(lines, { kinds, investmentIds }).map((item) => item.investment.id);
 
     expect([
-      filterLines(lines, {}).length,
-      filterLines(lines, { kind: 'stock' }).map((item) => item.investment.id),
-      filterLines(lines, { kind: 'stock', investmentId: 'c' }).map((item) => item.investment.id),
-    ]).toEqual([3, ['a', 'c'], ['c']]);
+      ids([], []),
+      ids(['stock'], []),
+      ids(['stock', 'fund'], []),
+      ids([], ['a', 'b']),
+      ids(['stock'], ['b', 'c']),
+    ]).toEqual([['a', 'b', 'c'], ['a', 'c'], ['a', 'b', 'c'], ['a', 'b'], ['c']]);
+  });
+
+  it('says whether anything is picked', () => {
+    expect([
+      isNarrowed({ kinds: [], investmentIds: [] }),
+      isNarrowed({ kinds: ['fund'], investmentIds: [] }),
+      isNarrowed({ kinds: [], investmentIds: ['a'] }),
+    ]).toEqual([false, true, true]);
+  });
+
+  it('adds an item that is not in the list and takes out one that is', () => {
+    expect([toggled(['a'], 'b'), toggled(['a', 'b'], 'a')]).toEqual([['a', 'b'], ['b']]);
   });
 
   it('adds up proventos of the chosen investments by month', () => {

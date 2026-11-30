@@ -30,9 +30,11 @@ import {
   distribution,
   filterLines,
   incomeByMonth,
+  isNarrowed,
   lineValueCents,
   periodPerformance,
   rebaseToFirst,
+  toggled,
 } from '../../../core/finances/investments-analytics';
 import { appreciationMonths } from '../../../core/finances/monthly-appreciation';
 import { InvestmentsStore } from '../../../core/finances/investments-store';
@@ -72,6 +74,8 @@ import { PortfolioDistribution } from './portfolio-distribution/portfolio-distri
 import { ReturnAfterTax } from './return-after-tax/return-after-tax';
 import { TradeFields, TradeForm } from './trade-form/trade-form';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { Translator } from '../../../core/i18n/translator';
+import { AssetOption, AssetPicker } from './asset-picker/asset-picker';
 
 /** The inline form open above the lists, if any. */
 type Panel =
@@ -90,12 +94,18 @@ interface Stat {
 }
 
 const CLOSED: Panel = { kind: 'closed' };
-const DEFAULT_FILTERS: InvestmentFilters = { period: { kind: 'months', months: 12 } };
+const DEFAULT_FILTERS: InvestmentFilters = {
+  kinds: [],
+  investmentIds: [],
+  period: { kind: 'months', months: 12 },
+};
+/** Up to how many picked investments the card names; beyond that it counts them. */
+const NAMED_ASSETS = 2;
 /** How many movements the list shows at first, and how many more each press of its arrow adds. */
 const MOVEMENTS_PAGE_SIZE = 10;
 
 /**
- * Investments: the portfolio (what is held, what it cost, what it is worth) narrowed by kind, asset and
+ * Investments: the portfolio (what is held, what it cost, what it is worth) narrowed by kinds, assets and
  * period, with charts, how it splits between kinds, the table of assets, and the purchases, sales and
  * proventos behind it. Prices are typed by hand; the CDI comes from the Central Bank through the API.
  * Charts that need month-end history stay empty until the API sends it.
@@ -104,6 +114,7 @@ const MOVEMENTS_PAGE_SIZE = 10;
   selector: 'app-finances-investments',
   imports: [
     TranslatePipe,
+    AssetPicker,
     PageHeading,
     LoadFailed,
     InvestmentForm,
@@ -132,6 +143,7 @@ export class Investments {
   private readonly store = inject(InvestmentsStore);
   private readonly periodRates = inject(PeriodRatesStore);
   private readonly locale = inject(LOCALE_ID);
+  private readonly translator = inject(Translator);
 
   protected readonly today = this.store.today;
   protected readonly isLoaded = this.store.isLoaded;
@@ -146,7 +158,7 @@ export class Investments {
   protected readonly hasMoreMovements = computed(
     () => this.movements().length > this.shownMovements(),
   );
-  /** The movements of the class or asset picked, sold ones included; every movement when none is. */
+  /** The movements of the classes or assets picked, sold ones included; every movement when none is. */
   protected readonly movements = computed(() => {
     const ids = new Set(this.selected().map((line) => line.investment.id));
     return this.store.movements().filter((movement) => ids.has(movement.investmentId));
@@ -171,8 +183,14 @@ export class Investments {
     const portfolio = this.store.portfolio();
     return portfolio === undefined ? new Set<string>() : closedInvestmentIds(portfolio);
   });
-  /** What the asset picker offers: the assets of the class, with the sold ones, so their history can be read. */
-  protected readonly pickerLines = computed(() => this.sortedTableLines());
+  /** What the asset picker offers: the assets of the classes, with the sold ones, so their history can be read. */
+  protected readonly assetOptions = computed<AssetOption[]>(() =>
+    this.sortedTableLines().map((line) => ({
+      id: line.investment.id,
+      name: line.investment.name,
+      isSold: this.closedIds().has(line.investment.id),
+    })),
+  );
   protected readonly appreciationInvestments = computed(() =>
     this.selected().map((line) => line.investment),
   );
@@ -189,12 +207,12 @@ export class Investments {
   );
   protected readonly showClosed = signal(false);
   protected readonly balanceEntries = computed(() => this.store.portfolio()?.balanceEntries ?? []);
-  protected readonly balanceInvestments = computed(() =>
-    this.lines()
-      .map((line) => line.investment)
-      .filter(isBalanceTracked),
-  );
-  /** The balance-tracked investments the filters leave in, for the monthly statement. */
+  /** The statement lines of the investments the filters leave in, for the two histories. */
+  protected readonly selectedEntries = computed(() => {
+    const ids = this.selectedIds();
+    return this.balanceEntries().filter((entry) => ids.has(entry.investmentId));
+  });
+  /** The balance-tracked investments the filters leave in, for the statement and the histories. */
   protected readonly statementInvestments = computed(() =>
     this.selected()
       .map((line) => line.investment)
@@ -284,8 +302,21 @@ export class Investments {
     this.pickedMonth.update((current) => (current === month ? undefined : month));
   }
 
-  protected pickKind(kind: InvestmentKind | undefined): void {
-    this.filters.update((current) => ({ ...current, kind, investmentId: undefined }));
+  // The picked assets are dropped, since they may not belong to the kinds now shown.
+  protected toggleKind(kind: InvestmentKind): void {
+    this.filters.update((current) => ({
+      ...current,
+      kinds: toggled(current.kinds, kind),
+      investmentIds: [],
+    }));
+  }
+
+  protected pickWholePortfolio(): void {
+    this.filters.update((current) => ({ ...current, kinds: [], investmentIds: [] }));
+  }
+
+  protected isWholePortfolio(): boolean {
+    return !isNarrowed(this.filters());
   }
 
   protected toggleComparison(id: ComparisonId): void {
@@ -304,13 +335,20 @@ export class Investments {
     this.filters.update((current) => ({ ...current, period }));
   }
 
-  protected pickAsset(investmentId: string | undefined): void {
-    this.filters.update((current) => ({ ...current, investmentId }));
+  /** Adds the asset to the picked ones, or takes it out; with none left, all are shown again. */
+  protected toggleAsset(investmentId: string): void {
+    this.filters.update((current) => ({
+      ...current,
+      investmentIds: toggled(current.investmentIds, investmentId),
+    }));
   }
 
-  /** Clicking the asset already picked goes back to all of them. */
-  protected toggleAsset(investmentId: string): void {
-    this.pickAsset(this.filters().investmentId === investmentId ? undefined : investmentId);
+  protected clearAssets(): void {
+    this.filters.update((current) => ({ ...current, investmentIds: [] }));
+  }
+
+  protected isPicked(investmentId: string): boolean {
+    return this.filters().investmentIds.includes(investmentId);
   }
 
   protected async saveInvestment(draft: InvestmentDraft): Promise<void> {
@@ -433,7 +471,7 @@ export class Investments {
   }
 
   private sortedTableLines(): PortfolioLine[] {
-    return filterLines(this.lines(), { kind: this.filters().kind }).sort(
+    return filterLines(this.lines(), { kinds: this.filters().kinds, investmentIds: [] }).sort(
       (first, second) => lineValueCents(second) - lineValueCents(first),
     );
   }
@@ -450,14 +488,19 @@ export class Investments {
     return `Portfolio: ${formatMoney(portfolio.totals.valueCents, this.locale)}`;
   }
 
+  // The kinds are translated here because the joined text matches no key of the dictionary.
   private describeScope(): string {
-    const { investmentId, kind } = this.filters();
-    if (investmentId !== undefined) {
-      return (
-        this.lines().find((line) => line.investment.id === investmentId)?.investment.name ?? ''
-      );
+    const { investmentIds, kinds } = this.filters();
+    if (investmentIds.length > NAMED_ASSETS) {
+      return this.translator.translate('{count} assets', { count: investmentIds.length });
     }
-    return kind === undefined ? 'whole portfolio' : investmentKindLabel(kind);
+    if (investmentIds.length > 0) {
+      return this.selected()
+        .map((line) => line.investment.name)
+        .join(' + ');
+    }
+    if (kinds.length === 0) return 'whole portfolio';
+    return kinds.map((kind) => this.translator.translate(investmentKindLabel(kind))).join(' + ');
   }
 
   private describeStats(): Stat[] {
@@ -484,7 +527,7 @@ export class Investments {
 
   /**
    * The return of the period when month-end figures cover it; otherwise the return since purchase, the
-   * only one known for a single investment or class, since the history is the whole portfolio's.
+   * only one known when the selection has no month-end history.
    */
   private returnStat(sincePurchasePercent: number): Stat {
     const inPeriod = periodPerformance(this.selectedHistory());
@@ -509,11 +552,11 @@ export class Investments {
     const lines = this.selected();
     const cost = lines.reduce((total, line) => total + line.costCents, 0);
     const value = lines.reduce((total, line) => total + lineValueCents(line), 0);
-    const { investmentId, kind } = this.filters();
-    const isWhole = investmentId === undefined && kind === undefined;
     return {
       returnPercent: this.percentOf(value - cost, cost),
-      cdiPercent: isWhole ? this.store.portfolio()?.performance?.cdiPercent : undefined,
+      cdiPercent: this.isWholePortfolio()
+        ? this.store.portfolio()?.performance?.cdiPercent
+        : undefined,
     };
   }
 
@@ -526,8 +569,7 @@ export class Investments {
 
   private describeCdiComparison(): string {
     const performance = this.store.portfolio()?.performance;
-    const isWhole = this.filters().kind === undefined && this.filters().investmentId === undefined;
-    if (performance === undefined || !isWhole) return 'Since purchase';
+    if (performance === undefined || !this.isWholePortfolio()) return 'Since purchase';
     return `CDI on the same money: ${formatPercent(performance.cdiPercent, this.locale)}`;
   }
 
@@ -558,9 +600,8 @@ export class Investments {
   }
 
   private historyOver(months: readonly string[]): (MonthlyPoint | undefined)[] {
-    const { kind, investmentId } = this.filters();
     const portfolio = this.store.portfolio();
-    if (kind === undefined && investmentId === undefined) {
+    if (this.isWholePortfolio()) {
       const history = portfolio?.history ?? [];
       return months.map((month) => history.find((point) => point.month === month));
     }
@@ -572,12 +613,10 @@ export class Investments {
 
   /** Every month the history of the selection covers, oldest first, not only the ones of the period. */
   private historyMonths(): string[] {
-    const { kind, investmentId } = this.filters();
     const portfolio = this.store.portfolio();
-    const histories =
-      kind === undefined && investmentId === undefined
-        ? [portfolio?.history ?? []]
-        : [...this.selectedIds()].map((id) => portfolio?.investmentHistories?.[id] ?? []);
+    const histories = this.isWholePortfolio()
+      ? [portfolio?.history ?? []]
+      : [...this.selectedIds()].map((id) => portfolio?.investmentHistories?.[id] ?? []);
     const keys = new Set(histories.flatMap((history) => history.map((point) => point.month)));
     return [...keys].sort((first, second) => first.localeCompare(second));
   }

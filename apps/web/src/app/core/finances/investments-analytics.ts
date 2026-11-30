@@ -10,12 +10,15 @@ import {
 
 import { DayRange, Period } from './period';
 
-/** What the page narrows the portfolio to; an absent field means everything. */
+/** What the page narrows the portfolio to; an empty list means everything. */
 export interface InvestmentFilters {
-  readonly kind?: InvestmentKind;
-  readonly investmentId?: string;
+  readonly kinds: readonly InvestmentKind[];
+  readonly investmentIds: readonly string[];
   readonly period: Period;
 }
+
+/** The part of the filters that says which investments are looked at. */
+export type InvestmentSelection = Pick<InvestmentFilters, 'kinds' | 'investmentIds'>;
 
 /** One class of investment and its share of the portfolio. */
 export interface DistributionSlice {
@@ -33,18 +36,36 @@ export function lineValueCents(line: Pick<PortfolioLine, 'valueCents' | 'costCen
 }
 
 /**
- * The lines of one kind and/or one investment; all of them when neither is given.
- * @example filterLines(lines, { kind: 'stock' }).length
+ * The lines of any of the picked kinds and, when investments are picked, only those; all of them when
+ * nothing is picked.
+ * @example filterLines(lines, { kinds: ['stock', 'fund'], investmentIds: [] }).length
  */
 export function filterLines(
   lines: readonly PortfolioLine[],
-  filters: Pick<InvestmentFilters, 'kind' | 'investmentId'>,
+  selection: InvestmentSelection,
 ): PortfolioLine[] {
+  const { kinds, investmentIds } = selection;
   return lines.filter(
     (line) =>
-      (filters.kind === undefined || line.investment.kind === filters.kind) &&
-      (filters.investmentId === undefined || line.investment.id === filters.investmentId),
+      (kinds.length === 0 || kinds.includes(line.investment.kind)) &&
+      (investmentIds.length === 0 || investmentIds.includes(line.investment.id)),
   );
+}
+
+/**
+ * Whether anything is picked, so the figures are not the whole portfolio's.
+ * @example isNarrowed({ kinds: [], investmentIds: ['petr4'] }) // true
+ */
+export function isNarrowed(selection: InvestmentSelection): boolean {
+  return selection.kinds.length > 0 || selection.investmentIds.length > 0;
+}
+
+/**
+ * The list with the item taken out when it is there, or added at the end when it is not.
+ * @example toggled(['stock'], 'fund') // ['stock', 'fund']
+ */
+export function toggled<TItem>(items: readonly TItem[], item: TItem): TItem[] {
+  return items.includes(item) ? items.filter((other) => other !== item) : [...items, item];
 }
 
 /**

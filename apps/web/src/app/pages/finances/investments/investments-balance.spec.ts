@@ -309,6 +309,38 @@ describe('Investments page: investments followed by balance', () => {
   });
 });
 
+describe('Investments page: histories of a selection', () => {
+  it('leaves out the statement and histories of investments not picked', async () => {
+    const { fixture } = await render(WITH_CAIXINHA);
+
+    await clickButton(fixture, 'Stock');
+
+    expect(texts(fixture, 'app-balance-statement, app-balance-history')).toEqual([]);
+  });
+
+  it('adds up the histories of the investments picked together in the charts', async () => {
+    const point = (valueCents: number, returnPercent: number) => ({
+      valueCents,
+      appliedCents: 1000,
+      returnPercent,
+      cdiPercent: 0,
+    });
+    const history = [
+      { month: '2026-09', ...point(1000, 0) },
+      { month: '2026-10', ...point(1100, 10) },
+    ];
+    const { fixture } = await render({
+      ...WITH_CAIXINHA,
+      investmentHistories: { caixinha: history, petr4: history },
+    });
+
+    await clickButton(fixture, 'Select Caixinha Nubank');
+    await clickButton(fixture, 'Select PETR4');
+
+    expect(texts(fixture, '.stat .value')[2]).toBe('+10.00%');
+  });
+});
+
 describe('Investments page: charts of one investment', () => {
   const WITH_HISTORY: Portfolio = {
     ...WITH_CAIXINHA,
@@ -336,8 +368,7 @@ describe('Investments page: charts of one investment', () => {
     const { fixture } = await render(WITH_HISTORY);
     const before = texts(fixture, 'app-line-chart:nth-of-type(2) .empty');
 
-    fill(fixture, 'select[name="asset"]', 'caixinha');
-    await flush(fixture);
+    await clickButton(fixture, 'Select Caixinha Nubank');
 
     expect([before, texts(fixture, 'app-line-chart:nth-of-type(2) .empty')]).toEqual([
       ['No history yet.'],
@@ -349,9 +380,15 @@ describe('Investments page: charts of one investment', () => {
 describe('Investments page: a sold investment picked on its own', () => {
   it('can be picked and then lists only its own movements', async () => {
     const { fixture } = await render(WITH_SOLD_CDB);
-    const options = texts(fixture, 'select[name="asset"] option');
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('app-asset-picker .toggle')!
+      .click();
+    fixture.detectChanges();
+    const options = texts(fixture, 'app-asset-picker label');
 
-    fill(fixture, 'select[name="asset"]', 'cdb');
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLInputElement>('app-asset-picker input[value="cdb"]')!
+      .click();
     await flush(fixture);
 
     expect([
