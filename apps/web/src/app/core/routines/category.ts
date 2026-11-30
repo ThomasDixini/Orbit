@@ -8,7 +8,7 @@ export interface Category {
 
 const HEX_COLOR_PATTERN = /^#([0-9a-f]{6})$/i;
 
-/** Accent choices offered when creating a category, in picker order. */
+/** Ready-made accents offered for a category, in picker order; any other `#RRGGBB` is also valid. */
 export const CATEGORY_SWATCHES: readonly { readonly color: string; readonly label: string }[] = [
   { color: '#86EFAC', label: 'Green' },
   { color: '#7DD3FC', label: 'Blue' },
@@ -16,6 +16,12 @@ export const CATEGORY_SWATCHES: readonly { readonly color: string; readonly labe
   { color: '#FBBF24', label: 'Amber' },
   { color: '#FCA5A5', label: 'Coral' },
   { color: '#C4B5FD', label: 'Lilac' },
+  { color: '#F87171', label: 'Red' },
+  { color: '#FB923C', label: 'Orange' },
+  { color: '#FDE047', label: 'Yellow' },
+  { color: '#BEF264', label: 'Lime' },
+  { color: '#5EEAD4', label: 'Teal' },
+  { color: '#A5B4FC', label: 'Indigo' },
 ];
 
 /**

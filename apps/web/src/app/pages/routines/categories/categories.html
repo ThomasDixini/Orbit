@@ -47,19 +47,7 @@
         </label>
         <fieldset class="ui-fieldset">
           <legend class="ui-legend">{{ 'Color' | t }}</legend>
-          <div class="swatches">
-            @for (swatch of swatches; track swatch.color) {
-              <button
-                class="swatch"
-                type="button"
-                [attr.aria-label]="swatch.label | t"
-                [attr.aria-pressed]="swatch.color === newColor()"
-                (click)="newColor.set(swatch.color)"
-              >
-                <span class="swatch-color" [style.background]="swatch.color"></span>
-              </button>
-            }
-          </div>
+          <app-color-picker [swatches]="swatches" [(color)]="newColor" />
         </fieldset>
         <div class="form-actions">
           <button class="ui-button-primary" type="submit">{{ 'Create' | t }}</button>

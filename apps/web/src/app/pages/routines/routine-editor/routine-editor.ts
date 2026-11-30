@@ -4,12 +4,18 @@ import { LoadFailed } from '../../../components/load-failed/load-failed';
 import { PageHeading } from '../../../components/page-heading/page-heading';
 import { IdGenerator } from '../../../core/ids/id-generator';
 import { findCategory } from '../../../core/routines/category';
-import { Routine, WEEKDAY_LABELS, weekdaysLabel } from '../../../core/routines/routine';
+import {
+  MAX_ROUTINE_NAME_LENGTH,
+  Routine,
+  WEEKDAY_LABELS,
+  weekdaysLabel,
+} from '../../../core/routines/routine';
 import { RoutineRotationStore } from '../../../core/routines/routine-rotation-store';
 import { dayClashes } from '../../../core/routines/routine-schedule';
 import {
   BlockChanges,
   appendBlock,
+  duplicateRoutine,
   newRoutine,
   removeBlock,
   toggleDay,
@@ -20,8 +26,10 @@ import { RoutinePartition } from './routine-partition/routine-partition';
 import { RoutineSummary } from './routine-summary/routine-summary';
 import { RotationPlan } from './rotation-plan/rotation-plan';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { Translator } from '../../../core/i18n/translator';
 
 const UNCATEGORIZED_COLOR = '#8A8A94';
+const COPY_NAME = '{name} (copy)';
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'failed' | 'delete-failed';
 
@@ -50,6 +58,7 @@ export class RoutineEditor {
   private readonly store = inject(RoutinesStore);
   private readonly rotationStore = inject(RoutineRotationStore);
   private readonly ids = inject(IdGenerator);
+  private readonly translator = inject(Translator);
   /** Unsaved edits per routine id, so switching templates keeps them until "Save routine". */
   private readonly edits = signal<ReadonlyMap<string, Routine>>(new Map());
   private readonly selectedId = signal<string | undefined>(undefined);
@@ -126,9 +135,15 @@ export class RoutineEditor {
 
   /** Opens a blank routine as an unsaved draft; it is stored on "Save routine". */
   protected createRoutine(): void {
-    const routine = newRoutine(this.ids.next());
-    this.edits.update((edits) => new Map(edits).set(routine.id, routine));
-    this.selectRoutine(routine.id);
+    this.openDraft(newRoutine(this.ids.next()));
+  }
+
+  /** Opens a copy of what is on screen, unsaved edits included, as another unsaved draft. */
+  protected duplicate(): void {
+    const draft = this.draft();
+    if (draft === undefined) return;
+    const name = this.copyName(draft.name || this.translator.translate('Untitled'));
+    this.openDraft(duplicateRoutine(draft, name, () => this.ids.next()));
   }
 
   protected rename(name: string): void {
@@ -180,6 +195,18 @@ export class RoutineEditor {
   }
 
   protected readonly valueOf = fieldValue;
+
+  private openDraft(routine: Routine): void {
+    this.edits.update((edits) => new Map(edits).set(routine.id, routine));
+    this.selectRoutine(routine.id);
+  }
+
+  /** Shortens the original name, never the suffix, so the copy still fits and is told apart. */
+  private copyName(original: string): string {
+    const suffixLength = this.translator.translate(COPY_NAME, { name: '' }).length;
+    const name = original.slice(0, MAX_ROUTINE_NAME_LENGTH - suffixLength).trimEnd();
+    return this.translator.translate(COPY_NAME, { name });
+  }
 
   private edit(change: (routine: Routine) => Routine): void {
     const draft = this.draft();

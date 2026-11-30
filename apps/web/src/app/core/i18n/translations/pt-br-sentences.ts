@@ -227,6 +227,13 @@ export const PT_BR_SENTENCES: Readonly<Record<string, string>> = {
   Amber: 'Âmbar',
   Coral: 'Coral',
   Lilac: 'Lilás',
+  Red: 'Vermelho',
+  Orange: 'Laranja',
+  Yellow: 'Amarelo',
+  Lime: 'Limão',
+  Teal: 'Turquesa',
+  Indigo: 'Índigo',
+  'Custom color': 'Cor personalizada',
   'By frequency': 'Por frequência',
   'By objective': 'Por objetivo',
   'Complete blocks of this category X times in the period.':

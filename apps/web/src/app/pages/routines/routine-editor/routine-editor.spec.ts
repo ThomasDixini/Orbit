@@ -397,4 +397,28 @@ describe('RoutineEditor', () => {
       'Loading your routines…',
     );
   });
+
+  it('duplicates the routine on screen as an unsaved copy', () => {
+    const fixture = createEditor();
+    const names = blockNames(fixture);
+
+    click(fixture, '.duplicate-routine');
+
+    expect([selectedTab(fixture), blockNames(fixture), saveMessage(fixture)]).toEqual([
+      'Weekdays (copy)',
+      names,
+      'Unsaved changes',
+    ]);
+    expect(TestBed.inject(RoutinesStore).routines()).toHaveLength(2);
+  });
+
+  it('shortens a long name so the copy still fits', () => {
+    const fixture = createEditor();
+    const name = element(fixture).querySelector<HTMLInputElement>('.routine-name input')!;
+    changeValue(fixture, name, 'A'.repeat(40));
+
+    click(fixture, '.duplicate-routine');
+
+    expect(selectedTab(fixture)).toBe(`${'A'.repeat(33)} (copy)`);
+  });
 });

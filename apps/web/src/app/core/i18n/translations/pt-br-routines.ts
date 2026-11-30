@@ -103,6 +103,8 @@ export const PT_BR_ROUTINES: Readonly<Record<string, string>> = {
   'Day end': 'Fim do dia',
   'Delete "{Untitled}" and its blocks?': 'Excluir "{Untitled}" e seus blocos?',
   'Delete routine': 'Excluir rotina',
+  'Duplicate routine': 'Duplicar rotina',
+  '{name} (copy)': '{name} (cópia)',
   'Day partition': 'Divisão do dia',
   Block: 'Bloco',
   Start: 'Início',
