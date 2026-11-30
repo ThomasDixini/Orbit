@@ -1,5 +1,6 @@
 import {
   appendBlock,
+  duplicateRoutine,
   newRoutine,
   partitionLaneCount,
   partitionSegments,
@@ -129,5 +130,23 @@ describe('partitionLaneCount', () => {
     const overlap = { id: 'e2', name: 'Overlap', start: '18:30', end: '19:30' };
 
     expect(partitionLaneCount({ ...weekdays, blocks: [evening, overlap] })).toBe(1);
+  });
+});
+
+describe('duplicateRoutine', () => {
+  it('copies hours and blocks under new ids, on no weekday', () => {
+    const block = { id: 'work', name: 'Work', start: '08:00', end: '12:00', categoryId: 'study' };
+    const original = { ...newRoutine('weekdays'), days: [0, 1], blocks: [block] };
+    let next = 0;
+
+    const copy = duplicateRoutine(original, 'Intense', () => `id-${++next}`);
+
+    expect(copy).toEqual({
+      ...original,
+      id: 'id-2',
+      name: 'Intense',
+      days: [],
+      blocks: [{ ...block, id: 'id-1' }],
+    });
   });
 });

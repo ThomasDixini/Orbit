@@ -25,6 +25,9 @@ export interface Routine {
   readonly blocks: readonly RoutineBlock[];
 }
 
+/** The longest routine name the API accepts. */
+export const MAX_ROUTINE_NAME_LENGTH = 40;
+
 export const WEEKDAY_LABELS: readonly string[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 /**

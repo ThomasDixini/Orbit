@@ -33,6 +33,16 @@ export function newRoutine(routineId: string): Routine {
 }
 
 /**
+ * A copy of a routine's hours and blocks under new ids, so neither the routine nor its history is
+ * shared with the original. Like a new routine it applies to no weekday until the user picks some.
+ * @example duplicateRoutine(weekdays, 'Intense', () => ids.next()).blocks.length // 4
+ */
+export function duplicateRoutine(routine: Routine, name: string, nextId: () => string): Routine {
+  const blocks = routine.blocks.map((block) => ({ ...block, id: nextId() }));
+  return { ...routine, id: nextId(), name, days: [], blocks };
+}
+
+/**
  * Adds the weekday when missing, removes it when present.
  * @example toggleDay(weekdays, 5).days // [0, 1, 2, 3, 4, 5]
  */

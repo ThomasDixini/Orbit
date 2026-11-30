@@ -123,6 +123,9 @@
                 </button>
               </div>
             } @else {
+              <button class="ui-button-ghost duplicate-routine" type="button" (click)="duplicate()">
+                {{ 'Duplicate routine' | t }}
+              </button>
               <button
                 class="ui-button-ghost delete-routine"
                 type="button"
