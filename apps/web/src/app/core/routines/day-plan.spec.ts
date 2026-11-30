@@ -100,3 +100,66 @@ describe('planDay', () => {
     expect(times(routine)).toEqual(['shift 22:00-01:30', 'rest 01:30-05:30']);
   });
 });
+
+describe('planDay with extensions', () => {
+  const block = (id: string, start: string, end: string) => ({ id, name: id, start, end });
+  const routine = {
+    id: 'day',
+    name: 'Day',
+    days: [0],
+    start: '13:00',
+    end: '17:00',
+    blocks: [
+      block('study', '13:30', '15:00'),
+      block('call', '15:00', '15:30'),
+      block('podcast', '14:00', '14:30'),
+      block('walk', '16:00', '16:30'),
+    ],
+  };
+  const extension = (minutes: number, blockId = 'study') => ({
+    routineId: 'day',
+    blockId,
+    minutes,
+  });
+  const done = (at: string) => ({
+    routineId: 'day',
+    blockId: 'study',
+    outcome: 'done' as const,
+    at,
+  });
+  const ranges = (plan: ReturnType<typeof planDay>) =>
+    plan.routine.blocks.map((each) => `${each.start}-${each.end}`);
+
+  it('pushes only the blocks the extra time reaches into', () => {
+    const plan = planDay(routine, [], [extension(30)]);
+
+    expect(ranges(plan)).toEqual(['13:30-15:30', '15:30-16:00', '14:00-14:30', '16:00-16:30']);
+  });
+
+  it('carries the push on to the next block once free time runs out', () => {
+    const plan = planDay(routine, [], [extension(75)]);
+
+    expect(ranges(plan)).toEqual(['13:30-16:15', '16:15-16:45', '14:00-14:30', '16:45-17:15']);
+    expect(plan.routine.end).toBe('17:15');
+  });
+
+  it.each([
+    { at: '14:45', expected: ['13:30-14:45', '14:45-15:15'], minutes: undefined },
+    { at: '15:00', expected: ['13:30-15:00', '15:00-15:30'], minutes: undefined },
+    { at: '15:20', expected: ['13:30-15:20', '15:20-15:50'], minutes: 20 },
+  ])('keeps only the extra time used when done at $at', ({ at, expected, minutes }) => {
+    const plan = planDay(routine, [done(at)], [extension(30)]);
+
+    expect([ranges(plan).slice(0, 2), plan.extensions.get('study')]).toEqual([expected, minutes]);
+  });
+
+  it('ignores an extension of another routine or of a block that is gone', () => {
+    const plan = planDay(
+      routine,
+      [],
+      [extension(30, 'gone'), { ...extension(30), routineId: 'x' }],
+    );
+
+    expect([ranges(plan)[0], plan.extensions.size]).toEqual(['13:30-15:00', 0]);
+  });
+});

@@ -1,8 +1,8 @@
 import { Observable } from 'rxjs';
-import { BlockOutcome } from './day-plan';
+import { BlockExtension, BlockOutcome } from './day-plan';
 
 /**
- * Port to wherever the blocks completed or skipped each day are stored. The store depends on
+ * Port to wherever the blocks completed, skipped or extended each day are stored. The store depends on
  * this class only; `app.config.ts` binds it to the HTTP adapter and tests to a fake.
  */
 export abstract class BlockOutcomesGateway {
@@ -14,4 +14,13 @@ export abstract class BlockOutcomesGateway {
 
   /** Removes a block's outcome on an ISO date; removing one that is not there succeeds. */
   abstract undo(isoDay: string, routineId: string, blockId: string): Observable<void>;
+
+  /** Extra time blocks got on an ISO date. */
+  abstract listExtensions(isoDay: string): Observable<readonly BlockExtension[]>;
+
+  /** Sets a block's extra time on an ISO date; setting it again replaces it. */
+  abstract extend(isoDay: string, extension: BlockExtension): Observable<BlockExtension>;
+
+  /** Removes a block's extra time on an ISO date; removing one that is not there succeeds. */
+  abstract removeExtension(isoDay: string, routineId: string, blockId: string): Observable<void>;
 }

@@ -34,6 +34,7 @@ public static class SqlitePersistenceRegistration
         services.AddSingleton<IRoutineRepository, SqliteRoutineRepository>();
         services.AddSingleton<IRoutineRotationRepository, SqliteRoutineRotationRepository>();
         services.AddSingleton<IBlockOutcomeRepository, SqliteBlockOutcomeRepository>();
+        services.AddSingleton<IBlockExtensionRepository, SqliteBlockExtensionRepository>();
         services.AddSingleton<ITaskRepository, SqliteTaskRepository>();
         services.AddSingleton<IFinanceCategoryRepository, SqliteFinanceCategoryRepository>();
         services.AddSingleton<IAccountRepository, SqliteAccountRepository>();

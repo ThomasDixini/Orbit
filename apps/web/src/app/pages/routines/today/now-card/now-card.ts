@@ -41,6 +41,12 @@ export class NowCard {
   readonly complete = output<string>();
   /** Emits the id of the running block when it is skipped. */
   readonly skip = output<string>();
+  /** Extra minutes of each extended block, by block id. */
+  readonly extensions = input<ReadonlyMap<string, number>>(new Map());
+  /** Emits the id of the running block when it gets more time. */
+  readonly extend = output<string>();
+  /** Emits the id of the running block to put back to its planned length. */
+  readonly removeExtension = output<string>();
   /** The block ended most recently, offered for a quick undo. */
   readonly lastEnded = input<EndedBlock | undefined>(undefined);
   /** Emits the id of the ended block to put back as planned. */

@@ -25,7 +25,22 @@
       <button class="ui-button-ghost" type="button" (click)="skip.emit(current.block.id)">
         {{ 'Skip' | t }}
       </button>
+      <button class="ui-button-ghost extend" type="button" (click)="extend.emit(current.block.id)">
+        {{ 'Extend 15 min' | t }}
+      </button>
     </div>
+    @if (extensions().get(current.block.id); as minutes) {
+      <p class="last-ended" role="status">
+        <span>{{ 'Extended by {minutes} min today' | t: { minutes: minutes } }}</span>
+        <button
+          class="ui-link remove-extension"
+          type="button"
+          (click)="removeExtension.emit(current.block.id)"
+        >
+          {{ 'Remove extension' | t }}
+        </button>
+      </p>
+    }
   } @else {
     <div class="row">
       <span class="ui-tag">{{ 'Free time' | t }}</span>

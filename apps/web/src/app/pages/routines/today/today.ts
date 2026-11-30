@@ -4,7 +4,7 @@ import { PageHeading } from '../../../components/page-heading/page-heading';
 import { Clock } from '../../../core/calendar/clock';
 import { isoDate, longDateLabel } from '../../../core/calendar/date-label';
 import { minutesOfDay, toMinutes } from '../../../core/calendar/time-of-day';
-import { isHappening } from '../../../core/routines/day-clock';
+import { MINUTES_PER_DAY, blockLength, isHappening } from '../../../core/routines/day-clock';
 import { dayProgress } from '../../../core/routines/day-timeline';
 import { rotationWeek } from '../../../core/routines/routine-rotation';
 import { RoutineRotationStore } from '../../../core/routines/routine-rotation-store';
@@ -12,7 +12,12 @@ import { activeRoutine } from '../../../core/routines/routine-schedule';
 import { RoutinesStore } from '../../../core/routines/routines-store';
 import { TasksStore } from '../../../core/routines/tasks-store';
 import { BlockOutcomesStore } from '../../../core/routines/block-outcomes-store';
-import { BlockOutcomeKind, planDay } from '../../../core/routines/day-plan';
+import {
+  BlockOutcomeKind,
+  EXTENSION_STEP_MINUTES,
+  MAX_EXTENSION_MINUTES,
+  planDay,
+} from '../../../core/routines/day-plan';
 import { DayTimeline } from './day-timeline/day-timeline';
 import { EndedBlock, NowCard } from './now-card/now-card';
 import { TodayGoals } from './today-goals/today-goals';
@@ -57,10 +62,11 @@ export class Today {
     const week = rotationWeek(this.rotationStore.rotation(), this.routineDay());
     return week?.routineId === this.active()?.routine.id ? week : undefined;
   });
-  /** The running routine's version of the day, with completed and skipped blocks applied. */
+  /** The running routine's version of the day, with extended and ended blocks applied. */
   protected readonly plan = computed(() => {
     const routine = this.active()?.routine;
-    return routine === undefined ? undefined : planDay(routine, this.outcomesStore.outcomes());
+    if (routine === undefined) return undefined;
+    return planDay(routine, this.outcomesStore.outcomes(), this.outcomesStore.extensions());
   });
   protected readonly routine = computed(() => this.plan()?.routine);
   protected readonly outcomes = computed(
@@ -68,6 +74,9 @@ export class Today {
   );
   protected readonly plannedLengths = computed(
     () => this.plan()?.plannedLengths ?? new Map<string, number>(),
+  );
+  protected readonly extensions = computed(
+    () => this.plan()?.extensions ?? new Map<string, number>(),
   );
   /** The block ended most recently today, offered for a quick undo on the Now card. */
   protected readonly lastEnded = computed((): EndedBlock | undefined => {
@@ -128,6 +137,26 @@ export class Today {
   protected undoBlock(blockId: string): void {
     const routine = this.routine();
     if (routine !== undefined) this.outcomesStore.undo(routine.id, blockId);
+  }
+
+  /**
+   * Gives a block another quarter of an hour today only.
+   * @example this.extendBlock('csharp')
+   */
+  protected extendBlock(blockId: string): void {
+    const routine = this.routine();
+    const block = routine?.blocks.find((candidate) => candidate.id === blockId);
+    if (routine === undefined || block === undefined) return;
+    const minutes = (this.extensions().get(blockId) ?? 0) + EXTENSION_STEP_MINUTES;
+    const isTooLong = blockLength(block) + EXTENSION_STEP_MINUTES >= MINUTES_PER_DAY;
+    if (minutes > MAX_EXTENSION_MINUTES || isTooLong) return;
+    this.outcomesStore.extend(routine.id, blockId, minutes);
+  }
+
+  /** Puts an extended block back to its planned length. */
+  protected removeExtension(blockId: string): void {
+    const routine = this.routine();
+    if (routine !== undefined) this.outcomesStore.removeExtension(routine.id, blockId);
   }
 
   /** Picks a block to filter the tasks by; clicking the picked one again shows every task. */

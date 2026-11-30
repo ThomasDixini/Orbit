@@ -238,3 +238,47 @@ describe('BlockOutcomesStore showDay', () => {
     expect(gateway.listedDays).toEqual(['2026-10-27']);
   });
 });
+
+describe('BlockOutcomesStore extensions', () => {
+  class SilentErrors extends ErrorHandler {
+    override handleError(): void {
+      // The rejected saves these tests provoke on purpose.
+    }
+  }
+
+  function createStore(gateway: FakeBlockOutcomesGateway): BlockOutcomesStore {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        ...provideFakeRoutinesGateways(undefined, undefined, undefined, undefined, gateway),
+        { provide: ErrorHandler, useClass: SilentErrors },
+        { provide: Clock, useValue: new FixedClock(TODAY) },
+      ],
+    });
+    return TestBed.inject(BlockOutcomesStore);
+  }
+
+  it('loads, replaces and removes a block extension', () => {
+    const gateway = new FakeBlockOutcomesGateway();
+    gateway.extensions = [{ routineId: 'weekdays', blockId: 'work', minutes: 15 }];
+    const store = createStore(gateway);
+
+    store.extend('weekdays', 'work', 30);
+    const replaced = store.extensions().map((extension) => extension.minutes);
+    store.removeExtension('weekdays', 'work');
+
+    expect([replaced, store.extensions(), gateway.removedExtensions]).toEqual([[30], [], ['work']]);
+  });
+
+  it('puts the previous extension back when a change is rejected', () => {
+    const gateway = new FakeBlockOutcomesGateway();
+    gateway.extensions = [{ routineId: 'weekdays', blockId: 'work', minutes: 15 }];
+    const store = createStore(gateway);
+    gateway.failure = new Error('offline');
+
+    store.extend('weekdays', 'work', 30);
+    store.removeExtension('weekdays', 'work');
+
+    expect(store.extensions().map((extension) => extension.minutes)).toEqual([15]);
+  });
+});

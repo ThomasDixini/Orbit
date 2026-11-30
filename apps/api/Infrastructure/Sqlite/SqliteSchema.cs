@@ -27,7 +27,7 @@ internal static class SqliteSchema
     public static readonly string[] UserTables =
     [
         "categories", "goals", "goal_progress", "routines", "routine_blocks", "routine_rotation",
-        "routine_rotation_steps", "tasks", "task_completions", "block_outcomes",
+        "routine_rotation_steps", "tasks", "task_completions", "block_outcomes", "block_extensions",
         "finance_categories", "accounts", "transactions", "card_payments", "bills", "sinking_funds", "investments",
         "investment_trades", "investment_incomes", "investment_balance_entries", "investment_month_prices", "investment_notes", "investment_analyses", "period_rates", "income_split", "income_split_parts",
         "income_split_categories", "notes",
@@ -186,6 +186,15 @@ internal static class SqliteSchema
         CREATE INDEX IF NOT EXISTS ix_notes_updated_at ON notes (user_id, updated_at);
         {BlockOutcomesTable}
         CREATE INDEX IF NOT EXISTS ix_block_outcomes_date ON block_outcomes (user_id, date);
+        CREATE TABLE IF NOT EXISTS block_extensions (
+            user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+            routine_id TEXT NOT NULL,
+            block_id TEXT NOT NULL,
+            date TEXT NOT NULL,
+            minutes INTEGER NOT NULL,
+            PRIMARY KEY (user_id, routine_id, block_id, date)
+        );
+        CREATE INDEX IF NOT EXISTS ix_block_extensions_date ON block_extensions (user_id, date);
         CREATE TABLE IF NOT EXISTS finance_categories (
             user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
             id TEXT NOT NULL,

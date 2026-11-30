@@ -24,6 +24,7 @@
           [class.is-now]="block.isNow"
           [class.is-selected]="block.isSelected"
           [class.is-compact]="block.isCompact"
+          [class.is-extended]="block.extraMinutes"
           [class.is-done]="block.outcome === 'done'"
           [class.is-skipped]="block.outcome === 'skipped'"
           [style.background]="block.background"
@@ -98,7 +99,31 @@
                 </span>
               }
             }
+            @if (block.extraMinutes; as minutes) {
+              @if (block.outcome) {
+                <span class="extra ui-tabular">+{{ minutes }} min</span>
+              } @else {
+                <button
+                  class="extra remove-extension ui-tabular"
+                  type="button"
+                  [attr.aria-label]="'Remove the extension of {name}' | t: { name: block.name }"
+                  [title]="'Remove extension' | t"
+                  (click)="removeExtension.emit(block.blockId)"
+                >
+                  +{{ minutes }} min ×
+                </button>
+              }
+            }
             @if (!block.outcome) {
+              <button
+                class="step extend-block"
+                type="button"
+                [attr.aria-label]="'Extend {name} by 15 minutes' | t: { name: block.name }"
+                [title]="'Extend 15 min' | t"
+                (click)="extend.emit(block.blockId)"
+              >
+                +15
+              </button>
               <button
                 class="step complete-block"
                 type="button"

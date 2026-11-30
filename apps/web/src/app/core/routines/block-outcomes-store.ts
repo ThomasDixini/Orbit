@@ -3,13 +3,13 @@ import { Clock } from '../calendar/clock';
 import { isoDate } from '../calendar/date-label';
 import { formatClock } from '../calendar/time-of-day';
 import { BlockOutcomesGateway } from './block-outcomes-gateway';
-import { BlockOutcome, BlockOutcomeKind } from './day-plan';
+import { BlockExtension, BlockOutcome, BlockOutcomeKind } from './day-plan';
 import { Positioned, positionOf, restoredAt } from '../lists/list-positions';
 import { DataRefresh } from '../refresh/data-refresh';
 import { RoutinesStore } from './routines-store';
 
 /**
- * Routine blocks completed or skipped on the day being shown (today unless `showDay` moves it, as a
+ * Routine blocks completed, skipped or extended on the day being shown (today unless `showDay` moves it, as a
  * night shift that began yesterday does). Recording applies locally first and rolls back if the
  * gateway rejects it.
  */
@@ -20,6 +20,11 @@ export class BlockOutcomesStore {
   private readonly goals = inject(RoutinesStore);
   private readonly day = signal(isoDate(inject(Clock).now()));
   private readonly outcomeList = signal<readonly BlockOutcome[]>([]);
+
+  private readonly extensionList = signal<readonly BlockExtension[]>([]);
+
+  /** Extra time today's blocks got. */
+  readonly extensions = this.extensionList.asReadonly();
 
   /** Today's outcomes, in the order they were recorded. */
   readonly outcomes = this.outcomeList.asReadonly();
@@ -45,6 +50,7 @@ export class BlockOutcomesStore {
     if (isoDay === this.day()) return;
     this.day.set(isoDay);
     this.outcomeList.set([]);
+    this.extensionList.set([]);
     this.load(isoDay);
   }
 
@@ -56,6 +62,54 @@ export class BlockOutcomesStore {
       },
       error: (error: unknown) => this.errorHandler.handleError(error),
     });
+    this.gateway.listExtensions(isoDay).subscribe({
+      next: (extensions) => {
+        if (this.day() === isoDay) this.extensionList.set(extensions);
+      },
+      error: (error: unknown) => this.errorHandler.handleError(error),
+    });
+  }
+
+  /**
+   * Sets how much extra time a block gets today, replacing what it had.
+   * @example store.extend('weekdays', 'csharp', 30)
+   */
+  extend(routineId: string, blockId: string, minutes: number): void {
+    const day = this.day();
+    const extension: BlockExtension = { routineId, blockId, minutes };
+    const previous = this.replaceExtension(extension, extension);
+    this.gateway.extend(day, extension).subscribe({
+      error: (error: unknown) =>
+        this.rejected(error, day, () => {
+          if (this.extensionList().includes(extension)) this.replaceExtension(extension, previous);
+        }),
+    });
+  }
+
+  /**
+   * Puts a block back to its planned length for today.
+   * @example store.removeExtension('weekdays', 'csharp')
+   */
+  removeExtension(routineId: string, blockId: string): void {
+    const day = this.day();
+    const previous = this.replaceExtension({ routineId, blockId }, undefined);
+    this.gateway.removeExtension(day, routineId, blockId).subscribe({
+      error: (error: unknown) =>
+        this.rejected(error, day, () => {
+          if (previous !== undefined) this.replaceExtension(previous, previous);
+        }),
+    });
+  }
+
+  /** Swaps the block's extension for `next` (or drops it) and returns the one it had. */
+  private replaceExtension(
+    block: Pick<BlockExtension, 'routineId' | 'blockId'>,
+    next: BlockExtension | undefined,
+  ): BlockExtension | undefined {
+    const previous = this.extensionList().find((current) => isSameBlock(current, block));
+    const others = this.extensionList().filter((current) => current !== previous);
+    this.extensionList.set(next === undefined ? others : [...others, next]);
+    return previous;
   }
 
   /**

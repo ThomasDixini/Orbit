@@ -3,7 +3,7 @@ import { Observable, of, throwError } from 'rxjs';
 import { BlockOutcomesGateway } from '../block-outcomes-gateway';
 import { CategoriesGateway } from '../categories-gateway';
 import { Category } from '../category';
-import { BlockOutcome } from '../day-plan';
+import { BlockExtension, BlockOutcome } from '../day-plan';
 import { Goal, GoalChanges } from '../goal';
 import { GoalsGateway } from '../goals-gateway';
 import { Routine } from '../routine';
@@ -183,6 +183,20 @@ export class DemoBlockOutcomesGateway extends BlockOutcomesGateway {
 
   override undo(isoDay: string, routineId: string, blockId: string): Observable<void> {
     this.demo.removeOutcome(isoDay, routineId, blockId);
+    return of(undefined);
+  }
+
+  override listExtensions(isoDay: string): Observable<readonly BlockExtension[]> {
+    return of(this.demo.extensionsOn(isoDay));
+  }
+
+  override extend(isoDay: string, extension: BlockExtension): Observable<BlockExtension> {
+    this.demo.setExtension(isoDay, extension);
+    return of(extension);
+  }
+
+  override removeExtension(isoDay: string, routineId: string, blockId: string): Observable<void> {
+    this.demo.setExtension(isoDay, { routineId, blockId, minutes: 0 });
     return of(undefined);
   }
 }

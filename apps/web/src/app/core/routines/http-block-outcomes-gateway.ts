@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { BlockOutcomesGateway } from './block-outcomes-gateway';
-import { BlockOutcome } from './day-plan';
+import { BlockExtension, BlockOutcome } from './day-plan';
 
 /** Block outcomes stored by the Orbit API. */
 @Injectable()
@@ -25,6 +25,27 @@ export class HttpBlockOutcomesGateway extends BlockOutcomesGateway {
   override undo(isoDay: string, routineId: string, blockId: string): Observable<void> {
     return this.httpClient.delete<void>(outcomeUrl(isoDay, routineId, blockId));
   }
+
+  override listExtensions(isoDay: string): Observable<readonly BlockExtension[]> {
+    return this.httpClient.get<readonly BlockExtension[]>('/api/block-extensions', {
+      params: { date: isoDay },
+    });
+  }
+
+  override extend(isoDay: string, extension: BlockExtension): Observable<BlockExtension> {
+    return this.httpClient.put<BlockExtension>(
+      extensionUrl(isoDay, extension.routineId, extension.blockId),
+      { minutes: extension.minutes },
+    );
+  }
+
+  override removeExtension(isoDay: string, routineId: string, blockId: string): Observable<void> {
+    return this.httpClient.delete<void>(extensionUrl(isoDay, routineId, blockId));
+  }
+}
+
+function extensionUrl(isoDay: string, routineId: string, blockId: string): string {
+  return `${outcomeUrl(isoDay, routineId, blockId)}/extension`;
 }
 
 function outcomeUrl(isoDay: string, routineId: string, blockId: string): string {
