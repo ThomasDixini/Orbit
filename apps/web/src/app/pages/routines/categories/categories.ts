@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { fieldValue } from '../../../core/forms/field-value';
 import { Router, RouterLink } from '@angular/router';
+import { ColorPicker } from '../../../components/color-picker/color-picker';
 import { PageHeading } from '../../../components/page-heading/page-heading';
 import { formatDuration } from '../../../core/calendar/time-of-day';
 import {
@@ -24,7 +25,7 @@ interface CategoryCardView {
 /** Grid of categories, each opening its goals, plus an inline form to create a new one. */
 @Component({
   selector: 'app-routines-categories',
-  imports: [TranslatePipe, RouterLink, PageHeading],
+  imports: [TranslatePipe, RouterLink, PageHeading, ColorPicker],
   templateUrl: './categories.html',
   styleUrl: './categories.css',
 })

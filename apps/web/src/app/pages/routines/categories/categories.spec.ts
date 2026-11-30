@@ -94,4 +94,18 @@ describe('Categories', () => {
       queryParams: { newGoal: true },
     });
   });
+
+  it('creates a category with a color of its own choosing', () => {
+    const fixture = createPage();
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    openForm(fixture);
+    typeName(fixture, 'Languages');
+    const custom = required<HTMLInputElement>(fixture, 'input[type="color"]');
+    custom.value = '#12ab9f';
+    custom.dispatchEvent(new Event('input'));
+
+    submit(fixture);
+
+    expect(TestBed.inject(RoutinesStore).categories().at(-1)?.color).toBe('#12AB9F');
+  });
 });

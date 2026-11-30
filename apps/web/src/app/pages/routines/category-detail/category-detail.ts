@@ -12,6 +12,7 @@ import {
   withAlpha,
 } from '../../../core/routines/category';
 import { Goal, GoalChanges, averageProgress } from '../../../core/routines/goal';
+import { ColorPicker } from '../../../components/color-picker/color-picker';
 import { LoadFailed } from '../../../components/load-failed/load-failed';
 import { GoalDraft, RoutinesStore } from '../../../core/routines/routines-store';
 import { TasksStore } from '../../../core/routines/tasks-store';
@@ -29,7 +30,7 @@ import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 /** One category: its headline numbers, routine blocks and goals, with filters and a new-goal form. */
 @Component({
   selector: 'app-category-detail',
-  imports: [TranslatePipe, RouterLink, GoalCard, GoalForm, LoadFailed],
+  imports: [TranslatePipe, RouterLink, GoalCard, GoalForm, LoadFailed, ColorPicker],
   templateUrl: './category-detail.html',
   styleUrl: './category-detail.css',
 })

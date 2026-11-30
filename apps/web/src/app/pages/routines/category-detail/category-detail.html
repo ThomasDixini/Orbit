@@ -70,19 +70,7 @@
                 (input)="draftName.set(valueOf($event))"
               />
             </label>
-            <div class="swatches" role="group" [attr.aria-label]="'Color' | t">
-              @for (swatch of swatches; track swatch.color) {
-                <button
-                  class="swatch"
-                  type="button"
-                  [attr.aria-label]="swatch.label | t"
-                  [attr.aria-pressed]="swatch.color === draftColor()"
-                  (click)="draftColor.set(swatch.color)"
-                >
-                  <span class="swatch-color" [style.background]="swatch.color"></span>
-                </button>
-              }
-            </div>
+            <app-color-picker [swatches]="swatches" [(color)]="draftColor" />
             <div class="hero-actions">
               <button class="ui-button-primary" type="submit">{{ 'Save' | t }}</button>
               <button class="ui-button-ghost" type="button" (click)="isEditingCategory.set(false)">
