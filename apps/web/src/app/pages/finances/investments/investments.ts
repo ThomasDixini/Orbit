@@ -24,6 +24,8 @@ import {
 } from '../../../core/finances/investments';
 import {
   InvestmentFilters,
+  PeriodPerformance,
+  accumulatedGrowth,
   appliedByMonth,
   combineHistories,
   closedInvestmentIds,
@@ -33,7 +35,6 @@ import {
   isNarrowed,
   lineValueCents,
   periodPerformance,
-  rebaseToFirst,
   toggled,
 } from '../../../core/finances/investments-analytics';
 import { appreciationMonths } from '../../../core/finances/monthly-appreciation';
@@ -539,10 +540,19 @@ export class Investments {
       };
     }
     return {
-      label: 'Return',
+      label: `Return · ${this.measuredMonths(inPeriod)}`,
       value: formatPercent(inPeriod.returnPercent, this.locale),
       note: `CDI in the period: ${formatPercent(inPeriod.cdiPercent, this.locale)}`,
     };
+  }
+
+  // Says which months the percentage covers, so it is not read as the return since purchase.
+  private measuredMonths({ fromMonth, toMonth }: PeriodPerformance): string {
+    const name = (key: string): string => {
+      const date = new Date(Number(key.slice(0, 4)), Number(key.slice(5, 7)) - 1, 1);
+      return new Intl.DateTimeFormat(this.locale, { month: 'short', year: 'numeric' }).format(date);
+    };
+    return fromMonth === toMonth ? name(toMonth) : `${name(fromMonth)} – ${name(toMonth)}`;
   }
 
   private describeReturnFigures(): { returnPercent: number; cdiPercent?: number } | undefined {
@@ -635,13 +645,13 @@ export class Investments {
   }
 
   private describeReturnSeries(): ChartSeries[] {
-    const history = this.selectedHistory();
+    const growth = accumulatedGrowth(this.selectedHistory());
     const chosen = this.compared();
     const yourMoneyInCdi: ChartSeries[] = chosen.has('moneyInCdi')
       ? [
           {
             name: 'CDI on your money',
-            values: rebaseToFirst(history.map((point) => point?.cdiPercent)),
+            values: growth.map((point) => point?.cdiPercent),
             dashed: true,
           },
         ]
@@ -649,7 +659,7 @@ export class Investments {
     return [
       {
         name: 'Your investments',
-        values: rebaseToFirst(history.map((point) => point?.returnPercent)),
+        values: growth.map((point) => point?.returnPercent),
       },
       ...yourMoneyInCdi,
       ...this.rateLines(chosen).map((series) => ({ ...series, dashed: true })),

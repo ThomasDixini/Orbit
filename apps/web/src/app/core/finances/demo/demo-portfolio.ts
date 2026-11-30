@@ -232,10 +232,39 @@ function historyOf(input: {
       month,
       valueCents,
       appliedCents,
+      receivedCents: received,
+      cdiGainCents: demoCdiGain(upTo, incomes, end, monthlyCdi),
       returnPercent: percentOf(valueCents + received - appliedCents, appliedCents),
       cdiPercent: ((1 + monthlyCdi) ** (step + 1) - 1) * PERCENT,
     };
   });
+}
+
+// What the same money would have earned in the demo's flat CDI, by whole months.
+function demoCdiGain(
+  trades: readonly Trade[],
+  incomes: readonly Income[],
+  end: string,
+  monthlyRate: number,
+): number {
+  const growth = (date: string, cents: number): number =>
+    cents * ((1 + monthlyRate) ** (monthNumber(end) - monthNumber(date) + 1) - 1);
+  const bought = sum(
+    trades.map((trade) => {
+      const money = tradeTotalCents(trade.quantityThousandths, trade.unitPriceCents);
+      return growth(trade.date, trade.kind === 'buy' ? money : -money);
+    }),
+  );
+  const paid = sum(
+    incomes
+      .filter((income) => income.date <= end)
+      .map((income) => growth(income.date, income.amountCents)),
+  );
+  return Math.round(bought - paid);
+}
+
+function monthNumber(day: string): number {
+  return Number(day.slice(0, 4)) * MONTHS_PER_YEAR + Number(day.slice(5, 7));
 }
 
 function sum(values: readonly number[]): number {

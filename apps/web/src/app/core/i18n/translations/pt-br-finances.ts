@@ -349,6 +349,7 @@ export const PT_BR_FINANCES: Readonly<Record<string, string>> = {
   Invested: 'Investido',
   'Current value ↓': 'Valor atual ↓',
   Return: 'Rentabilidade',
+  'Return · {months}': 'Rentabilidade · {months}',
   'Select {name}': 'Selecionar {name}',
   'Trade {name}': 'Negociar {name}',
   'Buy / sell': 'Comprar / vender',
