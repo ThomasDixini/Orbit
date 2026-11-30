@@ -10,12 +10,15 @@ import {
 
 import { DayRange, Period } from './period';
 
-/** What the page narrows the portfolio to; an absent field means everything. */
+/** What the page narrows the portfolio to; an empty list means everything. */
 export interface InvestmentFilters {
-  readonly kind?: InvestmentKind;
-  readonly investmentId?: string;
+  readonly kinds: readonly InvestmentKind[];
+  readonly investmentIds: readonly string[];
   readonly period: Period;
 }
+
+/** The part of the filters that says which investments are looked at. */
+export type InvestmentSelection = Pick<InvestmentFilters, 'kinds' | 'investmentIds'>;
 
 /** One class of investment and its share of the portfolio. */
 export interface DistributionSlice {
@@ -33,18 +36,36 @@ export function lineValueCents(line: Pick<PortfolioLine, 'valueCents' | 'costCen
 }
 
 /**
- * The lines of one kind and/or one investment; all of them when neither is given.
- * @example filterLines(lines, { kind: 'stock' }).length
+ * The lines of any of the picked kinds and, when investments are picked, only those; all of them when
+ * nothing is picked.
+ * @example filterLines(lines, { kinds: ['stock', 'fund'], investmentIds: [] }).length
  */
 export function filterLines(
   lines: readonly PortfolioLine[],
-  filters: Pick<InvestmentFilters, 'kind' | 'investmentId'>,
+  selection: InvestmentSelection,
 ): PortfolioLine[] {
+  const { kinds, investmentIds } = selection;
   return lines.filter(
     (line) =>
-      (filters.kind === undefined || line.investment.kind === filters.kind) &&
-      (filters.investmentId === undefined || line.investment.id === filters.investmentId),
+      (kinds.length === 0 || kinds.includes(line.investment.kind)) &&
+      (investmentIds.length === 0 || investmentIds.includes(line.investment.id)),
   );
+}
+
+/**
+ * Whether anything is picked, so the figures are not the whole portfolio's.
+ * @example isNarrowed({ kinds: [], investmentIds: ['petr4'] }) // true
+ */
+export function isNarrowed(selection: InvestmentSelection): boolean {
+  return selection.kinds.length > 0 || selection.investmentIds.length > 0;
+}
+
+/**
+ * The list with the item taken out when it is there, or added at the end when it is not.
+ * @example toggled(['stock'], 'fund') // ['stock', 'fund']
+ */
+export function toggled<TItem>(items: readonly TItem[], item: TItem): TItem[] {
+  return items.includes(item) ? items.filter((other) => other !== item) : [...items, item];
 }
 
 /**
@@ -109,8 +130,17 @@ function signedTradeCents(trade: Trade): number {
   return trade.kind === 'buy' ? total : -total;
 }
 
-/** How the portfolio and the CDI did between the first and the last month of a period, in percent. */
+/** How the investments and the CDI on the same money did inside a period, in percent. */
 export interface PeriodPerformance {
+  readonly returnPercent: number;
+  readonly cdiPercent: number;
+  /** The first and last month measured, `YYYY-MM`. */
+  readonly fromMonth: string;
+  readonly toMonth: string;
+}
+
+/** The growth accumulated since the first known month of a period, up to one of its months. */
+export interface AccumulatedGrowth {
   readonly returnPercent: number;
   readonly cdiPercent: number;
 }
@@ -118,38 +148,65 @@ export interface PeriodPerformance {
 const PERCENT = 100;
 
 /**
- * The return and the CDI inside the period, from the accumulated figures at its first and last month.
- * Undefined when fewer than two months are known, since one point cannot show a change.
- * @example periodPerformance([may, june, july])?.returnPercent // 4.5
+ * The growth up to each month of a period, from its first known month (0%), chaining what each month
+ * gained over the money invested in it. Money put in or taken out therefore does not move the
+ * percentages by itself (a time-weighted return, by month).
+ * @example accumulatedGrowth([june, july])[1]?.returnPercent // what July alone gained
+ */
+export function accumulatedGrowth(
+  months: readonly (MonthlyPoint | undefined)[],
+): (AccumulatedGrowth | undefined)[] {
+  let previous: MonthlyPoint | undefined;
+  let own = 1;
+  let cdi = 1;
+  return months.map((point) => {
+    if (point === undefined) return undefined;
+    if (previous !== undefined) {
+      const rates = monthRates(previous, point);
+      own *= 1 + rates.own;
+      cdi *= 1 + rates.cdi;
+    }
+    previous = point;
+    return { returnPercent: (own - 1) * PERCENT, cdiPercent: (cdi - 1) * PERCENT };
+  });
+}
+
+/**
+ * The return and the CDI inside the period, measured from the end of its first known month. Undefined
+ * when fewer than two months are known, since one point cannot show a change.
+ * @example periodPerformance([may, june, july])?.fromMonth // june's month
  */
 export function periodPerformance(
   months: readonly (MonthlyPoint | undefined)[],
 ): PeriodPerformance | undefined {
   const known = months.filter((point): point is MonthlyPoint => point !== undefined);
-  if (known.length < 2) return undefined;
-  const first = known[0];
-  const last = known[known.length - 1];
-  return {
-    returnPercent: growthBetween(first.returnPercent, last.returnPercent),
-    cdiPercent: growthBetween(first.cdiPercent, last.cdiPercent),
+  const last = accumulatedGrowth(known).at(-1);
+  if (known.length < 2 || last === undefined) return undefined;
+  return { ...last, fromMonth: known[1].month, toMonth: known[known.length - 1].month };
+}
+
+// What one month gained, for the investments and for the same money kept in the CDI. Money put in during
+// the month joins what it opened with; a month with nothing invested gains nothing in either.
+function monthRates(previous: MonthlyPoint, point: MonthlyPoint): { own: number; cdi: number } {
+  const contributed = point.appliedCents - previous.appliedCents;
+  const bought = (point.boughtCents ?? 0) - (previous.boughtCents ?? 0);
+  // Bought and sold within the same month starting from nothing leaves only the purchases to go by.
+  const baseOf = (opening: number): number => {
+    const base = opening + Math.max(contributed, 0);
+    return base > 0 ? base : bought;
   };
+  const ownBase = baseOf(previous.valueCents);
+  if (ownBase <= 0) return { own: 0, cdi: 0 };
+  const received = (point.receivedCents ?? 0) - (previous.receivedCents ?? 0);
+  const gain = point.valueCents - previous.valueCents - contributed + received;
+  const cdiBase = baseOf(cdiValueCents(previous));
+  const cdiGain = (point.cdiGainCents ?? 0) - (previous.cdiGainCents ?? 0);
+  return { own: gain / ownBase, cdi: cdiBase > 0 ? cdiGain / cdiBase : 0 };
 }
 
-/**
- * Accumulated percentages shown from the first known month of a period: that month becomes 0% and the
- * others the growth since it, so the end of a line agrees with the return of the period.
- * @example rebaseToFirst([10, undefined, 21]) // [0, undefined, 10]
- */
-export function rebaseToFirst(percents: readonly (number | undefined)[]): (number | undefined)[] {
-  const first = percents.find((percent) => percent !== undefined);
-  if (first === undefined) return [...percents];
-  return percents.map((percent) =>
-    percent === undefined ? undefined : growthBetween(first, percent),
-  );
-}
-
-function growthBetween(startPercent: number, endPercent: number): number {
-  return ((1 + endPercent / PERCENT) / (1 + startPercent / PERCENT) - 1) * PERCENT;
+// What the same money would be worth in the CDI at the end of the month.
+function cdiValueCents(point: MonthlyPoint): number {
+  return point.appliedCents - (point.receivedCents ?? 0) + (point.cdiGainCents ?? 0);
 }
 
 /**

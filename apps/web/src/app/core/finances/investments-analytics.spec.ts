@@ -2,10 +2,12 @@ import { Income, MonthlyPoint, PortfolioLine, Trade } from './investments';
 import {
   appliedByMonth,
   combineHistories,
-  rebaseToFirst,
+  accumulatedGrowth,
   distribution,
   filterLines,
   incomeByMonth,
+  isNarrowed,
+  toggled,
   lineValueCents,
   periodPerformance,
 } from './investments-analytics';
@@ -30,14 +32,30 @@ describe('investments analytics', () => {
     expect(lineValueCents(line('a', 'stock', 500))).toBe(500);
   });
 
-  it('filters lines by kind and by investment', () => {
+  it('filters lines by the kinds and the investments picked', () => {
     const lines = [line('a', 'stock', 1), line('b', 'fund', 1), line('c', 'stock', 1)];
+    const ids = (kinds: PortfolioLine['investment']['kind'][], investmentIds: string[]) =>
+      filterLines(lines, { kinds, investmentIds }).map((item) => item.investment.id);
 
     expect([
-      filterLines(lines, {}).length,
-      filterLines(lines, { kind: 'stock' }).map((item) => item.investment.id),
-      filterLines(lines, { kind: 'stock', investmentId: 'c' }).map((item) => item.investment.id),
-    ]).toEqual([3, ['a', 'c'], ['c']]);
+      ids([], []),
+      ids(['stock'], []),
+      ids(['stock', 'fund'], []),
+      ids([], ['a', 'b']),
+      ids(['stock'], ['b', 'c']),
+    ]).toEqual([['a', 'b', 'c'], ['a', 'c'], ['a', 'b', 'c'], ['a', 'b'], ['c']]);
+  });
+
+  it('says whether anything is picked', () => {
+    expect([
+      isNarrowed({ kinds: [], investmentIds: [] }),
+      isNarrowed({ kinds: ['fund'], investmentIds: [] }),
+      isNarrowed({ kinds: [], investmentIds: ['a'] }),
+    ]).toEqual([false, true, true]);
+  });
+
+  it('adds an item that is not in the list and takes out one that is', () => {
+    expect([toggled(['a'], 'b'), toggled(['a', 'b'], 'a')]).toEqual([['a', 'b'], ['b']]);
   });
 
   it('adds up proventos of the chosen investments by month', () => {
@@ -108,33 +126,107 @@ describe('income in a range', () => {
   });
 });
 
-function point(month: string, returnPercent: number, cdiPercent: number): MonthlyPoint {
-  return { month, valueCents: 0, appliedCents: 0, returnPercent, cdiPercent };
+/** A month-end point built from amounts: what it is worth, what was applied and the CDI gain. */
+function monthEnd(
+  month: string,
+  valueCents: number,
+  appliedCents: number,
+  extra: Partial<MonthlyPoint> = {},
+): MonthlyPoint {
+  return { month, valueCents, appliedCents, returnPercent: 0, cdiPercent: 0, ...extra };
 }
 
 describe('period performance', () => {
-  it('takes the change between the first and the last month, not the total since purchase', () => {
+  it('chains what each month gained since the first one, not the total since purchase', () => {
     const result = periodPerformance([
-      point('2026-08', 10, 2),
-      point('2026-09', 12, 3),
-      point('2026-10', 21, 4.04),
+      monthEnd('2026-08', 11_000, 10_000),
+      monthEnd('2026-09', 12_100, 10_000),
+      monthEnd('2026-10', 13_310, 10_000),
     ]);
 
-    expect(result?.returnPercent).toBeCloseTo(10, 5);
-    expect(result?.cdiPercent).toBeCloseTo(2, 5);
+    expect(result?.returnPercent).toBeCloseTo(21, 6);
+    expect([result?.fromMonth, result?.toMonth]).toEqual(['2026-09', '2026-10']);
   });
 
-  it('skips the months with no figures', () => {
-    const result = periodPerformance([undefined, point('2026-09', 0, 0), point('2026-10', 5, 1)]);
+  it('is not diluted by money put in during the period', () => {
+    const result = periodPerformance([
+      monthEnd('2026-08', 11_000, 10_000),
+      monthEnd('2026-09', 12_100, 10_000),
+      monthEnd('2026-10', 111_100, 100_000),
+    ]);
 
-    expect(result?.returnPercent).toBeCloseTo(5, 5);
+    // 10% in September, then 9 000 gained over the 102 100 invested in October.
+    expect(result?.returnPercent).toBeCloseTo((1.1 * (1 + 9_000 / 102_100) - 1) * 100, 6);
+  });
+
+  it('is not moved by a withdrawal', () => {
+    const result = periodPerformance([
+      monthEnd('2026-09', 10_000, 10_000),
+      monthEnd('2026-10', 6_000, 5_000),
+    ]);
+
+    expect(result?.returnPercent).toBeCloseTo(10, 6);
+  });
+
+  it('counts the proventos paid out in the month', () => {
+    const result = periodPerformance([
+      monthEnd('2026-09', 10_000, 10_000),
+      monthEnd('2026-10', 10_000, 10_000, { receivedCents: 200 }),
+    ]);
+
+    expect(result?.returnPercent).toBeCloseTo(2, 6);
+  });
+
+  it('measures the CDI over the same money, month by month', () => {
+    const result = periodPerformance([
+      monthEnd('2026-08', 10_000, 10_000),
+      monthEnd('2026-09', 10_000, 10_000, { cdiGainCents: 100 }),
+      monthEnd('2026-10', 100_000, 100_000, { cdiGainCents: 1_101 }),
+    ]);
+
+    // 1% in September; October gains 1 001 over the 10 100 held plus the 90 000 put in.
+    expect(result?.cdiPercent).toBeCloseTo((1.01 * (1 + 1_001 / 100_100) - 1) * 100, 6);
+  });
+
+  it('gains nothing in the months after everything was redeemed', () => {
+    const result = periodPerformance([
+      monthEnd('2026-08', 15_000, 15_000),
+      monthEnd('2026-09', 0, -900, { cdiGainCents: 150 }),
+      monthEnd('2026-10', 0, -900, { cdiGainCents: 180 }),
+    ]);
+
+    expect(result?.returnPercent).toBeCloseTo(6, 6);
+    expect(result?.cdiPercent).toBeCloseTo(1, 6);
+  });
+
+  it('rests on the purchases when all was bought and sold within a month', () => {
+    const result = periodPerformance([
+      monthEnd('2026-09', 0, 0),
+      monthEnd('2026-10', 0, -1_000, { boughtCents: 10_000 }),
+    ]);
+
+    expect(result?.returnPercent).toBeCloseTo(10, 6);
   });
 
   it('is unknown with fewer than two months', () => {
-    expect([periodPerformance([]), periodPerformance([point('2026-10', 5, 1)])]).toEqual([
+    expect([periodPerformance([]), periodPerformance([monthEnd('2026-10', 5, 1)])]).toEqual([
       undefined,
       undefined,
     ]);
+  });
+});
+
+describe('accumulated growth', () => {
+  it('starts at 0% on the first known month and leaves the unknown ones empty', () => {
+    const [first, second, third, fourth] = accumulatedGrowth([
+      undefined,
+      monthEnd('2026-08', 11_000, 10_000),
+      undefined,
+      monthEnd('2026-10', 12_100, 10_000),
+    ]);
+
+    expect([first, second?.returnPercent, third]).toEqual([undefined, 0, undefined]);
+    expect(fourth?.returnPercent).toBeCloseTo(10, 6);
   });
 });
 
@@ -201,18 +293,5 @@ describe('combineHistories', () => {
 
   it('leaves a month with no figures undefined', () => {
     expect(combineHistories([rdb, undefined], ['2026-07'])).toEqual([undefined]);
-  });
-});
-
-describe('rebaseToFirst', () => {
-  it('starts the line at 0% and shows the growth since the first known month', () => {
-    const [first, second, third, fourth] = rebaseToFirst([undefined, 10, undefined, 21]);
-
-    expect([first, second, third]).toEqual([undefined, 0, undefined]);
-    expect(fourth).toBeCloseTo(10, 6);
-  });
-
-  it('leaves a line with no known month as it is', () => {
-    expect(rebaseToFirst([undefined, undefined])).toEqual([undefined, undefined]);
   });
 });

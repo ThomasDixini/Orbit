@@ -176,18 +176,6 @@
   margin-left: auto;
 }
 
-.asset-picker {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--font-size-xs);
-}
-
-.asset-picker .ui-input {
-  height: 40px;
-  min-width: 120px;
-}
-
 .compare {
   display: flex;
   flex-wrap: wrap;

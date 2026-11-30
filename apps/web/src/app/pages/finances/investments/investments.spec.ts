@@ -184,11 +184,55 @@ describe('Investments page', () => {
   it('narrows the cards to one asset picked in the table, and back to all', async () => {
     const { fixture } = await render();
 
-    await clickButton(fixture, 'Show only PETR4');
+    await clickButton(fixture, 'Select PETR4');
     const picked = texts(fixture, '.stat .value')[0];
-    await clickButton(fixture, 'Show only PETR4');
+    await clickButton(fixture, 'Select PETR4');
 
     expect([picked, texts(fixture, '.stat .value')[0]]).toEqual(['R$1,200.00', 'R$1,310.00']);
+  });
+
+  it('adds up the kinds picked together, and a kind pressed again leaves', async () => {
+    const { fixture } = await render();
+
+    await clickButton(fixture, 'Real estate fund');
+    await clickButton(fixture, 'Stock');
+    const both = [texts(fixture, '.stat .label')[0], texts(fixture, '.stat .value')[0]];
+    await clickButton(fixture, 'Real estate fund');
+
+    expect([both, texts(fixture, '.assets .asset .name')]).toEqual([
+      ['Current value · Real estate fund + Stock', 'R$1,310.00'],
+      ['PETR4'],
+    ]);
+  });
+
+  it('adds up the assets picked in the table, in the cards and the movements', async () => {
+    const gateway = new FakeInvestmentsGateway();
+    const itsa4 = {
+      investment: { id: 'itsa4', name: 'ITSA4', kind: 'stock' as const },
+      quantityThousandths: 1000,
+      costCents: 5000,
+      incomeCents: 0,
+    };
+    gateway.portfolioToServe = {
+      ...gateway.portfolioToServe,
+      lines: [...gateway.portfolioToServe.lines, itsa4],
+    };
+    const { fixture } = await render(gateway);
+
+    await clickButton(fixture, 'Select XPML11');
+    await clickButton(fixture, 'Select ITSA4');
+
+    expect([
+      texts(fixture, '.stat .label')[0],
+      texts(fixture, '.stat .value')[0],
+      texts(fixture, '.assets .holding.picked .name'),
+      texts(fixture, '.movement .name'),
+    ]).toEqual([
+      'Current value · XPML11 + ITSA4',
+      'R$160.00',
+      ['XPML11', 'ITSA4'],
+      ['Oct 20 · XPML11 · Buy 10'],
+    ]);
   });
 
   it('charts proventos by month over the period and leaves the history charts empty', async () => {
@@ -284,19 +328,21 @@ describe('Investments page', () => {
 
   it('shows the return of the period, not since purchase, once month-end figures cover it', async () => {
     const gateway = new FakeInvestmentsGateway();
+    const month = { appliedCents: 100000, returnPercent: 0, cdiPercent: 0 };
     gateway.portfolioToServe = {
       ...gateway.portfolioToServe,
       history: [
-        { month: '2026-09', valueCents: 1, appliedCents: 1, returnPercent: 11, cdiPercent: 1 },
-        { month: '2026-10', valueCents: 1, appliedCents: 1, returnPercent: 30, cdiPercent: 2 },
+        { ...month, month: '2026-09', valueCents: 111000, cdiGainCents: 1000 },
+        { ...month, month: '2026-10', valueCents: 130000, cdiGainCents: 2000 },
       ],
     };
     const { fixture } = await render(gateway);
 
-    expect([texts(fixture, '.stat .value')[2], texts(fixture, '.stat .note')[2]]).toEqual([
-      '+17.12%',
-      'CDI in the period: +0.99%',
-    ]);
+    expect([
+      texts(fixture, '.stat .label')[2],
+      texts(fixture, '.stat .value')[2],
+      texts(fixture, '.stat .note')[2],
+    ]).toEqual(['Return · Oct 2026', '+17.12%', 'CDI in the period: +0.99%']);
   });
 
   it('shows the figures of the month picked on the gains chart, and clears them', async () => {

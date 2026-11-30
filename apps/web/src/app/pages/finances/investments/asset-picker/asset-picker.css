@@ -1,0 +1,48 @@
+:host {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--font-size-xs);
+}
+
+.toggle {
+  height: 40px;
+  min-width: 120px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.panel {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 8px);
+  left: 0;
+  width: max-content;
+  min-width: 220px;
+  max-width: min(320px, 80vw);
+  max-height: 320px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border-radius: var(--radius-card);
+  border: var(--border-hairline) solid var(--color-border-card);
+  /* The surface tint is see-through; the page colour under it keeps the screen behind from showing. */
+  background: linear-gradient(var(--color-surface), var(--color-surface)), var(--color-bg);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}

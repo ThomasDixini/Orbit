@@ -118,6 +118,13 @@ describe('portfolioAt', () => {
     ).toBe(true);
   });
 
+  it('sends what the CDI would have earned, so the return of a period can be compared', () => {
+    const gains = (build().history ?? []).map((point) => point.cdiGainCents ?? 0);
+
+    expect(gains[0]).toBeGreaterThan(0);
+    expect(gains.every((gain, index) => index === 0 || gain > gains[index - 1])).toBe(true);
+  });
+
   it('has an empty history before any purchase', () => {
     const portfolio = portfolioAt({
       investments: INVESTMENTS,
