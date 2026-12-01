@@ -86,8 +86,8 @@ describe('timelineBlocks with ended blocks', () => {
   it('puts short ended blocks in one line, side by side, oldest on the left', () => {
     const { guitar, read } = placed(STUDY_TIME);
 
-    expect(read).toEqual({ top: 266, height: 24 }); // 13:33 – 14:03
-    expect(guitar).toEqual({ top: 266, height: 24 });
+    expect(read).toEqual({ top: 266, height: 32 }); // 13:33 – 14:03
+    expect(guitar).toEqual({ top: 266, height: 32 });
     const columns = timelineBlocks(ended, STUDY_TIME, PLANNED).map(
       ({ block, left, width }) => [block.id, left, width] as const,
     );
@@ -109,7 +109,7 @@ describe('timelineBlocks with ended blocks', () => {
 
     const tops = timelineBlocks(four, STUDY_TIME, endedInOrder).map((item) => item.top);
 
-    expect([...new Set(tops)].sort((first, second) => first - second)).toEqual([242, 266]);
+    expect([...new Set(tops)].sort((first, second) => first - second)).toEqual([242, 274]);
   });
 
   it('keeps a long ended block on a row of its own', () => {
@@ -146,7 +146,7 @@ describe('timelineBlocks with ended blocks', () => {
     const { guitar, read } = placed(now);
     const bottoms = [guitar, read].map((row) => row.top + row.height);
 
-    expect(Math.max(...bottoms)).toBe(nowLineOffset(ended, now));
+    expect(Math.max(...bottoms)).toBe(timelineLayout(ended, now, PLANNED).nowOffset);
   });
 
   it('draws ended blocks at their planned length, one after the other, when the day is over', () => {
@@ -159,6 +159,44 @@ describe('timelineBlocks with ended blocks', () => {
 
   it('does not keep a zero-length block that has not ended', () => {
     expect(timelineBlocks(ended, STUDY_TIME).map((item) => item.block.id)).not.toContain('read');
+  });
+});
+
+// Regression: 15 minute blocks were drawn 12px tall, their names and buttons cut in half.
+describe('timelineLayout with very short blocks', () => {
+  const night: Routine = {
+    id: 'night',
+    name: 'Night',
+    days: [0],
+    start: '21:00',
+    end: '23:00',
+    blocks: [
+      { id: 'networking', name: 'Networking', start: '21:00', end: '21:15' },
+      { id: 'review', name: 'Review', start: '21:15', end: '21:30' },
+      { id: 'rest', name: 'Rest', start: '21:30', end: '23:00' },
+      { id: 'supper', name: 'Supper', start: '21:30', end: '21:45' },
+    ],
+  };
+  const NOON = 12 * 60;
+
+  it('draws every block at least 32 pixels tall without covering the next', () => {
+    const [networking, review, rest, supper] = timelineBlocks(night, NOON);
+
+    expect([networking.height, review.height, supper.height]).toEqual([32, 32, 32]);
+    expect([review.top, rest.top]).toEqual([32, 64]);
+  });
+
+  it('draws them taller when asked to, as on a phone', () => {
+    const [networking] = timelineLayout(night, NOON, new Map(), 52).blocks;
+
+    expect(networking.height).toBe(52);
+  });
+
+  it('moves the hour lines and the end of the day down with the blocks', () => {
+    const layout = timelineLayout(night, NOON);
+
+    expect(layout.hours.map((hour) => hour.top)).toEqual([0, 108, 156]);
+    expect(layout.height).toBe(156);
   });
 });
 
@@ -325,13 +363,13 @@ describe('timelineLayout with a past block completed later', () => {
   }
 
   it('keeps the completed block where it was planned', () => {
-    expect(placed('run')).toEqual({ top: 0, height: 24 });
+    expect(placed('run')).toEqual({ top: 0, height: 32 });
   });
 
   it('leaves every other block and the timeline as they were', () => {
     const plain = timelineLayout(day, NOW);
 
-    expect(placed('hello')).toEqual({ top: 624, height: 48 });
+    expect(placed('hello')).toEqual({ top: 632, height: 48 });
     expect(timelineLayout(day, NOW, RUN_DONE).height).toBe(plain.height);
     expect(timelineLayout(day, NOW, RUN_DONE).nowOffset).toBe(plain.nowOffset);
   });

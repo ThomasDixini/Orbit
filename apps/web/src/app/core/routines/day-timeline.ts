@@ -11,16 +11,21 @@ import {
 } from './day-clock';
 import { pieceLanes } from './day-lanes';
 import { Routine, RoutineBlock } from './routine';
+import { TimelineScale, timelineScale } from './timeline-scale';
 import { NO_STRETCH, TimelineStretch, stretchForStack } from './timeline-stretch';
 
 /** Vertical pixels per hour on the Today timeline. */
 export const TIMELINE_HOUR_HEIGHT = 48;
+/** Shortest a block is drawn, so its name, time and buttons fit on one line even at 15 minutes. */
+export const TIMELINE_MIN_BLOCK_HEIGHT = 32;
+/** The same on a phone, where the name takes one line and the buttons another. */
+export const TIMELINE_PHONE_MIN_BLOCK_HEIGHT = 52;
 /**
  * Below this height a block cannot fit its name and time on two lines with padding, so it is
  * drawn on one compact line (about 80 minutes at 48px per hour).
  */
 const COMPACT_BLOCK_MAX_HEIGHT = 64;
-/** Shortest time an ended block is drawn with, so one finished in a minute still shows (24px). */
+/** Shortest time an ended block is stacked with, so one finished in a minute still shows. */
 const MIN_ENDED_BLOCK_MINUTES = 30;
 /** Short ended blocks share a row side by side, so a run of quick completions stays compact. */
 const SHORT_BLOCKS_PER_ROW = 4;
@@ -93,12 +98,14 @@ export interface TimelineLayout {
  * - while the day is running they stack upward from the "now" line, each at least one line tall;
  *   when the stack would cover a block still pending, the hours before "now" spread out to fit it;
  * - outside the day (no "now" line) they are drawn at their planned length, stacked downward.
+ * Hours holding blocks too short to be read are drawn taller (see `timelineScale`).
  * @example timelineLayout(weekdays, 850).blocks.find((item) => item.isNow)?.block.name // 'C# study'
  */
 export function timelineLayout(
   routine: Routine,
   nowMinutes: number,
   endedBlocks: ReadonlyMap<string, number> = new Map(),
+  minBlockHeight = TIMELINE_MIN_BLOCK_HEIGHT,
 ): TimelineLayout {
   const nowOffset = offsetInDay(nowMinutes, routine);
   const pending = dayPieces(routine)
@@ -107,7 +114,8 @@ export function timelineLayout(
   const ended = endedInOrder(routine, endedBlocks);
   if (nowOffset > routineSpan(routine)) {
     const stacked = stackDown(ended, routine, endedBlocks).map(fullWidth);
-    return drawLayout(routine, nowMinutes, [...pending, ...stacked], NO_STRETCH);
+    const day = [...pending, ...stacked];
+    return drawLayout(routine, nowMinutes, day, NO_STRETCH, minBlockHeight);
   }
   const stack = stackUpFrom(nowOffset, ended, routine);
   const stretch = stretchForStack(pending, stack, nowOffset);
@@ -119,7 +127,7 @@ export function timelineLayout(
     })),
     ...stack.map((piece) => ({ ...piece, ...stretch.placeEnded(piece) })),
   ];
-  return drawLayout(routine, nowMinutes, pieces, stretch);
+  return drawLayout(routine, nowMinutes, pieces, stretch, minBlockHeight);
 }
 
 /**
@@ -139,19 +147,22 @@ function drawLayout(
   nowMinutes: number,
   pieces: readonly PlacedPiece[],
   stretch: TimelineStretch,
+  minBlockHeight: number,
 ): TimelineLayout {
   const nowOffset = offsetInDay(nowMinutes, routine);
   const span = routineSpan(routine);
+  const scale = timelineScale(pieces, TIMELINE_HOUR_HEIGHT / MINUTES_PER_HOUR, minBlockHeight);
+  const pixelsAt = (minute: number): number => Math.round(scale(minute));
   return {
-    height: toPixels(stretch.at(span)),
+    height: pixelsAt(stretch.at(span)),
     hours: hourMarks(routine).map(({ label, offset }) => ({
       label,
-      top: toPixels(stretch.at(offset)),
+      top: pixelsAt(stretch.at(offset)),
     })),
-    nowOffset: nowOffset > span ? undefined : toPixels(stretch.at(nowOffset)),
+    nowOffset: nowOffset > span ? undefined : pixelsAt(stretch.at(nowOffset)),
     blocks: inLanes(pieces)
       .sort((first, second) => first.start - second.start)
-      .map((piece) => toTimelineBlock(piece, nowMinutes)),
+      .map((piece) => toTimelineBlock(piece, nowMinutes, pixelsAt)),
   };
 }
 
@@ -169,12 +180,16 @@ function inLanes(pieces: readonly PlacedPiece[]): PlacedPiece[] {
   });
 }
 
-function toTimelineBlock(piece: PlacedPiece, nowMinutes: number): TimelineBlock {
+function toTimelineBlock(
+  piece: PlacedPiece,
+  nowMinutes: number,
+  pixelsAt: TimelineScale,
+): TimelineBlock {
   return {
     block: piece.block,
     key: piece.key,
-    top: toPixels(piece.start),
-    height: toPixels(piece.end - piece.start),
+    top: pixelsAt(piece.start),
+    height: pixelsAt(piece.end) - pixelsAt(piece.start),
     left: (piece.column / piece.columns) * PERCENT,
     width: PERCENT / piece.columns,
     isNow: isHappening(piece.block, nowMinutes),
