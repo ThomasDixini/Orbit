@@ -3,11 +3,14 @@ import { formatClock } from '../../../../core/calendar/time-of-day';
 import { Category, findCategory, withAlpha } from '../../../../core/routines/category';
 import { BlockOutcomeKind } from '../../../../core/routines/day-plan';
 import {
+  TIMELINE_MIN_BLOCK_HEIGHT,
+  TIMELINE_PHONE_MIN_BLOCK_HEIGHT,
   TimelineBlock,
   isCompactBlock,
   timelineLayout,
 } from '../../../../core/routines/day-timeline';
 import { Routine } from '../../../../core/routines/routine';
+import { mediaMatch } from '../../../../core/screen/media-match';
 import { NowLine } from './now-line/now-line';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 
@@ -39,6 +42,9 @@ const OUTCOME_LABELS: Readonly<Record<BlockOutcomeKind, string>> = {
   done: 'Done',
   skipped: 'Skipped',
 };
+
+/** Matches the phone rules of the stylesheet. */
+const PHONE_QUERY = '(max-width: 599px)';
 
 const NEUTRAL_BACKGROUND = 'rgba(255, 255, 255, 0.035)';
 const NEUTRAL_BORDER = 'rgba(255, 255, 255, 0.10)';
@@ -89,9 +95,16 @@ export class DayTimeline {
       ),
   );
 
+  private readonly isPhone = mediaMatch(PHONE_QUERY);
+
   /** Heights, hour lines and blocks, with the hours before "now" spread out to fit ended blocks. */
   private readonly layout = computed(() =>
-    timelineLayout(this.routine(), this.nowMinutes(), this.endedBlocks()),
+    timelineLayout(
+      this.routine(),
+      this.nowMinutes(),
+      this.endedBlocks(),
+      this.isPhone() ? TIMELINE_PHONE_MIN_BLOCK_HEIGHT : TIMELINE_MIN_BLOCK_HEIGHT,
+    ),
   );
   protected readonly height = computed(() => this.layout().height);
   protected readonly hours = computed(() => this.layout().hours);

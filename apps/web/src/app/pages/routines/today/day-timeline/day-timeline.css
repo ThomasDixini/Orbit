@@ -6,7 +6,7 @@
 .timeline {
   position: relative;
   /* On a narrow timeline the shared row drops the check and category dot so the name stays readable. */
-  container-type: inline-size;
+  container: timeline / inline-size;
 }
 
 .hour {
@@ -41,6 +41,8 @@
   inset-inline: 0;
   padding: 3px 0;
   box-sizing: border-box;
+  /* Each block adapts to its own width, which halves when two run at the same time. */
+  container: block-slot / inline-size;
 }
 
 /* Short ended blocks sit side by side in one row, with a small gap between them. */
@@ -282,7 +284,7 @@
   gap: 6px;
 }
 
-@container (max-width: 520px) {
+@container timeline (max-width: 520px) {
   /* The badges wrap before the name and time do. */
   .block.is-extended .block-name,
   .block.is-extended .block-range {
@@ -302,5 +304,101 @@
   .block-slot.is-ended[class*='shares-row'] .block-range,
   .block-slot.is-ended[class*='shares-row'] .ui-dot {
     display: none;
+  }
+}
+
+/* A narrow block with room in height stacks the name over its buttons. */
+@container block-slot (max-width: 359px) {
+  .block:not(.is-compact) {
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 4px;
+    padding: 8px 8px 4px;
+  }
+
+  .block:not(.is-compact) .block-select {
+    flex: none;
+  }
+
+  .block:not(.is-compact) .block-badges {
+    gap: 4px;
+  }
+
+  /* The category stays as its dot. */
+  .category-badge {
+    gap: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 0;
+  }
+}
+
+/* Half of a phone, or less: only the name, the time of a tall block and the buttons fit. */
+@container block-slot (max-width: 179px) {
+  .block.is-compact .block-range,
+  .block .block-badges .ui-dot,
+  .block .category-badge,
+  .block .done-check {
+    display: none;
+  }
+
+  .block:not(.is-compact) {
+    padding-inline: 4px;
+  }
+
+  .block:not(.is-compact) .block-name {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+
+  .block:not(.is-compact) .block-range {
+    font-size: 11px;
+  }
+
+  .block .block-badges {
+    gap: 0;
+  }
+
+  .block .step {
+    flex-basis: 22px;
+  }
+
+  .block .step.extend-block {
+    flex-basis: 24px;
+  }
+
+  /* An extended block shows how much, without the unit; its tag takes the place of "+15". */
+  .block .extra {
+    padding-inline: 4px;
+    white-space: nowrap;
+  }
+
+  .block .extra .unit,
+  .block.is-extended .step.extend-block {
+    display: none;
+  }
+}
+
+/* On a phone short blocks are drawn taller (see the component), so they take two lines as well. */
+@media (max-width: 599px) {
+  @container block-slot (max-width: 359px) {
+    .block.is-compact {
+      flex-direction: column;
+      justify-content: center;
+      align-items: stretch;
+      gap: 0;
+      padding: 0 8px;
+    }
+
+    .block.is-compact .block-select {
+      flex: none;
+      align-self: stretch;
+    }
+
+    .block.is-compact .block-badges {
+      justify-content: flex-end;
+    }
   }
 }

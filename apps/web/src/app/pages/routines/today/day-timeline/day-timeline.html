@@ -101,7 +101,7 @@
             }
             @if (block.extraMinutes; as minutes) {
               @if (block.outcome) {
-                <span class="extra ui-tabular">+{{ minutes }} min</span>
+                <span class="extra ui-tabular">+{{ minutes }}<span class="unit"> min</span></span>
               } @else {
                 <button
                   class="extra remove-extension ui-tabular"
@@ -110,7 +110,7 @@
                   [title]="'Remove extension' | t"
                   (click)="removeExtension.emit(block.blockId)"
                 >
-                  +{{ minutes }} min ×
+                  +{{ minutes }}<span class="unit"> min</span> ×
                 </button>
               }
             }
