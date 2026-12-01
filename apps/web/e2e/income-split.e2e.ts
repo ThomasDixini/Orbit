@@ -75,6 +75,27 @@ test.describe('saving the plan', () => {
 
     await expect(split.status).toContainText('10% left');
   });
+
+  // Typed key by key: the field is unreadable halfway through "14.", which must not reset it.
+  test('a percentage with decimals is typed, saved and counted', async ({ page }) => {
+    await split.goto();
+    await split.applyTemplate('50 · 30 · 20');
+    await split.baseIncome.fill('2850');
+    // The template swaps the rows: typing before they are on screen would reach the old ones.
+    await expect(split.status).toHaveText('100% assigned');
+    const field = split.part('Needs').getByLabel('Percentage number of Needs');
+    await field.fill('');
+
+    await field.pressSequentially('14.03');
+    await expect(split.part('Needs')).toContainText('R$399.86');
+    const saved = page.waitForResponse((response) => response.request().method() === 'PUT');
+    await split.saveButton.click();
+    await saved;
+    await page.reload();
+
+    await expect(field).toHaveValue('14.03');
+    await expect(split.status).toContainText('35.97% left');
+  });
 });
 
 test('spending in a part category shows against what was planned', async ({ page, request }) => {

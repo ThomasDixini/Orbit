@@ -3,7 +3,7 @@ using Orbit.Api.Domain.Finances;
 namespace Orbit.Api.Application.Finances;
 
 public sealed record IncomeSplitPartCommand(
-    string Id, string Name, int Percent, int Color, IReadOnlyList<string> CategoryIds);
+    string Id, string Name, decimal Percent, int Color, IReadOnlyList<string> CategoryIds);
 
 public sealed record SaveIncomeSplitCommand(long BaseIncomeCents, IReadOnlyList<IncomeSplitPartCommand> Parts);
 

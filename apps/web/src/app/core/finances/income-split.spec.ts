@@ -67,18 +67,28 @@ describe('splitStatus', () => {
     });
   });
 
+  it('adds decimal percentages without floating point leftovers', () => {
+    const exact = withPercent(withPercent(SAMPLE_SPLIT, 'fixed', 85.97), 'fun', 14.03);
+    const short = withPercent(withPercent(SAMPLE_SPLIT, 'fixed', 85.97), 'fun', 0);
+
+    expect([splitStatus(exact), splitStatus(short)]).toEqual([
+      { kind: 'balanced' },
+      { kind: 'short', percent: 14.03, cents: 133285 },
+    ]);
+  });
+
   it('counts an empty split as all of it left', () => {
     expect(splitStatus(EMPTY_SPLIT)).toEqual({ kind: 'short', percent: 100, cents: 0 });
   });
 });
 
 describe('editing a split', () => {
-  it('keeps a percentage to a whole number from 0 to 100', () => {
-    const edited = [150, -5, 12.6, Number.NaN].map(
+  it('keeps a percentage from 0 to 100 with up to two decimals', () => {
+    const edited = [150, -5, 14.03, 1.005, Number.NaN].map(
       (percent) => percents(withPercent(SAMPLE_SPLIT, 'fixed', percent))[0],
     );
 
-    expect(edited).toEqual([100, 0, 13, 0]);
+    expect(edited).toEqual([100, 0, 14.03, 1.01, 0]);
   });
 
   it('renames a part within the length the API accepts', () => {

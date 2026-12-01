@@ -8,9 +8,11 @@ import {
   MAX_PART_NAME_LENGTH,
   SPLIT_COLORS,
   partCents,
+  withPercent,
 } from '../../../../core/finances/income-split';
 import { formatMoney } from '../../../../core/finances/money';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
+import { TypedNumber } from './typed-number';
 
 /** A category toggle in a part's picker. */
 interface CategoryChoice {
@@ -37,7 +39,7 @@ interface PartRow {
  */
 @Component({
   selector: 'app-split-parts',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, TypedNumber],
   templateUrl: './split-parts.html',
   styleUrl: './split-parts.css',
 })
@@ -87,7 +89,24 @@ export class SplitParts {
   }
 
   protected percentOf(event: Event): number {
-    return Number.parseInt(fieldValue(event), 10) || 0;
+    return Number(fieldValue(event)) || 0;
+  }
+
+  // A number field reads as empty halfway through "14.", which must not reset the part to 0.
+  protected typePercent(partId: string, event: Event): void {
+    if (fieldValue(event) === '') return;
+    this.setPercent.emit({ partId, percent: this.percentOf(event) });
+  }
+
+  // Leaving the field shows what was kept: 0 when emptied, rounded and within 0 to 100 otherwise.
+  protected commitPercent(partId: string, event: Event): void {
+    const percent = this.percentOf(event);
+    this.setPercent.emit({ partId, percent });
+    // The new split only reaches this component on the next render, so the rule is applied here too.
+    const kept = withPercent(this.split(), partId, percent).parts.find(
+      (part) => part.id === partId,
+    );
+    (event.target as HTMLInputElement).value = String(kept?.percent ?? 0);
   }
 
   protected readonly valueOf = fieldValue;

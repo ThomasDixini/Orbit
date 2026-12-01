@@ -60,8 +60,10 @@
             type="number"
             min="0"
             max="100"
-            [value]="row.part.percent"
-            (input)="setPercent.emit({ partId: row.part.id, percent: percentOf($event) })"
+            step="0.01"
+            [appTypedNumber]="row.part.percent"
+            (input)="typePercent(row.part.id, $event)"
+            (change)="commitPercent(row.part.id, $event)"
           />
           <span aria-hidden="true">%</span>
         </label>

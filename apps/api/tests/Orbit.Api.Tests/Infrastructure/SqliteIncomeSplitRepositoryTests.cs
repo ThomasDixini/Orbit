@@ -52,7 +52,18 @@ public sealed class SqliteIncomeSplitRepositoryTests : IAsyncLifetime, IDisposab
 
         plan.BaseIncomeCents.ShouldBe(950000);
         plan.Parts.Select(part => (part.Id, part.Name, part.Percent, part.Color, string.Join(",", part.CategoryIds)))
-            .ShouldBe([("fixed", "Fixed costs", 60, 2, "housing,food"), ("fun", "Leisure", 10, 2, "leisure")]);
+            .ShouldBe([("fixed", "Fixed costs", 60m, 2, "housing,food"), ("fun", "Leisure", 10m, 2, "leisure")]);
+    }
+
+    [Fact]
+    public async Task Replace_KeepsTheDecimalsOfAPercent()
+    {
+        var part = IncomeSplitPart.Create("fixed", "Fixed costs", 14.03m, 2, []);
+        await _plans.ReplaceAsync(IncomeSplit.Create(285000, [part]), CancellationToken.None);
+
+        var plan = await _plans.GetAsync(CancellationToken.None);
+
+        plan.Parts.Single().Percent.ShouldBe(14.03m);
     }
 
     [Fact]

@@ -4,7 +4,7 @@ using Orbit.Api.Domain.Finances;
 namespace Orbit.Api.Endpoints;
 
 public sealed record IncomeSplitPartBody(
-    string Id, string Name, int Percent, int Color, IReadOnlyList<string> CategoryIds)
+    string Id, string Name, decimal Percent, int Color, IReadOnlyList<string> CategoryIds)
 {
     public static IncomeSplitPartBody From(IncomeSplitPart part) =>
         new(part.Id, part.Name, part.Percent, part.Color, part.CategoryIds);
