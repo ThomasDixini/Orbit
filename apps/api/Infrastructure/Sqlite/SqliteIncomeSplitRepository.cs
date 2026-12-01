@@ -42,7 +42,7 @@ public sealed class SqliteIncomeSplitRepository(SqliteConnectionFactory connecti
             connection,
             "SELECT id, name, percent, color FROM income_split_parts WHERE user_id = $user ORDER BY position",
             reader => IncomeSplitPart.Restore(
-                reader.GetString(0), reader.GetString(1), reader.GetInt32(2), reader.GetInt32(3),
+                reader.GetString(0), reader.GetString(1), reader.GetDecimal(2), reader.GetInt32(3),
                 categories[reader.GetString(0)].ToList()),
             cancellationToken,
             ("$user", userId));

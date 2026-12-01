@@ -4,7 +4,7 @@ import { Transaction } from './transaction';
 export interface IncomeSplitPart {
   readonly id: string;
   readonly name: string;
-  /** Whole number from 0 to 100. */
+  /** From 0 to 100, with up to two decimal places. */
   readonly percent: number;
   /** Index into `SPLIT_COLORS`. */
   readonly color: number;
@@ -44,6 +44,8 @@ export const EMPTY_SPLIT: IncomeSplit = { baseIncomeCents: 0, parts: [] };
 export const MAX_PARTS = 12;
 export const MAX_PART_NAME_LENGTH = 40;
 const WHOLE = 100;
+/** Percentages keep two decimal places, so sums are made in hundredths to stay exact. */
+const HUNDREDTHS = 100;
 const NEW_PART_NAME = 'New part';
 
 /** Part colors, in the order the swatch cycles through them. */
@@ -97,7 +99,8 @@ export function partCents(baseIncomeCents: number, percent: number): number {
  * @example totalPercent([{ ...fixed, percent: 60 }, { ...fun, percent: 30 }]) // 90
  */
 export function totalPercent(parts: readonly IncomeSplitPart[]): number {
-  return parts.reduce((total, part) => total + part.percent, 0);
+  const hundredths = parts.reduce((total, part) => total + toHundredths(part.percent), 0);
+  return hundredths / HUNDREDTHS;
 }
 
 /**
@@ -105,7 +108,7 @@ export function totalPercent(parts: readonly IncomeSplitPart[]): number {
  * @example splitStatus({ baseIncomeCents: 1000, parts: [{ ...fixed, percent: 90 }] }) // { kind: 'short', percent: 10, cents: 100 }
  */
 export function splitStatus(split: IncomeSplit): SplitStatus {
-  const difference = WHOLE - totalPercent(split.parts);
+  const difference = unassignedPercent(split.parts);
   if (difference === 0) return { kind: 'balanced' };
   if (difference < 0) return { kind: 'over', percent: -difference };
   return {
@@ -132,14 +135,14 @@ export function withBaseIncome(split: IncomeSplit, baseIncomeCents: number): Inc
 }
 
 /**
- * The split with a part's percentage set, kept to a whole number from 0 to 100.
- * @example withPercent(split, 'fixed', 150) // fixed becomes 100
+ * The split with a part's percentage set, kept from 0 to 100 with up to two decimal places.
+ * @example withPercent(split, 'fixed', 14.035) // fixed becomes 14.04
  */
 export function withPercent(split: IncomeSplit, partId: string, percent: number): IncomeSplit {
-  const whole = Number.isFinite(percent) ? Math.round(percent) : 0;
+  const rounded = Number.isFinite(percent) ? toHundredths(percent) / HUNDREDTHS : 0;
   return changePart(split, partId, (part) => ({
     ...part,
-    percent: Math.min(WHOLE, Math.max(0, whole)),
+    percent: Math.min(WHOLE, Math.max(0, rounded)),
   }));
 }
 
@@ -178,7 +181,7 @@ export function withAddedPart(split: IncomeSplit, partId: string): IncomeSplit {
   const part: IncomeSplitPart = {
     id: partId,
     name: NEW_PART_NAME,
-    percent: Math.max(0, WHOLE - totalPercent(split.parts)),
+    percent: Math.max(0, unassignedPercent(split.parts)),
     color: unused === -1 ? split.parts.length % SPLIT_COLORS.length : unused,
     categoryIds: [],
   };
@@ -288,6 +291,16 @@ function spentIn(transactions: readonly Transaction[], categoryIds: readonly str
       (transaction) => transaction.amountCents < 0 && categoryIds.includes(transaction.categoryId),
     )
     .reduce((total, transaction) => total - transaction.amountCents, 0);
+}
+
+// Rounds through a trimmed decimal: 1.005 * 100 is 100.49999999999999, which would round down.
+function toHundredths(percent: number): number {
+  return Math.round(Number((percent * HUNDREDTHS).toFixed(6)));
+}
+
+/** What is left of the whole; negative when the parts go past it. */
+function unassignedPercent(parts: readonly IncomeSplitPart[]): number {
+  return (WHOLE * HUNDREDTHS - toHundredths(totalPercent(parts))) / HUNDREDTHS;
 }
 
 function changePart(

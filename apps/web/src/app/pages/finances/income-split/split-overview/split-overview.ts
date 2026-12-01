@@ -1,3 +1,4 @@
+import { formatNumber } from '@angular/common';
 import { Component, LOCALE_ID, computed, inject, input, output, signal } from '@angular/core';
 import {
   IncomeSplit,
@@ -50,8 +51,8 @@ export class SplitOverview {
         name: part.name,
         percent: part.percent,
         color: SPLIT_COLORS[part.color].hex,
-        inside: part.percent >= MIN_LABELLED_PERCENT ? `${part.percent}%` : '',
-        detail: `${part.percent}% · ${formatMoney(partCents(this.split().baseIncomeCents, part.percent), this.locale)}`,
+        inside: part.percent >= MIN_LABELLED_PERCENT ? `${this.number(part.percent)}%` : '',
+        detail: `${this.number(part.percent)}% · ${formatMoney(partCents(this.split().baseIncomeCents, part.percent), this.locale)}`,
       })),
   );
   protected readonly freePercent = computed(() => {
@@ -60,16 +61,21 @@ export class SplitOverview {
   });
   protected readonly statusText = computed(() => this.describe(this.status()));
   protected readonly barLabel = computed(() => {
-    const parts = this.split().parts.map((part) => `${part.name} ${part.percent}%`);
-    return `Income split: ${parts.join(', ')}. Total ${totalPercent(this.split().parts)}%.`;
+    const parts = this.split().parts.map((part) => `${part.name} ${this.number(part.percent)}%`);
+    return `Income split: ${parts.join(', ')}. Total ${this.number(totalPercent(this.split().parts))}%.`;
   });
 
   private describe(status: SplitStatus): string {
     if (status.kind === 'balanced') return '100% assigned';
-    if (status.kind === 'over') return `${status.percent}% over the total`;
+    if (status.kind === 'over') return `${this.number(status.percent)}% over the total`;
     const cents = formatMoney(status.cents, this.locale);
+    const left = this.number(status.percent);
     return this.split().baseIncomeCents > 0
-      ? `${status.percent}% left · ${cents} with no destination`
-      : `${status.percent}% left with no destination`;
+      ? `${left}% left · ${cents} with no destination`
+      : `${left}% left with no destination`;
+  }
+
+  private number(percent: number): string {
+    return formatNumber(percent, this.locale);
   }
 }

@@ -153,6 +153,34 @@ describe('Income split page', () => {
     ]);
   });
 
+  it('tells 14.03% apart from 14%', () => {
+    const fixture = render();
+
+    type(fixture, 'app-split-parts input[type="number"]', '14.03');
+
+    expect(texts(fixture, 'app-split-parts .amount')[0]).toBe('R$1,332.85');
+  });
+
+  it('keeps the percentage while the number field is halfway typed', () => {
+    const fixture = render();
+
+    type(fixture, 'app-split-parts input[type="number"]', '');
+
+    expect(texts(fixture, 'app-split-parts .amount')[0]).toBe('R$5,700.00');
+  });
+
+  it('shows the percentage kept once the number field is left', () => {
+    const fixture = render();
+    const field = element(fixture).querySelector<HTMLInputElement>(
+      'app-split-parts input[type="number"]',
+    )!;
+
+    field.value = '150';
+    field.dispatchEvent(new Event('change'));
+
+    expect(field.value).toBe('100');
+  });
+
   it('assigns a category to a part, moving it from the part that had it', () => {
     const fixture = render();
     click(fixture, 'app-split-parts .pick', '+ categories');
