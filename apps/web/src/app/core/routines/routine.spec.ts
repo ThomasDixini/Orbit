@@ -1,6 +1,7 @@
 import {
   Routine,
   RoutineBlock,
+  blocksInDayOrder,
   dailyMinutesByCategory,
   hourTicks,
   plannedMinutes,
@@ -23,6 +24,31 @@ describe('sortBlocks', () => {
     const shuffled = [...weekdays.blocks].reverse();
 
     expect(sortBlocks(shuffled)[0].name).toBe('Work');
+  });
+});
+
+describe('blocksInDayOrder', () => {
+  const startsOf = (day: Pick<Routine, 'start' | 'end'>, starts: string[]): string[] => {
+    const blocks = starts.map((start) => ({ id: start, name: start, start, end: start }));
+    return blocksInDayOrder({ ...FULL_DAY, ...day, blocks }).map((block) => block.start);
+  };
+
+  it('orders blocks by start time', () => {
+    const starts = startsOf({ start: '07:00', end: '23:00' }, ['15:00', '07:30', '10:00']);
+
+    expect(starts).toEqual(['07:30', '10:00', '15:00']);
+  });
+
+  it('puts a block past midnight at the end of a day that runs late', () => {
+    const starts = startsOf({ start: '18:00', end: '02:00' }, ['00:30', '19:00']);
+
+    expect(starts).toEqual(['19:00', '00:30']);
+  });
+
+  it('keeps a block just before the day first and one after it last', () => {
+    const starts = startsOf({ start: '07:00', end: '23:00' }, ['23:30', '12:00', '06:30']);
+
+    expect(starts).toEqual(['06:30', '12:00', '23:30']);
   });
 });
 

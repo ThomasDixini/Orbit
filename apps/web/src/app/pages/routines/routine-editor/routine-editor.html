@@ -170,6 +170,8 @@
                   type="time"
                   [attr.aria-label]="'Start' | t"
                   [value]="row.block.start"
+                  (focus)="holdOrder()"
+                  (blur)="releaseOrder($event)"
                   (change)="changeBlockTime(row.block.id, 'start', valueOf($event))"
                 />
                 <input

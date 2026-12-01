@@ -1,5 +1,13 @@
 import { toMinutes } from '../calendar/time-of-day';
-import { blockLength, blockMinutesWithin, dayPieces, hourMarks, routineSpan } from './day-clock';
+import {
+  MINUTES_PER_DAY,
+  blockLength,
+  blockMinutesWithin,
+  dayPieces,
+  hourMarks,
+  offsetInDay,
+  routineSpan,
+} from './day-clock';
 
 export { blockMinutesWithin, routineSpan } from './day-clock';
 
@@ -36,6 +44,19 @@ export const WEEKDAY_LABELS: readonly string[] = ['Mon', 'Tue', 'Wed', 'Thu', 'F
  */
 export function sortBlocks(blocks: readonly RoutineBlock[]): RoutineBlock[] {
   return [...blocks].sort((first, second) => toMinutes(first.start) - toMinutes(second.start));
+}
+
+/**
+ * Blocks in the order the routine day lives them, so one past midnight comes last on a day that
+ * runs late. The hours off the day are split in two: a block starting shortly before the day
+ * comes first, one starting after its end comes last.
+ * @example blocksInDayOrder({ ...weekdays, start: '18:00', end: '02:00' })[0].start // '18:00'
+ */
+export function blocksInDayOrder(routine: Routine): RoutineBlock[] {
+  const offBefore = (MINUTES_PER_DAY - routineSpan(routine)) / 2;
+  const position = ({ start }: RoutineBlock): number =>
+    (offsetInDay(toMinutes(start), routine) + offBefore) % MINUTES_PER_DAY;
+  return [...routine.blocks].sort((first, second) => position(first) - position(second));
 }
 
 /**

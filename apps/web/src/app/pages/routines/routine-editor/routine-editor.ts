@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { fieldValue } from '../../../core/forms/field-value';
 import { LoadFailed } from '../../../components/load-failed/load-failed';
 import { PageHeading } from '../../../components/page-heading/page-heading';
@@ -7,7 +7,9 @@ import { findCategory } from '../../../core/routines/category';
 import {
   MAX_ROUTINE_NAME_LENGTH,
   Routine,
+  RoutineBlock,
   WEEKDAY_LABELS,
+  blocksInDayOrder,
   weekdaysLabel,
 } from '../../../core/routines/routine';
 import { RoutineRotationStore } from '../../../core/routines/routine-rotation-store';
@@ -59,6 +61,7 @@ export class RoutineEditor {
   private readonly rotationStore = inject(RoutineRotationStore);
   private readonly ids = inject(IdGenerator);
   private readonly translator = inject(Translator);
+  private readonly injector = inject(Injector);
   /** Unsaved edits per routine id, so switching templates keeps them until "Save routine". */
   private readonly edits = signal<ReadonlyMap<string, Routine>>(new Map());
   private readonly selectedId = signal<string | undefined>(undefined);
@@ -98,8 +101,10 @@ export class RoutineEditor {
       message: clash.winsTheDays ? CLASH_LOST : CLASH_WON,
     }));
   });
+  /** Row order kept while a start time is being typed, so the row does not move mid-edit. */
+  private readonly heldOrder = signal<readonly string[] | undefined>(undefined);
   protected readonly rows = computed(() =>
-    (this.draft()?.blocks ?? []).map((block) => ({
+    this.orderedBlocks().map((block) => ({
       block,
       dotColor: findCategory(this.categories(), block.categoryId)?.color ?? UNCATEGORIZED_COLOR,
     })),
@@ -160,6 +165,17 @@ export class RoutineEditor {
     this.edit((routine) => ({ ...routine, [edge]: clock }));
   }
 
+  protected holdOrder(): void {
+    this.heldOrder.set(this.rows().map((row) => row.block.id));
+  }
+
+  /** Moving a row can drop the focus the user just gave another field, so it is given back. */
+  protected releaseOrder({ relatedTarget }: FocusEvent): void {
+    this.heldOrder.set(undefined);
+    if (!(relatedTarget instanceof HTMLElement)) return;
+    afterNextRender(() => relatedTarget.focus(), { injector: this.injector });
+  }
+
   protected changeBlockTime(blockId: string, edge: 'start' | 'end', clock: string): void {
     if (clock === '') return;
     this.changeBlock(blockId, { [edge]: clock });
@@ -195,6 +211,15 @@ export class RoutineEditor {
   }
 
   protected readonly valueOf = fieldValue;
+
+  private orderedBlocks(): RoutineBlock[] {
+    const draft = this.draft();
+    if (draft === undefined) return [];
+    const blocks = blocksInDayOrder(draft);
+    const held = this.heldOrder();
+    if (held === undefined) return blocks;
+    return blocks.sort((first, second) => held.indexOf(first.id) - held.indexOf(second.id));
+  }
 
   private openDraft(routine: Routine): void {
     this.edits.update((edits) => new Map(edits).set(routine.id, routine));
