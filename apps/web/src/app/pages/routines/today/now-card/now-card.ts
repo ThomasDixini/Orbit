@@ -1,5 +1,5 @@
 import { Component, computed, input, output } from '@angular/core';
-import { BlockOutcomeKind } from '../../../../core/routines/day-plan';
+import { BlockOutcomeKind, canAdvance } from '../../../../core/routines/day-plan';
 import { Category, findCategory } from '../../../../core/routines/category';
 import {
   blockAhead,
@@ -22,6 +22,7 @@ interface CurrentBlockView {
   readonly category?: Category;
   readonly remaining: string;
   readonly elapsed: number;
+  readonly canAdvance: boolean;
 }
 
 /** Highlights the routine block happening now, or what comes next when the day is between blocks. */
@@ -47,6 +48,12 @@ export class NowCard {
   readonly extend = output<string>();
   /** Emits the id of the running block to put back to its planned length. */
   readonly removeExtension = output<string>();
+  /** Minutes earlier each advanced block happens, by block id. */
+  readonly advances = input<ReadonlyMap<string, number>>(new Map());
+  /** Emits the id of the running block when it moves earlier. */
+  readonly advance = output<string>();
+  /** Emits the id of the running block to put back to its planned hours. */
+  readonly removeAdvance = output<string>();
   /** The block ended most recently, offered for a quick undo. */
   readonly lastEnded = input<EndedBlock | undefined>(undefined);
   /** Emits the id of the ended block to put back as planned. */
@@ -78,6 +85,7 @@ export class NowCard {
       category: findCategory(this.categories(), block.categoryId),
       remaining: `${minutesLeft(block, this.nowMinutes())} min left`,
       elapsed: blockElapsed(block, this.nowMinutes()),
+      canAdvance: canAdvance(block, this.pendingRoutine(), this.advances().get(block.id) ?? 0),
     };
   }
 }

@@ -13,9 +13,11 @@ import { RoutinesStore } from '../../../core/routines/routines-store';
 import { TasksStore } from '../../../core/routines/tasks-store';
 import { BlockOutcomesStore } from '../../../core/routines/block-outcomes-store';
 import {
+  ADVANCE_STEP_MINUTES,
   BlockOutcomeKind,
   EXTENSION_STEP_MINUTES,
   MAX_EXTENSION_MINUTES,
+  canAdvance,
   planDay,
 } from '../../../core/routines/day-plan';
 import { DayTimeline } from './day-timeline/day-timeline';
@@ -62,11 +64,16 @@ export class Today {
     const week = rotationWeek(this.rotationStore.rotation(), this.routineDay());
     return week?.routineId === this.active()?.routine.id ? week : undefined;
   });
-  /** The running routine's version of the day, with extended and ended blocks applied. */
+  /** The running routine's version of the day, with advanced, extended and ended blocks applied. */
   protected readonly plan = computed(() => {
     const routine = this.active()?.routine;
     if (routine === undefined) return undefined;
-    return planDay(routine, this.outcomesStore.outcomes(), this.outcomesStore.extensions());
+    return planDay(
+      routine,
+      this.outcomesStore.outcomes(),
+      this.outcomesStore.extensions(),
+      this.outcomesStore.advances(),
+    );
   });
   protected readonly routine = computed(() => this.plan()?.routine);
   protected readonly outcomes = computed(
@@ -78,6 +85,7 @@ export class Today {
   protected readonly extensions = computed(
     () => this.plan()?.extensions ?? new Map<string, number>(),
   );
+  protected readonly advances = computed(() => this.plan()?.advances ?? new Map<string, number>());
   /** The block ended most recently today, offered for a quick undo on the Now card. */
   protected readonly lastEnded = computed((): EndedBlock | undefined => {
     const routine = this.routine();
@@ -157,6 +165,25 @@ export class Today {
   protected removeExtension(blockId: string): void {
     const routine = this.routine();
     if (routine !== undefined) this.outcomesStore.removeExtension(routine.id, blockId);
+  }
+
+  /**
+   * Moves a block another quarter of an hour earlier today only.
+   * @example this.advanceBlock('csharp')
+   */
+  protected advanceBlock(blockId: string): void {
+    const routine = this.routine();
+    const block = routine?.blocks.find((candidate) => candidate.id === blockId);
+    if (routine === undefined || block === undefined) return;
+    const advanced = this.advances().get(blockId) ?? 0;
+    if (!canAdvance(block, routine, advanced)) return;
+    this.outcomesStore.advance(routine.id, blockId, advanced + ADVANCE_STEP_MINUTES);
+  }
+
+  /** Puts an advanced block back to its planned hours. */
+  protected removeAdvance(blockId: string): void {
+    const routine = this.routine();
+    if (routine !== undefined) this.outcomesStore.removeAdvance(routine.id, blockId);
   }
 
   /** Picks a block to filter the tasks by; clicking the picked one again shows every task. */

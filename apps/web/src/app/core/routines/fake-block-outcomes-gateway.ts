@@ -1,6 +1,6 @@
 import { Observable, of, throwError } from 'rxjs';
 import { BlockOutcomesGateway } from './block-outcomes-gateway';
-import { BlockExtension, BlockOutcome } from './day-plan';
+import { BlockAdvance, BlockExtension, BlockOutcome } from './day-plan';
 
 /** Test double answering synchronously from memory; set `failure` to make the next calls fail. */
 export class FakeBlockOutcomesGateway extends BlockOutcomesGateway {
@@ -57,6 +57,27 @@ export class FakeBlockOutcomesGateway extends BlockOutcomesGateway {
 
   override removeExtension(_: string, __: string, blockId: string): Observable<void> {
     this.removedExtensions.push(blockId);
+    return this.failure === undefined ? of(undefined) : throwError(() => this.failure);
+  }
+
+  /** What `listAdvances` answers for every day. */
+  advances: readonly BlockAdvance[] = [];
+  /** Calls to `advance`, in order. */
+  readonly advanced: { readonly isoDay: string; readonly advance: BlockAdvance }[] = [];
+  /** Block ids passed to `removeAdvance`, in order. */
+  readonly removedAdvances: string[] = [];
+
+  override listAdvances(): Observable<readonly BlockAdvance[]> {
+    return this.failure === undefined ? of(this.advances) : throwError(() => this.failure);
+  }
+
+  override advance(isoDay: string, advance: BlockAdvance): Observable<BlockAdvance> {
+    this.advanced.push({ isoDay, advance });
+    return this.failure === undefined ? of(advance) : throwError(() => this.failure);
+  }
+
+  override removeAdvance(_: string, __: string, blockId: string): Observable<void> {
+    this.removedAdvances.push(blockId);
     return this.failure === undefined ? of(undefined) : throwError(() => this.failure);
   }
 }

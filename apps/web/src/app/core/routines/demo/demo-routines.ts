@@ -3,7 +3,7 @@ import { Clock } from '../../calendar/clock';
 import { isoDate } from '../../calendar/date-label';
 import { minutesOfDay } from '../../calendar/time-of-day';
 import { Category } from '../category';
-import { BlockExtension, BlockOutcome } from '../day-plan';
+import { BlockAdvance, BlockExtension, BlockMinutes, BlockOutcome } from '../day-plan';
 import { Goal } from '../goal';
 import { Routine } from '../routine';
 import { NO_ROTATION, RoutineRotation } from '../routine-rotation';
@@ -21,6 +21,14 @@ export function upsertById<TRecord extends { readonly id: string }>(
     : [...list, record];
 }
 
+/** The entries with the block's one swapped for `entry`; zero minutes takes it back. */
+function withMinutes(entries: readonly BlockMinutes[], entry: BlockMinutes): BlockMinutes[] {
+  const others = entries.filter(
+    (item) => item.routineId !== entry.routineId || item.blockId !== entry.blockId,
+  );
+  return entry.minutes > 0 ? [...others, entry] : others;
+}
+
 /**
  * The made-up Routines & Goals data the demo screens work on, kept in memory for as long as the page is
  * open: what is added, changed or completed in the demo stays until the page is reloaded, then starts
@@ -36,6 +44,7 @@ export class DemoRoutines {
   private readonly outcomes: Map<string, BlockOutcome[]>;
   private readonly completedTasks: Map<string, Set<string>>;
   private readonly extensions = new Map<string, readonly BlockExtension[]>();
+  private readonly advances = new Map<string, readonly BlockAdvance[]>();
 
   constructor() {
     const now = inject(Clock).now();
@@ -74,10 +83,17 @@ export class DemoRoutines {
 
   /** Sets a block's extra time on a day; zero minutes takes it back. */
   setExtension(day: string, extension: BlockExtension): void {
-    const others = this.extensionsOn(day).filter(
-      (item) => item.routineId !== extension.routineId || item.blockId !== extension.blockId,
-    );
-    this.extensions.set(day, extension.minutes > 0 ? [...others, extension] : others);
+    this.extensions.set(day, withMinutes(this.extensionsOn(day), extension));
+  }
+
+  /** Blocks moved earlier on a day. */
+  advancesOn(day: string): readonly BlockAdvance[] {
+    return this.advances.get(day) ?? [];
+  }
+
+  /** Sets how much earlier a block happens on a day; zero minutes takes it back. */
+  setAdvance(day: string, advance: BlockAdvance): void {
+    this.advances.set(day, withMinutes(this.advancesOn(day), advance));
   }
 
   /** Ids of the tasks done on a day. */

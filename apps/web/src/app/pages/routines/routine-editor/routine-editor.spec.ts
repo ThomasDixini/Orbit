@@ -129,6 +129,21 @@ describe('RoutineEditor', () => {
     expect(blockNames(fixture)).toEqual(['Lunch', 'C# study', 'Networking', 'New block']);
   });
 
+  it('lists blocks by start time once the start field is left', () => {
+    const fixture = createEditor();
+    const workStart = element(fixture).querySelector<HTMLInputElement>('.time-input')!;
+    const before = blockNames(fixture);
+
+    workStart.dispatchEvent(new FocusEvent('focus'));
+    changeValue(fixture, workStart, '23:00');
+    const whileTyping = blockNames(fixture);
+    workStart.dispatchEvent(new FocusEvent('blur'));
+    fixture.detectChanges();
+
+    expect(whileTyping).toEqual(before);
+    expect(blockNames(fixture)).toEqual([...before.slice(1), before[0]]);
+  });
+
   it('stacks overlapping blocks in lanes without warning', () => {
     const fixture = createEditor();
     const lunchStart = element(fixture).querySelectorAll<HTMLInputElement>('.time-input')[2];

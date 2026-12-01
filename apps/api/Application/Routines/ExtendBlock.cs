@@ -16,12 +16,7 @@ public sealed class ExtendBlock(IBlockExtensionRepository extensions, IRoutineRe
         string routineId, string blockId, DateOnly date, int minutes, CancellationToken cancellationToken)
     {
         var extension = BlockExtension.Create(routineId, blockId, date, minutes);
-        var routine = await routines.FindAsync(routineId, cancellationToken)
-            ?? throw ResourceNotFoundException.For("routine", routineId);
-        if (routine.Blocks.All(block => block.Id != blockId))
-        {
-            throw ResourceNotFoundException.For($"block of routine \"{routine.Id}\"", blockId);
-        }
+        await routines.RequireBlockAsync(routineId, blockId, cancellationToken);
         await extensions.SaveAsync(extension, cancellationToken);
         return extension;
     }

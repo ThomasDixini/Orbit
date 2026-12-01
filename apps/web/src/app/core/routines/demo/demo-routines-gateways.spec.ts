@@ -75,6 +75,17 @@ describe('demo routines gateways', () => {
     expect(listed.some((item) => item.blockId === 'csharp')).toBe(false);
   });
 
+  it('keeps a block advance for its day and removes it', async () => {
+    const { outcomes } = setup();
+    const advance = { routineId: 'weekdays', blockId: 'csharp', minutes: 15 };
+
+    await firstValueFrom(outcomes.advance(TODAY, advance));
+    expect(await firstValueFrom(outcomes.listAdvances(TODAY))).toEqual([advance]);
+
+    await firstValueFrom(outcomes.removeAdvance(TODAY, 'weekdays', 'csharp'));
+    expect(await firstValueFrom(outcomes.listAdvances(TODAY))).toEqual([]);
+  });
+
   it('marks a task done on a day and unmarks it', async () => {
     const { tasks } = setup();
 

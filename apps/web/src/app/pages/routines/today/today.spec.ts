@@ -318,3 +318,26 @@ describe('Today block extension', () => {
     expect([nowRange(element), outcomes.removedExtensions.length]).toEqual([planned, 1]);
   });
 });
+
+describe('Today block advance', () => {
+  const nowRange = (element: HTMLElement) => text(element, '.now-card .meta .ui-tabular');
+
+  it('moves the running block earlier today, and takes it back', async () => {
+    const outcomes = new FakeBlockOutcomesGateway();
+    const element = await openToday(
+      new FixedClock(new Date(2026, 9, 26, 14, 10)),
+      SAMPLE_ROUTINES,
+      outcomes,
+    );
+    const planned = nowRange(element);
+
+    press(element, 'Advance C# study by 15 minutes');
+    press(element, 'Advance C# study by 15 minutes');
+    const advanced = nowRange(element);
+    press(element, 'Remove the advance of C# study');
+
+    expect(outcomes.advanced.map((call) => call.advance.minutes)).toEqual([15, 30]);
+    expect([planned, advanced]).toEqual(['13:30 – 15:00', '13:00 – 14:30']);
+    expect([nowRange(element), outcomes.removedAdvances.length]).toEqual([planned, 1]);
+  });
+});

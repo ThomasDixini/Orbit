@@ -25,6 +25,7 @@
           [class.is-selected]="block.isSelected"
           [class.is-compact]="block.isCompact"
           [class.is-extended]="block.extraMinutes"
+          [class.is-advanced]="block.advancedMinutes"
           [class.is-done]="block.outcome === 'done'"
           [class.is-skipped]="block.outcome === 'skipped'"
           [style.background]="block.background"
@@ -99,12 +100,27 @@
                 </span>
               }
             }
+            @if (block.advancedMinutes; as minutes) {
+              @if (block.outcome) {
+                <span class="extra ui-tabular">−{{ minutes }}<span class="unit"> min</span></span>
+              } @else {
+                <button
+                  class="extra remove-chip remove-advance ui-tabular"
+                  type="button"
+                  [attr.aria-label]="'Remove the advance of {name}' | t: { name: block.name }"
+                  [title]="'Remove advance' | t"
+                  (click)="removeAdvance.emit(block.blockId)"
+                >
+                  −{{ minutes }}<span class="unit"> min</span> ×
+                </button>
+              }
+            }
             @if (block.extraMinutes; as minutes) {
               @if (block.outcome) {
                 <span class="extra ui-tabular">+{{ minutes }}<span class="unit"> min</span></span>
               } @else {
                 <button
-                  class="extra remove-extension ui-tabular"
+                  class="extra remove-chip remove-extension ui-tabular"
                   type="button"
                   [attr.aria-label]="'Remove the extension of {name}' | t: { name: block.name }"
                   [title]="'Remove extension' | t"
@@ -115,6 +131,16 @@
               }
             }
             @if (!block.outcome) {
+              <button
+                class="step advance-block"
+                type="button"
+                [disabled]="!block.canAdvance"
+                [attr.aria-label]="'Advance {name} by 15 minutes' | t: { name: block.name }"
+                [title]="'Advance 15 min' | t"
+                (click)="advance.emit(block.blockId)"
+              >
+                −15
+              </button>
               <button
                 class="step extend-block"
                 type="button"

@@ -157,6 +157,27 @@ test.describe('today', () => {
     await expect(page.getByRole('button', { name: 'Undo C# study' })).toHaveCount(0);
   });
 
+  test('an advanced block stays earlier after a reload, until the advance is removed', async ({
+    page,
+  }) => {
+    const monday = ownDay(test.info(), 2, STUDY_TIME);
+    await page.clock.setFixedTime(monday);
+    await routines.goto();
+    const range = page.locator('.now-card .meta .ui-tabular');
+    await expect(range).toHaveText('13:30 – 15:00');
+    const saved = page.waitForResponse((response) => response.url().endsWith('/advance'));
+
+    await page.getByRole('button', { name: 'Advance C# study by 15 minutes' }).click();
+    await saved;
+    await page.reload();
+
+    await expect(range).toHaveText('13:15 – 14:45');
+    const removed = page.waitForResponse((response) => response.url().endsWith('/advance'));
+    await page.getByRole('button', { name: 'Remove the advance of C# study' }).click();
+    await removed;
+    await expect(range).toHaveText('13:30 – 15:00');
+  });
+
   test('an edited task keeps its new title and category after a reload', async ({
     page,
     request,
