@@ -197,18 +197,26 @@
   background: rgba(255, 255, 255, 0.08);
 }
 
-.step.extend-block {
+.step.extend-block,
+.step.advance-block {
   flex-basis: 28px;
   font-size: 11px;
 }
 
-/* Extra time given to the block today; a button while the block can still be put back to plan. */
+/* A block at the start of the day has nowhere earlier to go. */
+.step:disabled {
+  opacity: 0.35;
+  cursor: default;
+  background: transparent;
+}
+
+/* Minutes the block was extended or advanced today; a button while it can still be put back. */
 .extra {
   font-size: 11px;
   color: var(--color-mint);
 }
 
-.remove-extension {
+.remove-chip {
   padding: 4px 8px;
   border: 0;
   border-radius: var(--radius-pill);
@@ -286,13 +294,13 @@
 
 @container timeline (max-width: 520px) {
   /* The badges wrap before the name and time do. */
-  .block.is-extended .block-name,
-  .block.is-extended .block-range {
+  .block:is(.is-extended, .is-advanced) .block-name,
+  .block:is(.is-extended, .is-advanced) .block-range {
     white-space: nowrap;
   }
 
   /* The extra time needs the room; the category stays as its dot. */
-  .block.is-extended .category-badge {
+  .block:is(.is-extended, .is-advanced) .category-badge {
     gap: 0;
     padding: 0;
     border: 0;
@@ -333,6 +341,31 @@
     background: none;
     font-size: 0;
   }
+
+  /* An adjusted block has more to fit: the tags drop their unit and "Now" is left to the border. */
+  .block .extra .unit,
+  .block:is(.is-extended, .is-advanced) .ui-badge-now,
+  .block:is(.is-extended.is-advanced) .block-badges .ui-dot {
+    display: none;
+  }
+
+  /* A 90 minute block is the shortest that takes two lines, so they sit close together. */
+  .block:is(.is-extended, .is-advanced):not(.is-compact) {
+    gap: 0;
+    padding-block: 4px 2px;
+  }
+
+  .block:is(.is-extended, .is-advanced) .block-badges {
+    gap: 2px;
+  }
+
+  .block:is(.is-extended, .is-advanced) .step {
+    flex-basis: 22px;
+  }
+
+  .block:is(.is-extended, .is-advanced) .remove-chip {
+    padding-inline: 6px;
+  }
 }
 
 /* Half of a phone, or less: only the name, the time of a tall block and the buttons fit. */
@@ -345,7 +378,7 @@
   }
 
   .block:not(.is-compact) {
-    padding-inline: 4px;
+    padding-inline: 2px;
   }
 
   .block:not(.is-compact) .block-name {
@@ -361,22 +394,19 @@
     gap: 0;
   }
 
+  /* All four steps have to fit, so each one gives up a little. */
   .block .step {
     flex-basis: 22px;
   }
 
-  .block .step.extend-block {
-    flex-basis: 24px;
-  }
-
-  /* An extended block shows how much, without the unit; its tag takes the place of "+15". */
+  /* An adjusted block shows how much, without the unit; each tag takes the place of its step. */
   .block .extra {
     padding-inline: 4px;
     white-space: nowrap;
   }
 
-  .block .extra .unit,
-  .block.is-extended .step.extend-block {
+  .block.is-extended .step.extend-block,
+  .block.is-advanced .step.advance-block {
     display: none;
   }
 }
@@ -399,6 +429,12 @@
 
     .block.is-compact .block-badges {
       justify-content: flex-end;
+    }
+  }
+
+  @container block-slot (max-width: 179px) {
+    .block.is-compact {
+      padding-inline: 2px;
     }
   }
 }

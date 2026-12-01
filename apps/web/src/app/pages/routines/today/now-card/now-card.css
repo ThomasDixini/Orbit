@@ -67,6 +67,7 @@
 }
 
 .undo-last,
+.remove-advance,
 .remove-extension {
   border: 0;
   padding: 4px 0;

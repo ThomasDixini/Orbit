@@ -159,6 +159,27 @@ describe('HttpBlockOutcomesGateway', () => {
       .expectOne({ method: 'DELETE', url: '/api/routines/week%20days/days/2026-10-27/blocks/gym' })
       .flush(null);
   });
+
+  it("puts and deletes a block's advance under the day", () => {
+    const advance = { routineId: 'week days', blockId: 'gym', minutes: 30 };
+    const url = '/api/routines/week%20days/days/2026-10-27/blocks/gym/advance';
+
+    TestBed.inject(HttpBlockOutcomesGateway).advance('2026-10-27', advance).subscribe();
+    const request = httpTesting.expectOne({ method: 'PUT', url });
+    TestBed.inject(HttpBlockOutcomesGateway)
+      .removeAdvance('2026-10-27', 'week days', 'gym')
+      .subscribe();
+
+    expect(request.request.body).toEqual({ minutes: 30 });
+    request.flush(advance);
+    httpTesting.expectOne({ method: 'DELETE', url }).flush(null);
+  });
+
+  it("asks for a day's advances", () => {
+    TestBed.inject(HttpBlockOutcomesGateway).listAdvances('2026-10-27').subscribe();
+
+    httpTesting.expectOne({ method: 'GET', url: '/api/block-advances?date=2026-10-27' }).flush([]);
+  });
 });
 
 describe('HttpGoalsGateway', () => {

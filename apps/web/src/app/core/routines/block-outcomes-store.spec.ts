@@ -282,3 +282,47 @@ describe('BlockOutcomesStore extensions', () => {
     expect(store.extensions().map((extension) => extension.minutes)).toEqual([15]);
   });
 });
+
+describe('BlockOutcomesStore advances', () => {
+  class SilentErrors extends ErrorHandler {
+    override handleError(): void {
+      // The rejected saves these tests provoke on purpose.
+    }
+  }
+
+  function createStore(gateway: FakeBlockOutcomesGateway): BlockOutcomesStore {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        ...provideFakeRoutinesGateways(undefined, undefined, undefined, undefined, gateway),
+        { provide: ErrorHandler, useClass: SilentErrors },
+        { provide: Clock, useValue: new FixedClock(TODAY) },
+      ],
+    });
+    return TestBed.inject(BlockOutcomesStore);
+  }
+
+  it('loads, replaces and removes a block advance', () => {
+    const gateway = new FakeBlockOutcomesGateway();
+    gateway.advances = [{ routineId: 'weekdays', blockId: 'work', minutes: 15 }];
+    const store = createStore(gateway);
+
+    store.advance('weekdays', 'work', 30);
+    const replaced = store.advances().map((advance) => advance.minutes);
+    store.removeAdvance('weekdays', 'work');
+
+    expect([replaced, store.advances(), gateway.removedAdvances]).toEqual([[30], [], ['work']]);
+  });
+
+  it('puts the previous advance back when a change is rejected', () => {
+    const gateway = new FakeBlockOutcomesGateway();
+    gateway.advances = [{ routineId: 'weekdays', blockId: 'work', minutes: 15 }];
+    const store = createStore(gateway);
+    gateway.failure = new Error('offline');
+
+    store.advance('weekdays', 'work', 30);
+    store.removeAdvance('weekdays', 'work');
+
+    expect(store.advances().map((advance) => advance.minutes)).toEqual([15]);
+  });
+});

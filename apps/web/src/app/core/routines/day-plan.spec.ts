@@ -1,4 +1,4 @@
-import { BlockOutcome, planDay } from './day-plan';
+import { BlockOutcome, canAdvance, planDay } from './day-plan';
 import { Routine } from './routine';
 
 const EVENING: Routine = {
@@ -161,5 +161,113 @@ describe('planDay with extensions', () => {
     );
 
     expect([ranges(plan)[0], plan.extensions.size]).toEqual(['13:30-15:00', 0]);
+  });
+});
+
+describe('planDay with advances', () => {
+  const advance = (blockId: string, minutes: number) => ({
+    routineId: 'evening',
+    blockId,
+    minutes,
+  });
+
+  it('moves a block earlier, keeping its length and ending the one before it sooner', () => {
+    const { routine, advances } = planDay(EVENING, [], [], [advance('guitar', 30)]);
+
+    expect(times(routine)).toEqual([
+      'gym 18:00-19:00',
+      'project 20:00-21:00',
+      'guitar 21:00-21:45',
+      'read 22:15-23:00',
+    ]);
+    expect([...advances]).toEqual([['guitar', 30]]);
+  });
+
+  it('never moves a block before the day starts', () => {
+    const { routine, advances } = planDay(EVENING, [], [], [advance('gym', 30)]);
+
+    expect([times(routine)[0], advances.size]).toEqual(['gym 18:00-19:00', 0]);
+  });
+
+  it('extends an advanced block from its new end', () => {
+    const extension = { routineId: 'evening', blockId: 'project', minutes: 15 };
+
+    const { routine } = planDay(EVENING, [], [extension], [advance('project', 30)]);
+
+    expect(times(routine)[1]).toBe('project 19:30-21:15');
+  });
+
+  it('still moves an advanced block earlier when the one planned before it ends early', () => {
+    const { routine } = planDay(
+      EVENING,
+      [outcome('project', '21:00')],
+      [],
+      [advance('guitar', 15)],
+    );
+
+    expect(times(routine).slice(1)).toEqual([
+      'project 20:00-21:00',
+      'guitar 21:00-21:45',
+      'read 22:00-22:45',
+    ]);
+  });
+
+  it('saves nothing when the shortened block is completed at its new end', () => {
+    const { routine } = planDay(
+      EVENING,
+      [outcome('project', '21:15')],
+      [],
+      [advance('guitar', 15)],
+    );
+
+    expect(times(routine).slice(2)).toEqual(['guitar 21:15-22:00', 'read 22:15-23:00']);
+  });
+
+  it('saves time from the new end when the advanced block is completed', () => {
+    const { routine } = planDay(EVENING, [outcome('guitar', '21:45')], [], [advance('guitar', 15)]);
+
+    expect(times(routine).slice(2)).toEqual(['guitar 21:15-21:45', 'read 22:00-22:45']);
+  });
+
+  it('pushes the advanced block when the shortened one before it is extended', () => {
+    const extension = { routineId: 'evening', blockId: 'project', minutes: 15 };
+
+    const { routine } = planDay(EVENING, [], [extension], [advance('guitar', 15)]);
+
+    expect(times(routine).slice(1, 3)).toEqual(['project 20:00-21:30', 'guitar 21:30-22:15']);
+  });
+
+  it('keeps blocks that were planned to overlap overlapping', () => {
+    const podcast = { id: 'podcast', name: 'Podcast', start: '20:30', end: '21:00' };
+    const day = { ...EVENING, blocks: [...EVENING.blocks, podcast] };
+
+    const { routine } = planDay(day, [], [], [advance('podcast', 15)]);
+
+    expect(times(routine)).toContain('project 20:00-21:30');
+  });
+
+  it('ignores the advances of another routine', () => {
+    const other = { routineId: 'weekend', blockId: 'guitar', minutes: 30 };
+
+    expect(planDay(EVENING, [], [], [other]).routine).toEqual(EVENING);
+  });
+});
+
+describe('canAdvance', () => {
+  const [gym, project, guitar] = EVENING.blocks;
+
+  it('stops at the start of the day', () => {
+    expect([canAdvance(gym, EVENING, 0), canAdvance(project, EVENING, 0)]).toEqual([false, true]);
+  });
+
+  it('leaves the block before it at least a step long', () => {
+    const short = { ...project, start: '21:15' };
+    const day = { ...EVENING, blocks: [gym, short, guitar] };
+
+    expect(canAdvance(guitar, day, 0)).toBe(false);
+  });
+
+  it('stops at the most the API accepts', () => {
+    expect(canAdvance(guitar, EVENING, 240)).toBe(false);
   });
 });

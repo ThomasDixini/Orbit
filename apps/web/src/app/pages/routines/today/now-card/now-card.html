@@ -25,10 +25,30 @@
       <button class="ui-button-ghost" type="button" (click)="skip.emit(current.block.id)">
         {{ 'Skip' | t }}
       </button>
+      <button
+        class="ui-button-ghost advance"
+        type="button"
+        [disabled]="!current.canAdvance"
+        (click)="advance.emit(current.block.id)"
+      >
+        {{ 'Advance 15 min' | t }}
+      </button>
       <button class="ui-button-ghost extend" type="button" (click)="extend.emit(current.block.id)">
         {{ 'Extend 15 min' | t }}
       </button>
     </div>
+    @if (advances().get(current.block.id); as minutes) {
+      <p class="last-ended" role="status">
+        <span>{{ 'Advanced by {minutes} min today' | t: { minutes: minutes } }}</span>
+        <button
+          class="ui-link remove-advance"
+          type="button"
+          (click)="removeAdvance.emit(current.block.id)"
+        >
+          {{ 'Remove advance' | t }}
+        </button>
+      </p>
+    }
     @if (extensions().get(current.block.id); as minutes) {
       <p class="last-ended" role="status">
         <span>{{ 'Extended by {minutes} min today' | t: { minutes: minutes } }}</span>

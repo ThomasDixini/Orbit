@@ -1,7 +1,7 @@
 import { Component, computed, input, output } from '@angular/core';
 import { formatClock } from '../../../../core/calendar/time-of-day';
 import { Category, findCategory, withAlpha } from '../../../../core/routines/category';
-import { BlockOutcomeKind } from '../../../../core/routines/day-plan';
+import { BlockOutcomeKind, canAdvance } from '../../../../core/routines/day-plan';
 import {
   TIMELINE_MIN_BLOCK_HEIGHT,
   TIMELINE_PHONE_MIN_BLOCK_HEIGHT,
@@ -29,6 +29,9 @@ interface TimelineBlockView {
   readonly isSelected: boolean;
   /** Extra minutes the block got today. */
   readonly extraMinutes?: number;
+  /** Minutes earlier the block happens today. */
+  readonly advancedMinutes?: number;
+  readonly canAdvance: boolean;
   /** Set once the block was completed or skipped today. */
   readonly outcome?: BlockOutcomeKind;
   /** Drawn on a single line because the block is short. */
@@ -73,6 +76,12 @@ export class DayTimeline {
   readonly extend = output<string>();
   /** Emits the id of a block to put back to its planned length. */
   readonly removeExtension = output<string>();
+  /** Minutes earlier each advanced block happens, by block id. */
+  readonly advances = input<ReadonlyMap<string, number>>(new Map());
+  /** Emits the id of a pending block that moves earlier today. */
+  readonly advance = output<string>();
+  /** Emits the id of a block to put back to its planned hours. */
+  readonly removeAdvance = output<string>();
   /** Emits the id of an ended block the user wants back as it was planned. */
   readonly undo = output<string>();
   /** The block picked to filter the day's tasks, if any. */
@@ -132,6 +141,8 @@ export class DayTimeline {
       isSelected: block.id === this.selectedBlockId(),
       outcome,
       extraMinutes: this.extensions().get(block.id),
+      advancedMinutes: this.advances().get(block.id),
+      canAdvance: canAdvance(block, this.routine(), this.advances().get(block.id) ?? 0),
       isCompact: isCompactBlock(placement.height),
       category,
       ...blockColors(category, isRunning, outcome),
