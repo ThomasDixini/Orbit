@@ -1,4 +1,4 @@
-import { Component, LOCALE_ID, computed, inject, input, output, signal } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 import { fieldValue } from '../../../../core/forms/field-value';
 import { FinanceCategory } from '../../../../core/finances/finance-references';
 import {
@@ -8,11 +8,14 @@ import {
   MAX_PART_NAME_LENGTH,
   SPLIT_COLORS,
   partCents,
+  shownPercent,
+  withPartCents,
   withPercent,
 } from '../../../../core/finances/income-split';
-import { formatMoney } from '../../../../core/finances/money';
+import { amountText, parseAmountCents } from '../../../../core/finances/money';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { TypedNumber } from './typed-number';
+import { TypedText } from './typed-text';
 
 /** A category toggle in a part's picker. */
 interface CategoryChoice {
@@ -28,18 +31,22 @@ interface PartRow {
   readonly part: IncomeSplitPart;
   readonly color: string;
   readonly colorLabel: string;
-  readonly value: string;
+  /** What the part comes to a month, as the amount field shows it. */
+  readonly amount: string;
+  /** The percentage as its field shows it. */
+  readonly shownPercent: number;
   readonly categories: readonly FinanceCategory[];
   readonly choices: readonly CategoryChoice[];
 }
 
 /**
  * The parts of the split, one row each: name, color, percentage (slider and number), what it comes to
- * per month, and the categories it spends on. A category counts toward one part only.
+ * per month (also typed in: the percentage follows), and the categories it spends on. A category
+ * counts toward one part only.
  */
 @Component({
   selector: 'app-split-parts',
-  imports: [TranslatePipe, TypedNumber],
+  imports: [TranslatePipe, TypedNumber, TypedText],
   templateUrl: './split-parts.html',
   styleUrl: './split-parts.css',
 })
@@ -48,13 +55,14 @@ export class SplitParts {
   readonly categories = input.required<readonly FinanceCategory[]>();
   readonly rename = output<{ partId: string; name: string }>();
   readonly setPercent = output<{ partId: string; percent: number }>();
+  readonly setAmount = output<{ partId: string; cents: number }>();
   readonly nextColor = output<string>();
   readonly assign = output<{ partId: string; categoryId: string }>();
   readonly unassign = output<string>();
   readonly removePart = output<string>();
   readonly addPart = output();
 
-  private readonly locale = inject(LOCALE_ID);
+  protected readonly hasBaseIncome = computed(() => this.split().baseIncomeCents > 0);
   protected readonly maxNameLength = MAX_PART_NAME_LENGTH;
   protected readonly canAdd = computed(() => this.split().parts.length < MAX_PARTS);
   /** The part whose category picker is open. */
@@ -66,7 +74,8 @@ export class SplitParts {
       part,
       color: SPLIT_COLORS[part.color].hex,
       colorLabel: `Change the ${SPLIT_COLORS[part.color].label} color of ${part.name}`,
-      value: formatMoney(partCents(this.split().baseIncomeCents, part.percent), this.locale),
+      amount: amountText(partCents(this.split().baseIncomeCents, part.percent)),
+      shownPercent: shownPercent(part.percent),
       // A category deleted a moment ago can still be listed on the part until the API confirms it.
       categories: part.categoryIds.flatMap((id) => known.get(id) ?? []),
       choices: this.choicesFor(part),
@@ -95,18 +104,34 @@ export class SplitParts {
   // A number field reads as empty halfway through "14.", which must not reset the part to 0.
   protected typePercent(partId: string, event: Event): void {
     if (fieldValue(event) === '') return;
-    this.setPercent.emit({ partId, percent: this.percentOf(event) });
+    this.setPercent.emit({ partId, percent: shownPercent(this.percentOf(event)) });
   }
 
   // Leaving the field shows what was kept: 0 when emptied, rounded and within 0 to 100 otherwise.
   protected commitPercent(partId: string, event: Event): void {
-    const percent = this.percentOf(event);
+    const percent = shownPercent(this.percentOf(event));
     this.setPercent.emit({ partId, percent });
     // The new split only reaches this component on the next render, so the rule is applied here too.
     const kept = withPercent(this.split(), partId, percent).parts.find(
       (part) => part.id === partId,
     );
     (event.target as HTMLInputElement).value = String(kept?.percent ?? 0);
+  }
+
+  // Typed amounts count as they are read; what cannot be read yet ("399.") waits for the next key.
+  protected typeAmount(partId: string, event: Event): void {
+    const cents = parseAmountCents(fieldValue(event));
+    if (cents !== undefined) this.setAmount.emit({ partId, cents });
+  }
+
+  // Leaving the field shows the amount kept: the one typed, or the last one when it was unreadable.
+  protected commitAmount(partId: string, event: Event): void {
+    const field = event.target as HTMLInputElement;
+    const cents = field.value.trim() === '' ? 0 : parseAmountCents(field.value);
+    if (cents !== undefined) this.setAmount.emit({ partId, cents });
+    const split = cents === undefined ? this.split() : withPartCents(this.split(), partId, cents);
+    const kept = split.parts.find((part) => part.id === partId);
+    field.value = amountText(partCents(split.baseIncomeCents, kept?.percent ?? 0));
   }
 
   protected readonly valueOf = fieldValue;

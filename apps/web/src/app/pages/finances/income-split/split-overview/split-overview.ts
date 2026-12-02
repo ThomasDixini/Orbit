@@ -11,6 +11,9 @@ import {
 import { formatMoney } from '../../../../core/finances/money';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 
+/** Percentages are written with up to two decimal places. */
+const PERCENT_DIGITS = '1.0-2';
+
 /** Parts narrower than this show no percentage inside their segment. */
 const MIN_LABELLED_PERCENT = 8;
 
@@ -76,6 +79,6 @@ export class SplitOverview {
   }
 
   private number(percent: number): string {
-    return formatNumber(percent, this.locale);
+    return formatNumber(percent, this.locale, PERCENT_DIGITS);
   }
 }

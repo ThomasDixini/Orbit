@@ -5,7 +5,7 @@ public sealed class IncomeSplitPart
 {
     public const int MaxNameLength = 40;
     public const int MaxPercent = 100;
-    public const int PercentDecimals = 2;
+    public const int PercentDecimals = 6;
 
     /// <summary>How many display colors the screen offers; a part stores which one it uses.</summary>
     public const int ColorCount = 6;
@@ -26,7 +26,7 @@ public sealed class IncomeSplitPart
     }
 
     /// <summary>
-    /// Builds a valid part: trimmed name, a percentage from 0 to 100 with up to two decimals, one of the display colors and
+    /// Builds a valid part: trimmed name, a percentage from 0 to 100 with up to six decimals, one of the display colors and
     /// valid category ids.
     /// </summary>
     /// <example><code>IncomeSplitPart.Create("fixed", " Fixed costs ", 50, 0, ["housing"]).Name; // "Fixed costs"</code></example>

@@ -48,7 +48,7 @@
           max="100"
           step="1"
           [attr.aria-label]="'Percentage of {name}' | t: { name: row.part.name }"
-          [value]="row.part.percent"
+          [value]="row.shownPercent"
           (input)="setPercent.emit({ partId: row.part.id, percent: percentOf($event) })"
         />
         <label class="number">
@@ -61,7 +61,7 @@
             min="0"
             max="100"
             step="0.01"
-            [appTypedNumber]="row.part.percent"
+            [appTypedNumber]="row.shownPercent"
             (input)="typePercent(row.part.id, $event)"
             (change)="commitPercent(row.part.id, $event)"
           />
@@ -70,7 +70,23 @@
       </div>
 
       <div class="value">
-        <span class="amount ui-tabular">{{ row.value }}</span>
+        <label class="amount">
+          <span class="ui-visually-hidden">{{
+            'Amount of {name} per month' | t: { name: row.part.name }
+          }}</span>
+          <span aria-hidden="true">R$</span>
+          <input
+            class="ui-input ui-tabular"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            [disabled]="!hasBaseIncome()"
+            [title]="hasBaseIncome() ? '' : ('Set the base income first' | t)"
+            [appTypedText]="row.amount"
+            (input)="typeAmount(row.part.id, $event)"
+            (change)="commitAmount(row.part.id, $event)"
+          />
+        </label>
         <span class="ui-muted">{{ 'per month' | t }}</span>
       </div>
 

@@ -72,6 +72,12 @@ function texts(fixture: ComponentFixture<IncomeSplitPage>, selector: string): st
   );
 }
 
+function amounts(fixture: ComponentFixture<IncomeSplitPage>): string[] {
+  return [
+    ...element(fixture).querySelectorAll<HTMLInputElement>('app-split-parts .amount input'),
+  ].map((field) => field.value);
+}
+
 function click(fixture: ComponentFixture<IncomeSplitPage>, selector: string, label: string): void {
   const buttons = [...element(fixture).querySelectorAll<HTMLButtonElement>(selector)];
   buttons.find((button) => button.textContent?.trim().includes(label))!.click();
@@ -94,10 +100,10 @@ describe('Income split page', () => {
     const fixture = render();
 
     expect([
-      texts(fixture, 'app-split-parts .amount'),
+      amounts(fixture),
       texts(fixture, 'app-split-overview .status'),
       saveButton(fixture).disabled,
-    ]).toEqual([['R$5,700.00', 'R$950.00'], ['30% left · R$2,850.00 with no destination'], true]);
+    ]).toEqual([['5700.00', '950.00'], ['30% left · R$2,850.00 with no destination'], true]);
   });
 
   it('compares each part with what its categories spent this month', () => {
@@ -133,10 +139,10 @@ describe('Income split page', () => {
     const fixture = render();
     type(fixture, 'input[name="baseIncome"]', 'abc');
 
-    expect([
-      texts(fixture, 'app-income-base .error'),
-      texts(fixture, 'app-split-parts .amount'),
-    ]).toEqual([['Enter an income above zero, like 9500.00.'], ['R$5,700.00', 'R$950.00']]);
+    expect([texts(fixture, 'app-income-base .error'), amounts(fixture)]).toEqual([
+      ['Enter an income above zero, like 9500.00.'],
+      ['5700.00', '950.00'],
+    ]);
   });
 
   it('applies a template and saves the whole split', () => {
@@ -158,7 +164,7 @@ describe('Income split page', () => {
 
     type(fixture, 'app-split-parts input[type="number"]', '14.03');
 
-    expect(texts(fixture, 'app-split-parts .amount')[0]).toBe('R$1,332.85');
+    expect(amounts(fixture)[0]).toBe('1332.85');
   });
 
   it('keeps the percentage while the number field is halfway typed', () => {
@@ -166,7 +172,7 @@ describe('Income split page', () => {
 
     type(fixture, 'app-split-parts input[type="number"]', '');
 
-    expect(texts(fixture, 'app-split-parts .amount')[0]).toBe('R$5,700.00');
+    expect(amounts(fixture)[0]).toBe('5700.00');
   });
 
   it('shows the percentage kept once the number field is left', () => {
@@ -179,6 +185,42 @@ describe('Income split page', () => {
     field.dispatchEvent(new Event('change'));
 
     expect(field.value).toBe('100');
+  });
+
+  it('sets the percentage from an amount typed, and keeps the amount to the cent', () => {
+    const fixture = render();
+
+    type(fixture, 'app-split-parts .amount input', '400');
+
+    expect([
+      amounts(fixture)[0],
+      element(fixture).querySelector<HTMLInputElement>('app-split-parts input[type="number"]')!
+        .value,
+    ]).toEqual(['400.00', '4.21']);
+  });
+
+  it('puts the last amount back when the one typed cannot be read', () => {
+    const fixture = render();
+    const field = element(fixture).querySelector<HTMLInputElement>(
+      'app-split-parts .amount input',
+    )!;
+
+    field.value = 'abc';
+    field.dispatchEvent(new Event('change'));
+
+    expect(field.value).toBe('5700.00');
+  });
+
+  it('keeps an amount past the base income at the whole of it', () => {
+    const fixture = render();
+    const field = element(fixture).querySelector<HTMLInputElement>(
+      'app-split-parts .amount input',
+    )!;
+
+    field.value = '99999';
+    field.dispatchEvent(new Event('change'));
+
+    expect(field.value).toBe('9500.00');
   });
 
   it('assigns a category to a part, moving it from the part that had it', () => {
@@ -197,15 +239,15 @@ describe('Income split page', () => {
     const fixture = render();
     click(fixture, 'app-split-parts .add', 'New part');
 
-    const added = texts(fixture, 'app-split-parts .amount');
+    const added = amounts(fixture);
     (
       element(fixture).querySelector('[aria-label="Remove Fixed costs"]') as HTMLButtonElement
     ).click();
     fixture.detectChanges();
 
-    expect([added, texts(fixture, 'app-split-parts .amount')]).toEqual([
-      ['R$5,700.00', 'R$950.00', 'R$2,850.00'],
-      ['R$950.00', 'R$2,850.00'],
+    expect([added, amounts(fixture)]).toEqual([
+      ['5700.00', '950.00', '2850.00'],
+      ['950.00', '2850.00'],
     ]);
   });
 
