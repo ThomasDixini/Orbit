@@ -8,10 +8,7 @@ import { BillsGateway } from '../../../core/finances/bills-gateway';
 import { FakeAccountStatementsGateway } from '../../../core/finances/fake-account-statements-gateway';
 import { FakeBillsGateway, SAMPLE_BILLS } from '../../../core/finances/fake-bills-gateway';
 import { FakeFinanceReferencesGateway } from '../../../core/finances/fake-finances-gateways';
-import {
-  FakeSinkingFundsGateway,
-  SAMPLE_SINKING_FUND,
-} from '../../../core/finances/fake-sinking-funds-gateway';
+import { FakeSinkingFundsGateway } from '../../../core/finances/fake-sinking-funds-gateway';
 import { SinkingFundsGateway } from '../../../core/finances/sinking-funds-gateway';
 import { FinanceReferencesGateway } from '../../../core/finances/transactions-gateway';
 import { IdGenerator } from '../../../core/ids/id-generator';
@@ -265,86 +262,9 @@ describe('To pay & receive page', () => {
   });
 });
 
-/** A fund whose category exists among the sample categories, so the form can save it unchanged. */
-const FOOD_FUND = { ...SAMPLE_SINKING_FUND, categoryId: 'food' };
-
-function fundsGateway(): FakeSinkingFundsGateway {
-  const funds = new FakeSinkingFundsGateway();
-  funds.overviewToServe = { funds: [FOOD_FUND], totalMonthlyCents: 10000 };
-  return funds;
-}
-
-function fillNewFund(fixture: ComponentFixture<Bills>): void {
-  clickButton(fixture, 'New sinking fund');
-  fill(fixture, 'input[name="description"]', 'Insurance');
-  fill(fixture, 'select[name="category"]', 'food');
-  fill(fixture, 'input[name="amount"]', '1200');
-  fill(fixture, 'select[name="kind"]', 'fixedDate');
-  fill(fixture, 'input[name="month"]', '3');
-  fill(fixture, 'input[name="day"]', '10');
-}
-
-describe('To pay & receive page sinking funds', () => {
-  it('lists the sinking funds below the bills', () => {
-    const { fixture } = render(new FakeBillsGateway(), fundsGateway());
-
-    expect(texts(fixture, 'app-sinking-fund-list .description')).toEqual(['IPVA']);
-  });
-
-  it('saves a new fund with a generated id and closes the form', () => {
-    const { fixture, funds } = render(new FakeBillsGateway(), fundsGateway());
-
-    fillNewFund(fixture);
-    submit(fixture, 'New sinking fund');
-
-    expect(funds.saved).toEqual([
-      {
-        id: 'id-1',
-        today: '2026-11-03',
-        draft: {
-          description: 'Insurance',
-          categoryId: 'food',
-          amountCents: 120000,
-          schedule: { kind: 'fixedDate', month: 3, day: 10 },
-        },
-      },
-    ]);
-    fixture.detectChanges();
-    expect(element(fixture).querySelector('app-sinking-fund-form')).toBeNull();
-  });
-
-  it('keeps the form open and says so when the fund cannot be saved', () => {
-    const funds = fundsGateway();
-    const { fixture } = render(new FakeBillsGateway(), funds);
-
-    fillNewFund(fixture);
-    funds.failure = new Error('offline');
-    submit(fixture, 'New sinking fund');
-
-    expect(element(fixture).querySelector('app-sinking-fund-form')).not.toBeNull();
-    expect(texts(fixture, '[role="alert"]')).toEqual(['Could not save the sinking fund.']);
-  });
-
-  it('edits a fund under its own id', () => {
-    const { fixture, funds } = render(new FakeBillsGateway(), fundsGateway());
-
-    clickButton(fixture, 'Edit IPVA');
-    fill(fixture, 'input[name="amount"]', '1300');
-    submit(fixture, 'Edit sinking fund');
-
-    expect([funds.saved[0].id, funds.saved[0].draft.amountCents]).toEqual(['ipva', 130000]);
-  });
-
-  it('deletes a fund', () => {
-    const { fixture, funds } = render(new FakeBillsGateway(), fundsGateway());
-
-    clickButton(fixture, 'Delete sinking fund IPVA');
-
-    expect(funds.deleted).toEqual(['ipva']);
-  });
-
+describe('To pay & receive page sinking fund roll', () => {
   it('reads the bills again once when the roll created some', () => {
-    const funds = fundsGateway();
+    const funds = new FakeSinkingFundsGateway();
     funds.billsToRoll = [SAMPLE_BILLS[0]];
     const bills = new FakeBillsGateway();
 
@@ -357,18 +277,8 @@ describe('To pay & receive page sinking funds', () => {
   it('does not read the bills again when the roll created none', () => {
     const bills = new FakeBillsGateway();
 
-    render(bills, fundsGateway());
+    render(bills, new FakeSinkingFundsGateway());
 
     expect(bills.askedDays).toEqual(['2026-11-03']);
-  });
-
-  it('offers to try again when the funds do not load', () => {
-    const funds = fundsGateway();
-    funds.failure = new Error('offline');
-    const { fixture } = render(new FakeBillsGateway(), funds);
-
-    expect(texts(fixture, 'app-load-failed')).toEqual([
-      expect.stringContaining('Could not load the sinking funds.'),
-    ]);
   });
 });

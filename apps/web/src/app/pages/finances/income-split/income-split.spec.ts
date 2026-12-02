@@ -7,7 +7,9 @@ import {
   FakeTransactionsGateway,
 } from '../../../core/finances/fake-finances-gateways';
 import { FakeIncomeSplitGateway } from '../../../core/finances/fake-income-split-gateway';
+import { FakeSinkingFundsGateway } from '../../../core/finances/fake-sinking-funds-gateway';
 import { IncomeSplitGateway } from '../../../core/finances/income-split-gateway';
+import { SinkingFundsGateway } from '../../../core/finances/sinking-funds-gateway';
 import { Transaction } from '../../../core/finances/transaction';
 import {
   FinanceReferencesGateway,
@@ -50,6 +52,7 @@ function render(
   TestBed.configureTestingModule({
     providers: [
       { provide: IncomeSplitGateway, useValue: split },
+      { provide: SinkingFundsGateway, useValue: new FakeSinkingFundsGateway() },
       { provide: TransactionsGateway, useValue: transactions },
       { provide: FinanceReferencesGateway, useValue: references },
       { provide: Clock, useValue: new FixedClock(HALLOWEEN) },
@@ -104,6 +107,12 @@ describe('Income split page', () => {
       texts(fixture, 'app-split-overview .status'),
       saveButton(fixture).disabled,
     ]).toEqual([['5700.00', '950.00'], ['30% left · R$2,850.00 with no destination'], true]);
+  });
+
+  it('lists the sinking funds under the planned vs actual', () => {
+    const fixture = render();
+
+    expect(texts(fixture, 'app-sinking-fund-list .description')).toEqual(['IPVA']);
   });
 
   it('compares each part with what its categories spent this month', () => {

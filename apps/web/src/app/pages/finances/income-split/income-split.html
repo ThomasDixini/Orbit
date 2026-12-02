@@ -62,6 +62,8 @@
       (undoMove)="store.undoMove($event)"
     />
 
+    <app-sinking-funds-section [categories]="store.categories()" />
+
     <app-category-manager
       [categories]="store.categories()"
       (add)="store.addCategory($event)"
