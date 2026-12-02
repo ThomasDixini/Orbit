@@ -52,8 +52,71 @@
             <span>{{ row.spent }}</span>
             <span class="ui-muted">{{ 'of {planned}' | t: { planned: row.planned } }}</span>
           </div>
+          @if (row.moved || row.left) {
+            <div class="line extra ui-muted">
+              <span>{{ row.moved ? (row.moved | t) : '' }}</span>
+              @if (row.left) {
+                <span class="left-line">
+                  {{ '{amount} left' | t: { amount: row.left } }}
+                  @if (canMoveFromAny()) {
+                    <button
+                      class="ui-button-ghost move"
+                      type="button"
+                      [attr.aria-expanded]="movingFrom() === row.id"
+                      [attr.aria-label]="'Move what is left of {name}' | t: { name: row.name }"
+                      (click)="toggleMove(row.id)"
+                    >
+                      {{ 'Move' | t }}
+                    </button>
+                  }
+                </span>
+              }
+            </div>
+          }
+          @if (movingFrom() === row.id) {
+            <app-part-move-form
+              [fromName]="row.name"
+              [leftCents]="row.leftCents"
+              [targets]="targetsFor(row.id)"
+              (confirm)="confirmMove(row.id, $event)"
+              (dismiss)="movingFrom.set(undefined)"
+            />
+          }
         </li>
       }
     </ul>
+
+    @if (!canMove()) {
+      <p class="ui-muted note">
+        {{ 'Save the split before moving money between parts.' | t }}
+      </p>
+    }
+
+    @if (moveFailed()) {
+      <p class="ui-muted note" role="alert">{{ 'Could not save the move.' | t }}</p>
+    }
+
+    @if (moveRows().length > 0) {
+      <div class="moves">
+        <h3 class="moves-title">{{ 'Moved this month' | t }}</h3>
+        <ul class="moves-list">
+          @for (row of moveRows(); track row.id) {
+            <li class="move-item ui-tabular">
+              <span>{{ row.from }} → {{ row.to }} · {{ row.amount }}</span>
+              <button
+                class="ui-button-ghost move"
+                type="button"
+                [attr.aria-label]="
+                  'Undo move from {from} to {to}' | t: { from: row.from, to: row.to }
+                "
+                (click)="undoMove.emit(row.id)"
+              >
+                {{ 'Undo' | t }}
+              </button>
+            </li>
+          }
+        </ul>
+      </div>
+    }
   }
 </section>

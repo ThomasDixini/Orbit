@@ -251,6 +251,59 @@ describe('Income split page', () => {
     ]);
   });
 
+  it('moves what is left of a part to another for this month', () => {
+    const gateway = new FakeIncomeSplitGateway();
+    const fixture = render(gateway);
+    click(fixture, '[aria-label="Move what is left of Leisure"]', 'Move');
+
+    type(fixture, 'app-part-move-form input[name="moveAmount"]', '200');
+    element(fixture)
+      .querySelector('app-part-move-form form')!
+      .dispatchEvent(new SubmitEvent('submit', { cancelable: true }));
+    fixture.detectChanges();
+
+    expect([
+      gateway.savedMoves,
+      texts(fixture, '.move-item'),
+      texts(fixture, 'app-plan-vs-actual .extra'),
+    ]).toEqual([
+      [
+        {
+          id: 'id-1',
+          month: '2026-10',
+          fromPartId: 'fun',
+          toPartId: 'fixed',
+          amountCents: 20000,
+        },
+      ],
+      ['Leisure → Fixed costs · R$200.00 Undo'],
+      ['+R$200.00 moved in R$4,400.00 left Move', '−R$200.00 moved out R$750.00 left Move'],
+    ]);
+  });
+
+  it('undoes a move from the list of the month', () => {
+    const gateway = new FakeIncomeSplitGateway();
+    gateway.movesToServe = [
+      { id: 'm1', month: '2026-10', fromPartId: 'fun', toPartId: 'fixed', amountCents: 20000 },
+    ];
+    const fixture = render(gateway);
+
+    click(fixture, '[aria-label="Undo move from Leisure to Fixed costs"]', 'Undo');
+
+    expect([gateway.removedMoves, texts(fixture, '.move-item')]).toEqual([['m1'], []]);
+  });
+
+  it('asks to save the split before moving money when it has changes', () => {
+    const fixture = render();
+
+    type(fixture, 'input[name="baseIncome"]', '9000');
+
+    expect([
+      texts(fixture, 'app-plan-vs-actual .note'),
+      element(fixture).querySelector('[aria-label^="Move what is left of"]'),
+    ]).toEqual([['Save the split before moving money between parts.'], null]);
+  });
+
   it('creates a category and lists it for the parts', () => {
     const references = new FakeFinanceReferencesGateway();
     const fixture = render(new FakeIncomeSplitGateway(), references);

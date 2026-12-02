@@ -1,0 +1,28 @@
+:host {
+  display: block;
+}
+
+.move-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: var(--border-hairline) solid var(--color-border-subtle);
+}
+
+.ui-field {
+  flex: 1 1 140px;
+}
+
+.error {
+  font-size: var(--font-size-xs);
+  color: var(--color-warning-text);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
