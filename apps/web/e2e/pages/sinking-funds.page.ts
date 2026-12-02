@@ -15,7 +15,7 @@ export interface SinkingFundInput {
     | { readonly kind: 'fixedDate'; readonly month: string; readonly day: string };
 }
 
-/** Page object for the sinking funds section of the Finances To pay & receive page. */
+/** Page object for the sinking funds section of the Finances Income split page. */
 export class SinkingFundsPage {
   readonly section: Locator;
   readonly newButton: Locator;
@@ -27,14 +27,14 @@ export class SinkingFundsPage {
     this.total = this.section.getByText('Total to set aside per month:');
   }
 
-  /** Opens the To pay & receive page and waits for the sinking funds to finish loading. */
+  /** Opens the Income split page and waits for the sinking funds to finish loading. */
   async goto(): Promise<void> {
     const loaded = this.page.waitForResponse(
       (response) =>
         response.request().method() === 'GET' &&
         new URL(response.url()).pathname === '/api/sinking-funds',
     );
-    await this.page.goto('/finances/bills');
+    await this.page.goto('/finances/income-split');
     await loaded;
     await this.newButton.waitFor();
   }

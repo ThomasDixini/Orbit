@@ -54,6 +54,8 @@
 
     <app-plan-vs-actual [progress]="store.progress()" [monthTitle]="monthTitle()" />
 
+    <app-sinking-funds-section [categories]="store.categories()" />
+
     <app-category-manager
       [categories]="store.categories()"
       (add)="store.addCategory($event)"

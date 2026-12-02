@@ -9,6 +9,7 @@ import { CategoryManager } from './category-manager/category-manager';
 import { IncomeBase } from './income-base/income-base';
 import { PlanVsActual } from './plan-vs-actual/plan-vs-actual';
 import { SplitOverview } from './split-overview/split-overview';
+import { SinkingFundsSection } from './sinking-funds/sinking-funds-section';
 import { SplitParts } from './split-parts/split-parts';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 
@@ -16,8 +17,9 @@ const PREVIOUS_MONTH_NAME_FORMAT = 'MMMM';
 
 /**
  * Income split: how the monthly income is shared between parts (needs, investments…), which categories
- * each part spends on, and how this month's spending compares with the plan. Edits stay on the page
- * until "Save split"; categories are managed at the bottom.
+ * each part spends on, and how this month's spending compares with the plan, next to the sinking funds
+ * that set money aside for bills paid from time to time. Edits stay on the page until "Save split";
+ * categories are managed at the bottom.
  */
 @Component({
   selector: 'app-finances-income-split',
@@ -29,6 +31,7 @@ const PREVIOUS_MONTH_NAME_FORMAT = 'MMMM';
     SplitOverview,
     SplitParts,
     PlanVsActual,
+    SinkingFundsSection,
     CategoryManager,
   ],
   providers: [IncomeSplitStore],
