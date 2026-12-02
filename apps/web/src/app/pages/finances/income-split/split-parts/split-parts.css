@@ -99,7 +99,17 @@
 }
 
 .amount {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text-muted);
+}
+
+.amount .ui-input {
+  width: 120px;
+  text-align: right;
   font-size: var(--font-size-lg);
+  color: var(--color-text);
 }
 
 .remove {

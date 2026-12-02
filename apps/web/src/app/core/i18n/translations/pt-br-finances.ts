@@ -317,6 +317,8 @@ export const PT_BR_FINANCES: Readonly<Record<string, string>> = {
   '+ categories': '+ categorias',
   'Percentage of {name}': 'Porcentagem de {name}',
   'Percentage number of {name}': 'Número da porcentagem de {name}',
+  'Amount of {name} per month': 'Valor de {name} por mês',
+  'Set the base income first': 'Defina antes a renda base',
   'per month': 'por mês',
   'Remove {name}': 'Remover {name}',
   'Categories of {name}': 'Categorias de {name}',
