@@ -58,12 +58,12 @@ public sealed class SqliteIncomeSplitRepositoryTests : IAsyncLifetime, IDisposab
     [Fact]
     public async Task Replace_KeepsTheDecimalsOfAPercent()
     {
-        var part = IncomeSplitPart.Create("fixed", "Fixed costs", 14.03m, 2, []);
+        var part = IncomeSplitPart.Create("fixed", "Fixed costs", 14.035088m, 2, []);
         await _plans.ReplaceAsync(IncomeSplit.Create(285000, [part]), CancellationToken.None);
 
         var plan = await _plans.GetAsync(CancellationToken.None);
 
-        plan.Parts.Single().Percent.ShouldBe(14.03m);
+        plan.Parts.Single().Percent.ShouldBe(14.035088m);
     }
 
     [Fact]

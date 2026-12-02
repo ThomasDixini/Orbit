@@ -17,7 +17,9 @@ import {
   withBaseIncome,
   withCategoryIn,
   withName,
+  shownPercent,
   withNextColor,
+  withPartCents,
   withPercent,
   withPreset,
   withoutCategory,
@@ -77,18 +79,56 @@ describe('splitStatus', () => {
     ]);
   });
 
+  it('is balanced when amounts typed to the cent add up to the income', () => {
+    const base = withBaseIncome(EMPTY_SPLIT, 100000);
+    const split = ['a', 'b', 'c'].reduce((current, id) => withAddedPart(current, id), base);
+    const typed = [33333, 33333, 33334].reduce(
+      (current, cents, index) => withPartCents(current, ['a', 'b', 'c'][index], cents),
+      split,
+    );
+
+    expect(splitStatus(typed)).toEqual({ kind: 'balanced' });
+  });
+
   it('counts an empty split as all of it left', () => {
     expect(splitStatus(EMPTY_SPLIT)).toEqual({ kind: 'short', percent: 100, cents: 0 });
   });
 });
 
 describe('editing a split', () => {
-  it('keeps a percentage from 0 to 100 with up to two decimals', () => {
-    const edited = [150, -5, 14.03, 1.005, Number.NaN].map(
+  it('keeps a percentage from 0 to 100 with up to six decimals', () => {
+    const edited = [150, -5, 14.03, 14.0350877, Number.NaN].map(
       (percent) => percents(withPercent(SAMPLE_SPLIT, 'fixed', percent))[0],
     );
 
-    expect(edited).toEqual([100, 0, 14.03, 1.01, 0]);
+    expect(edited).toEqual([100, 0, 14.03, 14.035088, 0]);
+  });
+
+  it('sets a part to an amount a month, kept to the cent', () => {
+    const amounts = [40000, 12345, 1].map((cents) => {
+      const edited = withPartCents(SAMPLE_SPLIT, 'fixed', cents).parts[0];
+      return partCents(SAMPLE_SPLIT.baseIncomeCents, edited.percent);
+    });
+
+    expect(amounts).toEqual([40000, 12345, 1]);
+  });
+
+  it('keeps an amount above the income at the whole of it, and below zero at nothing', () => {
+    const edited = [99999999, -5].map(
+      (cents) => percents(withPartCents(SAMPLE_SPLIT, 'fixed', cents))[0],
+    );
+
+    expect(edited).toEqual([100, 0]);
+  });
+
+  it('leaves the split as it is while there is no income to take the amount from', () => {
+    const noIncome = withBaseIncome(SAMPLE_SPLIT, 0);
+
+    expect(withPartCents(noIncome, 'fixed', 40000)).toBe(noIncome);
+  });
+
+  it('shows a percentage with two decimal places at most', () => {
+    expect([14.035088, 14, 0.004].map(shownPercent)).toEqual([14.04, 14, 0]);
   });
 
   it('renames a part within the length the API accepts', () => {

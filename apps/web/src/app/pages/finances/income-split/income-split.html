@@ -44,6 +44,7 @@
       [categories]="store.categories()"
       (rename)="store.rename($event.partId, $event.name)"
       (setPercent)="store.setPercent($event.partId, $event.percent)"
+      (setAmount)="store.setPartAmount($event.partId, $event.cents)"
       (nextColor)="store.nextColor($event)"
       (assign)="store.assignCategory($event.partId, $event.categoryId)"
       (unassign)="store.unassignCategory($event)"

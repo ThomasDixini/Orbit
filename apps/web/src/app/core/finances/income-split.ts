@@ -4,7 +4,7 @@ import { Transaction } from './transaction';
 export interface IncomeSplitPart {
   readonly id: string;
   readonly name: string;
-  /** From 0 to 100, with up to two decimal places. */
+  /** From 0 to 100, with up to six decimal places: typing an amount keeps it to the cent. */
   readonly percent: number;
   /** Index into `SPLIT_COLORS`. */
   readonly color: number;
@@ -44,8 +44,12 @@ export const EMPTY_SPLIT: IncomeSplit = { baseIncomeCents: 0, parts: [] };
 export const MAX_PARTS = 12;
 export const MAX_PART_NAME_LENGTH = 40;
 const WHOLE = 100;
-/** Percentages keep two decimal places, so sums are made in hundredths to stay exact. */
-const HUNDREDTHS = 100;
+/** Percentages keep six decimals (millionths), so sums are made in them to stay exact. */
+const MILLIONTHS = 1_000_000;
+/** Parts that were each rounded to a millionth can leave this much of the whole over or short. */
+const ROUNDING_MILLIONTHS = 12;
+/** What the percentage field shows and takes: two decimal places. */
+const SHOWN_DECIMALS = 100;
 const NEW_PART_NAME = 'New part';
 
 /** Part colors, in the order the swatch cycles through them. */
@@ -99,8 +103,8 @@ export function partCents(baseIncomeCents: number, percent: number): number {
  * @example totalPercent([{ ...fixed, percent: 60 }, { ...fun, percent: 30 }]) // 90
  */
 export function totalPercent(parts: readonly IncomeSplitPart[]): number {
-  const hundredths = parts.reduce((total, part) => total + toHundredths(part.percent), 0);
-  return hundredths / HUNDREDTHS;
+  const millionths = parts.reduce((total, part) => total + toMillionths(part.percent), 0);
+  return millionths / MILLIONTHS;
 }
 
 /**
@@ -109,7 +113,7 @@ export function totalPercent(parts: readonly IncomeSplitPart[]): number {
  */
 export function splitStatus(split: IncomeSplit): SplitStatus {
   const difference = unassignedPercent(split.parts);
-  if (difference === 0) return { kind: 'balanced' };
+  if (Math.abs(difference) * MILLIONTHS <= ROUNDING_MILLIONTHS) return { kind: 'balanced' };
   if (difference < 0) return { kind: 'over', percent: -difference };
   return {
     kind: 'short',
@@ -135,15 +139,33 @@ export function withBaseIncome(split: IncomeSplit, baseIncomeCents: number): Inc
 }
 
 /**
- * The split with a part's percentage set, kept from 0 to 100 with up to two decimal places.
- * @example withPercent(split, 'fixed', 14.035) // fixed becomes 14.04
+ * The split with a part's percentage set, kept from 0 to 100 with up to six decimal places.
+ * @example withPercent(split, 'fixed', 150) // fixed becomes 100
  */
 export function withPercent(split: IncomeSplit, partId: string, percent: number): IncomeSplit {
-  const rounded = Number.isFinite(percent) ? toHundredths(percent) / HUNDREDTHS : 0;
+  const rounded = Number.isFinite(percent) ? toMillionths(percent) / MILLIONTHS : 0;
   return changePart(split, partId, (part) => ({
     ...part,
     percent: Math.min(WHOLE, Math.max(0, rounded)),
   }));
+}
+
+/**
+ * The split with a part set to an amount a month: its percentage becomes the one that comes to that
+ * amount, so the amount is kept to the cent. Unchanged while there is no base income to take it from.
+ * @example withPartCents(split, 'fixed', 40000) // fixed takes 40000 cents of the base income
+ */
+export function withPartCents(split: IncomeSplit, partId: string, cents: number): IncomeSplit {
+  if (split.baseIncomeCents <= 0) return split;
+  return withPercent(split, partId, (cents * WHOLE) / split.baseIncomeCents);
+}
+
+/**
+ * A percentage the way its field shows it, with two decimal places at most.
+ * @example shownPercent(14.035088) // 14.04
+ */
+export function shownPercent(percent: number): number {
+  return Math.round(percent * SHOWN_DECIMALS) / SHOWN_DECIMALS;
 }
 
 /**
@@ -293,14 +315,14 @@ function spentIn(transactions: readonly Transaction[], categoryIds: readonly str
     .reduce((total, transaction) => total - transaction.amountCents, 0);
 }
 
-// Rounds through a trimmed decimal: 1.005 * 100 is 100.49999999999999, which would round down.
-function toHundredths(percent: number): number {
-  return Math.round(Number((percent * HUNDREDTHS).toFixed(6)));
+// Rounds through a trimmed decimal: 1.005 * 1e6 may land just under the half and round down.
+function toMillionths(percent: number): number {
+  return Math.round(Number((percent * MILLIONTHS).toFixed(3)));
 }
 
 /** What is left of the whole; negative when the parts go past it. */
 function unassignedPercent(parts: readonly IncomeSplitPart[]): number {
-  return (WHOLE * HUNDREDTHS - toHundredths(totalPercent(parts))) / HUNDREDTHS;
+  return (WHOLE * MILLIONTHS - toMillionths(totalPercent(parts))) / MILLIONTHS;
 }
 
 function changePart(

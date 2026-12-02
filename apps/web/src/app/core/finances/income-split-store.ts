@@ -19,6 +19,7 @@ import {
   withCategoryIn,
   withName,
   withNextColor,
+  withPartCents,
   withPercent,
   withPreset,
   withoutCategory,
@@ -111,6 +112,11 @@ export class IncomeSplitStore {
   /** @example store.setPercent('fixed', 60) */
   setPercent(partId: string, percent: number): void {
     this.edit((split) => withPercent(split, partId, percent));
+  }
+
+  /** @example store.setPartAmount('fixed', 40000) */
+  setPartAmount(partId: string, cents: number): void {
+    this.edit((split) => withPartCents(split, partId, cents));
   }
 
   /** @example store.rename('fixed', 'Fixed costs') */

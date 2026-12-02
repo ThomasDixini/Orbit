@@ -26,18 +26,18 @@ public class IncomeSplitTests
     }
 
     [Fact]
-    public void Part_KeepsAPercentWithTwoDecimals()
+    public void Part_KeepsAPercentWithSixDecimals()
     {
-        IncomeSplitPart.Create("fixed", "Fixed costs", 14.03m, 0, []).Percent.ShouldBe(14.03m);
+        IncomeSplitPart.Create("fixed", "Fixed costs", 14.035088m, 0, []).Percent.ShouldBe(14.035088m);
     }
 
     [Fact]
-    public void Part_RejectsAPercentWithMoreThanTwoDecimals()
+    public void Part_RejectsAPercentWithMoreThanSixDecimals()
     {
         var exception = Should.Throw<DomainRuleException>(() =>
-            IncomeSplitPart.Create("fixed", "Fixed costs", 14.035m, 0, []));
+            IncomeSplitPart.Create("fixed", "Fixed costs", 14.0350877m, 0, []));
 
-        exception.Message.ShouldContain("14.035");
+        exception.Message.ShouldContain("14.0350877");
     }
 
     [Fact]
