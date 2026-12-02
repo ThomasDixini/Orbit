@@ -52,7 +52,15 @@
       (addPart)="store.addPart()"
     />
 
-    <app-plan-vs-actual [progress]="store.progress()" [monthTitle]="monthTitle()" />
+    <app-plan-vs-actual
+      [progress]="store.progress()"
+      [monthTitle]="monthTitle()"
+      [moves]="store.moves()"
+      [canMove]="!store.hasChanges()"
+      [moveFailed]="store.hasMoveFailed()"
+      (move)="store.moveMoney($event.fromPartId, $event.toPartId, $event.cents)"
+      (undoMove)="store.undoMove($event)"
+    />
 
     <app-sinking-funds-section [categories]="store.categories()" />
 

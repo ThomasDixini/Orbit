@@ -7,6 +7,7 @@ import { FinanceReferencesStore } from './finance-references-store';
 import {
   EMPTY_SPLIT,
   IncomeSplit,
+  IncomeSplitMove,
   SPLIT_PRESETS,
   SplitPreset,
   incomeReceivedCents,
@@ -56,6 +57,8 @@ export class IncomeSplitStore {
   private readonly lastMonth = signal<readonly Transaction[]>([]);
   private readonly loadFailed = signal(false);
   private readonly saving = signal(false);
+  private readonly monthMoves = signal<readonly IncomeSplitMove[]>([]);
+  private readonly moveFailed = signal(false);
 
   /** The `YYYY-MM` month the real spending is read from. */
   readonly month = this.currentMonth;
@@ -72,8 +75,12 @@ export class IncomeSplitStore {
   /** Whether the split on screen differs from the stored one. */
   readonly hasChanges = computed(() => !sameSplit(this.draftSplit(), this.savedSplit()));
   readonly status = computed(() => splitStatus(this.draftSplit()));
+  /** This month's moves between parts, leaving out those of a part the plan no longer has. */
+  readonly moves = computed(() => this.movesOfKnownParts());
+  /** Whether the last move or undo could not be stored. */
+  readonly hasMoveFailed = this.moveFailed.asReadonly();
   readonly progress = computed(() =>
-    partProgress(this.draftSplit(), this.counted(this.thisMonth())),
+    partProgress(this.draftSplit(), this.counted(this.thisMonth()), this.moves()),
   );
   /** Everything that came in last month, without money moved in from one's own accounts. */
   readonly lastMonthIncomeCents = computed(() =>
@@ -87,6 +94,7 @@ export class IncomeSplitStore {
   constructor() {
     this.loadSplit();
     this.loadTransactions();
+    this.loadMoves();
   }
 
   private counted(transactions: readonly Transaction[]): Transaction[] {
@@ -179,6 +187,40 @@ export class IncomeSplitStore {
     });
   }
 
+  /**
+   * Moves money from one part to another for this month only. Shown at once; taken back if the API
+   * refuses it.
+   * @example store.moveMoney('fun', 'invest', 20000)
+   */
+  moveMoney(fromPartId: string, toPartId: string, cents: number): void {
+    const move: IncomeSplitMove = {
+      id: this.ids.next(),
+      month: this.currentMonth,
+      fromPartId,
+      toPartId,
+      amountCents: cents,
+    };
+    this.moveFailed.set(false);
+    this.monthMoves.update((moves) => [...moves, move]);
+    this.gateway
+      .saveMove(move)
+      .subscribe({ error: (error: unknown) => this.moveRefused(move, error) });
+  }
+
+  /**
+   * Puts back what a move took, for this month. Shown at once; restored if the API refuses it.
+   * @example store.undoMove('move-1')
+   */
+  undoMove(moveId: string): void {
+    const move = this.monthMoves().find((candidate) => candidate.id === moveId);
+    if (move === undefined) return;
+    this.moveFailed.set(false);
+    this.monthMoves.update((moves) => moves.filter((candidate) => candidate.id !== moveId));
+    this.gateway
+      .removeMove(moveId)
+      .subscribe({ error: (error: unknown) => this.undoRefused(move, error) });
+  }
+
   /** @example store.addCategory('Courses') */
   addCategory(name: string): void {
     this.references.addCategory(name);
@@ -200,6 +242,33 @@ export class IncomeSplitStore {
    */
   deleteCategory(categoryId: string): void {
     this.references.deleteCategory(categoryId, () => this.letGo(categoryId));
+  }
+
+  private movesOfKnownParts(): IncomeSplitMove[] {
+    const known = new Set(this.draftSplit().parts.map((part) => part.id));
+    return this.monthMoves().filter(
+      (move) => known.has(move.fromPartId) && known.has(move.toPartId),
+    );
+  }
+
+  private moveRefused(move: IncomeSplitMove, error: unknown): void {
+    this.monthMoves.update((moves) => moves.filter((candidate) => candidate.id !== move.id));
+    this.moveFailed.set(true);
+    this.errorHandler.handleError(error);
+  }
+
+  private undoRefused(move: IncomeSplitMove, error: unknown): void {
+    this.monthMoves.update((moves) => [...moves, move]);
+    this.moveFailed.set(true);
+    this.errorHandler.handleError(error);
+  }
+
+  private loadMoves(): void {
+    // Not part of what the page waits for: without them the month shows the plan as it was saved.
+    this.gateway.listMoves(this.currentMonth).subscribe({
+      next: (moves) => this.monthMoves.set(moves),
+      error: (error: unknown) => this.errorHandler.handleError(error),
+    });
   }
 
   private edit(change: (split: IncomeSplit) => IncomeSplit): void {

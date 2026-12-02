@@ -1,0 +1,41 @@
+<form
+  class="move-form"
+  [attr.aria-label]="'Move money from {name}' | t: { name: fromName() }"
+  (submit)="submit($event)"
+  (keydown.escape)="dismiss.emit()"
+>
+  <label class="ui-field">
+    {{ 'Amount to move (R$)' | t }}
+    <input
+      class="ui-input"
+      name="moveAmount"
+      type="text"
+      inputmode="decimal"
+      autocomplete="off"
+      [value]="text()"
+      [attr.aria-invalid]="hasError()"
+      (input)="text.set(valueOf($event))"
+    />
+    @if (hasError()) {
+      <span class="error">{{
+        'Enter an amount up to {max}, like 200.00.' | t: { max: maxText() }
+      }}</span>
+    }
+  </label>
+  <label class="ui-field">
+    {{ 'Move to' | t }}
+    <select class="ui-input" name="moveTarget" (change)="targetId.set(valueOf($event))">
+      @for (target of targets(); track target.id) {
+        <option [value]="target.id" [selected]="target.id === targetId()">{{ target.name }}</option>
+      }
+    </select>
+  </label>
+  <div class="actions">
+    <button class="ui-button-ghost" type="button" (click)="dismiss.emit()">
+      {{ 'Cancel' | t }}
+    </button>
+    <button class="ui-button-primary" type="submit" [disabled]="!isValid()">
+      {{ 'Move' | t }}
+    </button>
+  </div>
+</form>

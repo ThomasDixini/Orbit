@@ -17,10 +17,25 @@ export interface IncomeSplit {
   readonly parts: readonly IncomeSplitPart[];
 }
 
+/** Money moved from one part to another for one month only; the plan itself stays as it is. */
+export interface IncomeSplitMove {
+  readonly id: string;
+  /** The `YYYY-MM` month it applies to. */
+  readonly month: string;
+  readonly fromPartId: string;
+  readonly toPartId: string;
+  readonly amountCents: number;
+}
+
 /** What a part is planned and how much of it the month's expenses used. */
 export interface PartProgress {
   readonly part: IncomeSplitPart;
+  /** What the part plans this month: its share of the income, plus what moves brought and minus what they took. */
   readonly plannedCents: number;
+  /** What moves added to the plan (positive) or took from it (negative) this month. */
+  readonly movedCents: number;
+  /** What is left of the plan this month; 0 once it is all spent. */
+  readonly leftCents: number;
   readonly spentCents: number;
   /** How far spending is past the plan; 0 while within it. */
   readonly overCents: number;
@@ -267,19 +282,35 @@ export function withPreset(
 }
 
 /**
+ * What the moves of a month added to a part's plan (positive) or took from it (negative).
+ * @example movedCentsOf(moves, 'invest') // 20000
+ */
+export function movedCentsOf(moves: readonly IncomeSplitMove[], partId: string): number {
+  return moves.reduce((total, move) => {
+    if (move.toPartId === partId) return total + move.amountCents;
+    return move.fromPartId === partId ? total - move.amountCents : total;
+  }, 0);
+}
+
+/**
  * Each part against what the transactions spent in its categories: only money that went out counts.
+ * The moves of the month change what a part plans, not the split.
  * @example partProgress(split, october)[0].usedPercent // 85
  */
 export function partProgress(
   split: IncomeSplit,
   transactions: readonly Transaction[],
+  moves: readonly IncomeSplitMove[] = [],
 ): PartProgress[] {
   return split.parts.map((part) => {
-    const plannedCents = partCents(split.baseIncomeCents, part.percent);
+    const movedCents = movedCentsOf(moves, part.id);
+    const plannedCents = Math.max(0, partCents(split.baseIncomeCents, part.percent) + movedCents);
     const spentCents = spentIn(transactions, part.categoryIds);
     return {
       part,
       plannedCents,
+      movedCents,
+      leftCents: Math.max(0, plannedCents - spentCents),
       spentCents,
       overCents: Math.max(0, spentCents - plannedCents),
       usedPercent: plannedCents > 0 ? Math.round((spentCents / plannedCents) * WHOLE) : 0,

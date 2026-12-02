@@ -4,7 +4,7 @@ import { isoDate } from '../../calendar/date-label';
 import { AccountStatement, CardPayment } from '../account-statement';
 import { Bill, BillDraft, BillsAgenda, CardInvoiceDue } from '../bills';
 import { Account, FinanceCategory } from '../finance-references';
-import { IncomeSplit } from '../income-split';
+import { IncomeSplit, IncomeSplitMove } from '../income-split';
 import { BalanceEntry, Income, Investment, MonthPrice, Portfolio, Trade } from '../investments';
 import { NetWorthPoint } from '../net-worth';
 import { Transaction } from '../transaction';
@@ -33,6 +33,7 @@ export class DemoFinances {
   payments: CardPayment[];
   bills: Bill[];
   split: IncomeSplit;
+  splitMoves: IncomeSplitMove[] = [];
   investments: Investment[];
   trades: Trade[];
   incomes: Income[];

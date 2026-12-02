@@ -1,5 +1,5 @@
 import { Observable, of, throwError } from 'rxjs';
-import { IncomeSplit } from './income-split';
+import { IncomeSplit, IncomeSplitMove } from './income-split';
 import { IncomeSplitGateway } from './income-split-gateway';
 
 /** R$ 9,500.00 shared in two: fixed costs (housing, food) and leisure (health is left unassigned). */
@@ -15,6 +15,10 @@ export const SAMPLE_SPLIT: IncomeSplit = {
 export class FakeIncomeSplitGateway extends IncomeSplitGateway {
   failure: Error | undefined;
   readonly saved: IncomeSplit[] = [];
+  /** The moves the gateway answers with, whatever the month asked for. */
+  movesToServe: readonly IncomeSplitMove[] = [];
+  readonly savedMoves: IncomeSplitMove[] = [];
+  readonly removedMoves: string[] = [];
   /** How many times `get` was called. */
   getCalls = 0;
 
@@ -30,6 +34,20 @@ export class FakeIncomeSplitGateway extends IncomeSplitGateway {
   override save(split: IncomeSplit): Observable<IncomeSplit> {
     this.saved.push(split);
     return this.answer(split);
+  }
+
+  override listMoves(): Observable<readonly IncomeSplitMove[]> {
+    return this.answer(this.movesToServe);
+  }
+
+  override saveMove(move: IncomeSplitMove): Observable<IncomeSplitMove> {
+    this.savedMoves.push(move);
+    return this.answer(move);
+  }
+
+  override removeMove(id: string): Observable<void> {
+    this.removedMoves.push(id);
+    return this.answer(undefined);
   }
 
   private answer<TValue>(value: TValue): Observable<TValue> {

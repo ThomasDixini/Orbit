@@ -30,7 +30,7 @@ internal static class SqliteSchema
         "routine_rotation_steps", "tasks", "task_completions", "block_outcomes", "block_extensions", "block_advances",
         "finance_categories", "accounts", "transactions", "card_payments", "bills", "sinking_funds", "investments",
         "investment_trades", "investment_incomes", "investment_balance_entries", "investment_month_prices", "investment_notes", "investment_analyses", "period_rates", "income_split", "income_split_parts",
-        "income_split_categories", "notes",
+        "income_split_categories", "income_split_moves", "notes",
     ];
 
     /// <summary>
@@ -386,6 +386,16 @@ internal static class SqliteSchema
             FOREIGN KEY (user_id, part_id) REFERENCES income_split_parts (user_id, id) ON DELETE CASCADE
         );
         CREATE INDEX IF NOT EXISTS ix_income_split_categories_part ON income_split_categories (user_id, part_id);
+        CREATE TABLE IF NOT EXISTS income_split_moves (
+            user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+            id TEXT NOT NULL,
+            month TEXT NOT NULL,
+            from_part_id TEXT NOT NULL,
+            to_part_id TEXT NOT NULL,
+            amount_cents INTEGER NOT NULL,
+            PRIMARY KEY (user_id, id)
+        );
+        CREATE INDEX IF NOT EXISTS ix_income_split_moves_month ON income_split_moves (user_id, month);
         """;
 
     /// <summary>

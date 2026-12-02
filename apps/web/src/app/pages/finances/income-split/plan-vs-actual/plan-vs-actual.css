@@ -71,3 +71,52 @@
 .figures {
   font-size: var(--font-size-sm);
 }
+
+.extra {
+  font-size: var(--font-size-xs);
+}
+
+.left-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.move {
+  height: 24px;
+  padding: 0 10px;
+  font-size: var(--font-size-xs);
+}
+
+.note {
+  margin: 16px 0 0;
+}
+
+.moves {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: var(--border-hairline) solid var(--color-border-subtle);
+}
+
+.moves-title {
+  margin: 0 0 8px;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+}
+
+.moves-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.move-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--font-size-sm);
+}

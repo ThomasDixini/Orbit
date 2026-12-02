@@ -6,7 +6,7 @@ import { Bill, BillDraft, BillSettlement, BillsAgenda } from '../bills';
 import { CardInvoice } from '../card-invoices';
 import { BillsGateway } from '../bills-gateway';
 import { Account, FinanceCategory } from '../finance-references';
-import { IncomeSplit } from '../income-split';
+import { IncomeSplit, IncomeSplitMove } from '../income-split';
 import { IncomeSplitGateway } from '../income-split-gateway';
 import {
   BalanceEntry,
@@ -193,6 +193,20 @@ export class DemoIncomeSplitGateway extends IncomeSplitGateway {
   override save(split: IncomeSplit): Observable<IncomeSplit> {
     this.demo.split = split;
     return of(split);
+  }
+
+  override listMoves(month: string): Observable<readonly IncomeSplitMove[]> {
+    return of(this.demo.splitMoves.filter((move) => move.month === month));
+  }
+
+  override saveMove(move: IncomeSplitMove): Observable<IncomeSplitMove> {
+    this.demo.splitMoves = upsert(this.demo.splitMoves, move);
+    return of(move);
+  }
+
+  override removeMove(id: string): Observable<void> {
+    this.demo.splitMoves = this.demo.splitMoves.filter((move) => move.id !== id);
+    return of(undefined);
   }
 }
 
