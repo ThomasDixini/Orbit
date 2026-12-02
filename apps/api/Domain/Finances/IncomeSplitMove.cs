@@ -51,11 +51,11 @@ public sealed partial class IncomeSplitMove
     [GeneratedRegex(@"^\d{4}-(0[1-9]|1[0-2])$")]
     private static partial Regex MonthPattern();
 
-    private static string RequireMonth(string month)
+    private static string RequireMonth(string? month)
     {
         if (month is not null && MonthPattern().IsMatch(month)) return month;
         throw new DomainRuleException(
-            $"Expected the income split move month to look like 2026-11, received {ReceivedValue.Quote(month)}");
+            $"Expected the income split move month to look like 2026-11, received {ReceivedValue.Quote(month ?? "null")}");
     }
 
     private static void RequireDifferentParts(string from, string to)
