@@ -4,6 +4,7 @@ using Orbit.Api.Application.Categories;
 using Orbit.Api.Application.Finances;
 using Orbit.Api.Application.Goals;
 using Orbit.Api.Application.Investments;
+using Orbit.Api.Application.Jobs;
 using Orbit.Api.Application.Notes;
 using Orbit.Api.Application.Routines;
 using Orbit.Api.Application.Tasks;
@@ -46,6 +47,8 @@ public static class SqlitePersistenceRegistration
         services.AddSingleton<IBillRepository, SqliteBillRepository>();
         services.AddSingleton<ISinkingFundRepository, SqliteSinkingFundRepository>();
         services.AddSingleton<INoteRepository, SqliteNoteRepository>();
+        services.AddSingleton<IJobApplicationRepository, SqliteJobApplicationRepository>();
+        services.AddSingleton<IOwnedSkillRepository, SqliteOwnedSkillRepository>();
         services.AddSingleton<IInvestmentRepository, SqliteInvestmentRepository>();
         services.AddSingleton<IInvestmentNoteRepository, SqliteInvestmentNoteRepository>();
         services.AddSingleton<IInvestmentAnalysisRepository, SqliteInvestmentAnalysisRepository>();

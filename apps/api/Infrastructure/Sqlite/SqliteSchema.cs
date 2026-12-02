@@ -31,6 +31,7 @@ internal static class SqliteSchema
         "finance_categories", "accounts", "transactions", "card_payments", "bills", "sinking_funds", "investments",
         "investment_trades", "investment_incomes", "investment_balance_entries", "investment_month_prices", "investment_notes", "investment_analyses", "period_rates", "income_split", "income_split_parts",
         "income_split_categories", "income_split_moves", "notes",
+        "job_applications", "job_requirements", "job_status_changes", "owned_skills",
     ];
 
     /// <summary>
@@ -184,6 +185,7 @@ internal static class SqliteSchema
             PRIMARY KEY (user_id, id)
         );
         CREATE INDEX IF NOT EXISTS ix_notes_updated_at ON notes (user_id, updated_at);
+        {SqliteJobsSchema.Tables}
         {BlockOutcomesTable}
         CREATE INDEX IF NOT EXISTS ix_block_outcomes_date ON block_outcomes (user_id, date);
         CREATE TABLE IF NOT EXISTS block_extensions (
