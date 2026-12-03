@@ -1,8 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { Clock } from '../calendar/clock';
+import { isoDate } from '../calendar/date-label';
+import { buildDashboardView } from './dashboard-view';
 import { DemoJobsGateway } from './demo-jobs-gateway';
-import { JobDraft } from './jobs';
+import { JobApplication, JobDraft, JobStatus } from './jobs';
+import { missingSkills } from './skill-demand';
 
 const NOW = new Date(Date.UTC(2026, 10, 13, 12, 0));
 
@@ -51,16 +54,103 @@ async function failureOf(request: Promise<unknown>): Promise<string> {
   return 'no failure';
 }
 
+const FORWARD: readonly JobStatus[] = ['saved', 'applied', 'inReview', 'interview', 'offer'];
+
+function daysBetween(earlier: string, later: string): number {
+  return Math.round((Date.parse(later) - Date.parse(earlier)) / 86_400_000);
+}
+
+/** A history starts at saved or applied, moves forward (or to rejected after applying) and never goes back in time. */
+function expectValidHistory(job: JobApplication): void {
+  const changes = job.statusChanges;
+  const first = changes[0];
+  const last = changes[changes.length - 1];
+  const today = isoDate(NOW);
+  expect(['saved', 'applied'], job.id).toContain(first.status);
+  expect(job.status, job.id).toBe(last.status);
+  expect(last.on <= today, job.id).toBe(true);
+  expect(daysBetween(first.on, today), job.id).toBeGreaterThanOrEqual(5);
+  expect(daysBetween(first.on, today), job.id).toBeLessThanOrEqual(30);
+  expect(isoDate(new Date(job.createdAt)), job.id).toBe(first.on);
+  expect(isoDate(new Date(job.updatedAt)), job.id).toBe(last.on);
+  changes.slice(1).forEach((change, index) => {
+    const previous = changes[index];
+    expect(change.on >= previous.on, job.id).toBe(true);
+    expectValidStep(job.id, previous.status, change.status);
+  });
+}
+
+function expectValidStep(id: string, from: JobStatus, to: JobStatus): void {
+  if (to === 'rejected') {
+    expect(['applied', 'inReview', 'interview'], id).toContain(from);
+    return;
+  }
+  expect(FORWARD.indexOf(to), id).toBeGreaterThan(FORWARD.indexOf(from));
+}
+
 describe('demo jobs gateway', () => {
   beforeEach(() => {
     clock = new SteppingClock(NOW);
   });
 
-  it('starts with no jobs and no owned skills', async () => {
+  it('starts with 14 jobs, the most recently updated first', async () => {
     const gateway = setup();
 
-    expect(await firstValueFrom(gateway.list())).toEqual([]);
-    expect(await firstValueFrom(gateway.listOwnedSkills())).toEqual([]);
+    const jobs = await firstValueFrom(gateway.list());
+
+    expect(jobs).toHaveLength(14);
+    expect(jobs[0].id).toBe('demo-job-quanta-junior');
+    const updates = jobs.map((job) => job.updatedAt);
+    expect(updates).toEqual([...updates].sort().reverse());
+  });
+
+  it('gives every job a valid status history dated from the clock', async () => {
+    const gateway = setup();
+
+    const jobs = await firstValueFrom(gateway.list());
+
+    for (const job of jobs) expectValidHistory(job);
+  });
+
+  it('starts with the 7 skills the user owns', async () => {
+    const gateway = setup();
+
+    const skills = await firstValueFrom(gateway.listOwnedSkills());
+
+    expect(skills.map((skill) => skill.name)).toEqual([
+      'C#',
+      '.NET',
+      'SQL Server',
+      'Git',
+      'REST APIs',
+      'Entity Framework',
+      'Scrum',
+    ]);
+  });
+
+  it('shows the Dashboard numbers of the design', async () => {
+    const gateway = setup();
+    const jobs = await firstValueFrom(gateway.list());
+    const owned = await firstValueFrom(gateway.listOwnedSkills());
+
+    const view = buildDashboardView(jobs, new Set(owned.map((skill) => skill.key)));
+
+    expect(view.summary.applied).toBe(13);
+    expect(view.summary.savedToApply).toBe(1);
+    expect(view.offers).toEqual({ count: 1, companies: ['Kora Systems'] });
+    // 9 of the 13 applied jobs got an answer (3 in review, 2 interviews, 1 offer, 3 rejections).
+    expect(view.summary.responded).toBe(9);
+    expect(view.funnel[1].percent).toBe(69);
+  });
+
+  it('makes Docker the skill the user lacks most', async () => {
+    const gateway = setup();
+    const jobs = await firstValueFrom(gateway.list());
+    const owned = await firstValueFrom(gateway.listOwnedSkills());
+
+    const missing = missingSkills(jobs, new Set(owned.map((skill) => skill.key)));
+
+    expect(missing[0].name).toBe('Docker');
   });
 
   it('creates a job whose history starts with the initial status on its day', async () => {
@@ -122,7 +212,7 @@ describe('demo jobs gateway', () => {
 
     const jobs = await firstValueFrom(gateway.list());
 
-    expect(jobs.map((job) => job.id)).toEqual(['b', 'a']);
+    expect(jobs.slice(0, 2).map((job) => job.id)).toEqual(['b', 'a']);
   });
 
   it('appends a move to the history and takes the new status', async () => {
@@ -191,7 +281,9 @@ describe('demo jobs gateway', () => {
 
     await firstValueFrom(gateway.delete('j1'));
 
-    expect(await firstValueFrom(gateway.list())).toEqual([]);
+    const jobs = await firstValueFrom(gateway.list());
+    expect(jobs).toHaveLength(14);
+    expect(jobs.some((job) => job.id === 'j1')).toBe(false);
   });
 
   it('adds an owned skill with a tidy name and its key', async () => {
@@ -204,19 +296,23 @@ describe('demo jobs gateway', () => {
 
   it('upserts an owned skill by key, keeping the newest name', async () => {
     const gateway = setup();
-    await firstValueFrom(gateway.addOwnedSkill('c#'));
+    await firstValueFrom(gateway.addOwnedSkill('docker'));
 
-    await firstValueFrom(gateway.addOwnedSkill(' C# '));
+    await firstValueFrom(gateway.addOwnedSkill(' Docker '));
 
-    expect(await firstValueFrom(gateway.listOwnedSkills())).toEqual([{ name: 'C#', key: 'c#' }]);
+    const skills = await firstValueFrom(gateway.listOwnedSkills());
+    expect(skills.filter((skill) => skill.key === 'docker')).toEqual([
+      { name: 'Docker', key: 'docker' },
+    ]);
+    expect(skills).toHaveLength(8);
   });
 
   it('removes an owned skill found by its key', async () => {
     const gateway = setup();
-    await firstValueFrom(gateway.addOwnedSkill('C#'));
-
     await firstValueFrom(gateway.removeOwnedSkill(' c# '));
 
-    expect(await firstValueFrom(gateway.listOwnedSkills())).toEqual([]);
+    const skills = await firstValueFrom(gateway.listOwnedSkills());
+    expect(skills.some((skill) => skill.key === 'c#')).toBe(false);
+    expect(skills).toHaveLength(6);
   });
 });

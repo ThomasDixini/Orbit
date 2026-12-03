@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, of, throwError } from 'rxjs';
 import { Clock } from '../calendar/clock';
 import { JobApplication, JobDraft, JobStatus, OwnedSkill, skillKey } from './jobs';
+import { seedJobs, seedOwnedSkills } from './demo-jobs-seed';
 import { JobsGateway } from './jobs-gateway';
 
 /** Newest update first, ties by id, like the API lists them. */
@@ -14,14 +15,15 @@ function refuse<TAnswer>(message: string): Observable<TAnswer> {
 }
 
 /**
- * Jobs and owned skills kept in memory by the demo; nothing is sent anywhere. It starts empty and
- * follows the API's rules for saving, moving and undoing, dating changes from the demo clock.
+ * Jobs and owned skills kept in memory by the demo; nothing is sent anywhere. It starts with a
+ * realistic job search, dated from the demo clock, and follows the API's rules for saving, moving
+ * and undoing.
  */
 @Injectable()
 export class DemoJobsGateway extends JobsGateway {
   private readonly clock = inject(Clock);
-  private jobs: readonly JobApplication[] = [];
-  private skills: readonly OwnedSkill[] = [];
+  private jobs: readonly JobApplication[] = seedJobs(this.clock.now());
+  private skills: readonly OwnedSkill[] = seedOwnedSkills();
 
   override list(): Observable<readonly JobApplication[]> {
     return of([...this.jobs].sort(byUpdatedThenId));
