@@ -1,0 +1,47 @@
+:host {
+  display: block;
+}
+
+.card {
+  padding: 20px 24px;
+}
+
+.card-title {
+  margin: 0 0 8px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-faint);
+}
+
+.sub {
+  margin: 0 0 12px;
+  font-size: var(--font-size-sm);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-top: var(--border-hairline) solid var(--color-border-subtle);
+  font-size: var(--font-size-sm);
+}
+
+.count {
+  text-align: right;
+  white-space: nowrap;
+}
+
+@media (max-width: 479px) {
+  .card {
+    padding: 16px;
+  }
+}

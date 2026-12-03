@@ -1,0 +1,57 @@
+<section class="ui-card card" [attr.aria-label]="'Skill ranking' | t">
+  <header class="header">
+    <h2 class="card-title">{{ 'Skill ranking' | t }}</h2>
+    <ul class="legend ui-muted" aria-hidden="true">
+      <li><span class="swatch required"></span>{{ 'Required' | t }}</li>
+      <li><span class="swatch desired"></span>{{ 'Desired' | t }}</li>
+    </ul>
+  </header>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{{ 'Skill' | t }}</th>
+          <th scope="col">{{ 'Jobs asking' | t }}</th>
+          <th scope="col" class="share">{{ '% of jobs' | t }}</th>
+          <th scope="col" class="owned">{{ 'You have it?' | t }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.skill.key) {
+          <tr>
+            <th scope="row">{{ row.skill.name }}</th>
+            <td>
+              <span class="asking">
+                <span class="track" aria-hidden="true">
+                  <span class="fill required" [style.width.%]="row.requiredWidth"></span>
+                  <span class="fill desired" [style.width.%]="row.desiredWidth"></span>
+                </span>
+                <span class="counts ui-tabular" aria-hidden="true">
+                  {{ row.skill.requiredIn }} · {{ row.skill.desiredIn }}
+                </span>
+                <span class="ui-visually-hidden">
+                  {{
+                    'Required in {required} · desired in {desired}'
+                      | t: { required: row.skill.requiredIn, desired: row.skill.desiredIn }
+                  }}
+                </span>
+              </span>
+            </td>
+            <td class="share ui-tabular">{{ toPercent(row.skill.share) }}%</td>
+            <td class="owned">
+              <button
+                class="toggle"
+                type="button"
+                [class.has]="row.skill.owned"
+                [attr.aria-pressed]="row.skill.owned"
+                (click)="toggle(row.skill)"
+              >
+                {{ (row.skill.owned ? 'I have it' : "I don't have it") | t }}
+              </button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

@@ -192,4 +192,28 @@ describe('Job Search in Portuguese', () => {
   it('fills the name of a skill into the remove label', () => {
     expect(portugueseTranslator().translate('Remove {name}', { name: 'C#' })).toBe('Remover C#');
   });
+
+  it('translates the Skills page with singular and plural counts', () => {
+    const translator = portugueseTranslator();
+
+    expect(
+      [
+        translator.translate('What the market is asking for'),
+        translator.translate('of 1 job considered'),
+        translator.translate('of {count} jobs considered', { count: 3 }),
+        translator.translate('you have {count} of them', { count: 2 }),
+        translator.translate('asked in {jobs} of {total} jobs', { jobs: 2, total: 4 }),
+        translator.translate('In 1 job · required in {required}', { required: 1 }),
+        translator.translate('In {count} jobs · required in {required}', {
+          count: 3,
+          required: 2,
+        }),
+        translator.translate('1 job'),
+        translator.translate('{count} jobs', { count: 4 }),
+        translator.translate("I don't have it"),
+      ].join('|'),
+    ).toBe(
+      'O que o mercado está pedindo|de 1 vaga considerada|de 3 vagas consideradas|você tem 2 delas|pedida em 2 de 4 vagas|Em 1 vaga · obrigatória em 1|Em 3 vagas · obrigatória em 2|1 vaga|4 vagas|Não tenho',
+    );
+  });
 });

@@ -34,7 +34,7 @@ describe('Job Search routes', () => {
   it.each([
     ['/jobs', 'Your search in numbers', 'Dashboard'],
     ['/jobs/applications', 'Applications', 'Applications'],
-    ['/jobs/skills', 'Skills', 'Skills'],
+    ['/jobs/skills', 'What the market is asking for', 'Skills'],
   ])('opens %s with its tab selected', async (url, heading, label) => {
     const element = await openPage(url);
 

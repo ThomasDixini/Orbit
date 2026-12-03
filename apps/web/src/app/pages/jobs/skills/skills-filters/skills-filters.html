@@ -1,0 +1,35 @@
+<div class="filters">
+  <div class="chips" role="group" [attr.aria-label]="'Which jobs to consider' | t">
+    @for (option of scopeOptions; track option.value) {
+      <button
+        class="ui-chip"
+        type="button"
+        [attr.aria-pressed]="option.value === scope()"
+        (click)="scope.set(option.value)"
+      >
+        {{ option.label | t }}
+      </button>
+    }
+  </div>
+
+  <div class="chips" role="group" [attr.aria-label]="'Filter jobs by site' | t">
+    <button
+      class="ui-chip"
+      type="button"
+      [attr.aria-pressed]="source() === undefined"
+      (click)="source.set(undefined)"
+    >
+      {{ 'All sites' | t }}
+    </button>
+    @for (option of sourcesWithJobs(); track option) {
+      <button
+        class="ui-chip"
+        type="button"
+        [attr.aria-pressed]="option === source()"
+        (click)="source.set(option)"
+      >
+        {{ sourceLabels[option] | t }}
+      </button>
+    }
+  </div>
+</div>

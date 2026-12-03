@@ -48,8 +48,8 @@
       </div>
       <app-missing-skills
         [skills]="view().missing"
-        [isCreating]="goalsState() === 'creating'"
-        [isCreated]="goalsState() === 'created'"
+        [isCreating]="goals.state() === 'creating'"
+        [isCreated]="goals.state() === 'created'"
         (turnedIntoGoals)="createStudyGoals()"
       />
       <div class="pair">

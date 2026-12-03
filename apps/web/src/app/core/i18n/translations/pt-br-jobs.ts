@@ -13,7 +13,6 @@ export const PT_BR_JOBS: Readonly<Record<string, string>> = {
   Dashboard: 'Painel',
   Applications: 'Candidaturas',
   Skills: 'Skills',
-  'Coming next': 'Vem aí',
 
   // Applications page
   'New job': 'Nova vaga',
@@ -97,6 +96,47 @@ export const PT_BR_JOBS: Readonly<Record<string, string>> = {
   Jobs: 'Vagas',
   'Recent moves': 'Movimentações recentes',
   Offers: 'Ofertas',
+
+  // Skills page
+  'What the market is asking for': 'O que o mercado está pedindo',
+  'The requirements of all the jobs you mapped, added up. Mark the skills you already have to see your coverage and what to study first.':
+    'Os requisitos de todas as vagas que você mapeou, somados. Marque as skills que você já tem para ver sua cobertura e o que estudar primeiro.',
+  'Which jobs to consider': 'Quais vagas considerar',
+  'All jobs': 'Todas as vagas',
+  'Only where I advanced': 'Só onde avancei',
+  'Your coverage': 'Sua cobertura',
+  'Your average coverage': 'Sua cobertura média',
+  'of the required skills, per job': 'dos requisitos obrigatórios, por vaga',
+  'Jobs you meet 100%': 'Vagas que você atende 100%',
+  'of 1 job considered': 'de 1 vaga considerada',
+  'of {count} jobs considered': 'de {count} vagas consideradas',
+  'Distinct skills asked': 'Skills diferentes pedidas',
+  'you have 1 of them': 'você tem 1 delas',
+  'you have {count} of them': 'você tem {count} delas',
+  'Biggest gap': 'Maior lacuna',
+  'asked in {jobs} of 1 job': 'pedida em {jobs} de 1 vaga',
+  'asked in {jobs} of {total} jobs': 'pedida em {jobs} de {total} vagas',
+  'You have every skill asked': 'Você tem todas as skills pedidas',
+  'Skill ranking': 'Ranking de skills',
+  'Jobs asking': 'Vagas que pedem',
+  '% of jobs': '% vagas',
+  'You have it?': 'Você tem?',
+  'Required in {required} · desired in {desired}':
+    'Obrigatória em {required} · desejável em {desired}',
+  'I have it': 'Tenho',
+  "I don't have it": 'Não tenho',
+  'Could not update your skills.': 'Não foi possível atualizar suas skills.',
+  'Study priorities': 'Prioridades para estudar',
+  'Skills you do not have yet, ordered by their weight in the jobs (required counts more than desired).':
+    'Skills que você ainda não tem, ordenadas pelo peso nas vagas (obrigatória vale mais que desejável).',
+  'In 1 job · required in {required}': 'Em 1 vaga · obrigatória em {required}',
+  'In {count} jobs · required in {required}': 'Em {count} vagas · obrigatória em {required}',
+  'Create study goals in Routines': 'Criar metas de estudo em Rotinas',
+  'You have every skill the jobs ask for.': 'Você tem todas as skills que as vagas pedem.',
+  'Skills that go together': 'Skills que andam juntas',
+  'Pairs that show up most in the same job.': 'Pares que mais aparecem na mesma vaga.',
+  '1 job': '1 vaga',
+  '{count} jobs': '{count} vagas',
 
   // Sources
   LinkedIn: 'LinkedIn',
