@@ -1,0 +1,38 @@
+:host {
+  display: block;
+}
+
+.card {
+  height: 100%;
+  padding: 18px 20px;
+  box-sizing: border-box;
+}
+
+.card-title {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-faint);
+}
+
+.count {
+  margin: 6px 0 0;
+  font-size: 28px;
+  font-weight: var(--font-weight-light);
+  color: var(--color-mint);
+}
+
+.companies {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-soft);
+}
+
+.companies li {
+  overflow-wrap: anywhere;
+}

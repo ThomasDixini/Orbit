@@ -101,9 +101,31 @@ describe('Job Search in Portuguese', () => {
   it('fills the counts into the Applications subtitle, also when already filled by code', () => {
     const translator = portugueseTranslator();
 
-    expect(translator.translate('3 sent · 1 saved to apply')).toBe(
-      '3 enviadas · 1 salvas para aplicar',
+    expect(translator.translate('3 sent · 2 saved to apply')).toBe(
+      '3 enviadas · 2 salvas para aplicar',
     );
+  });
+
+  it('uses the singular for each count of the Applications subtitle independently', () => {
+    const translator = portugueseTranslator();
+
+    expect(
+      ['1 sent · 0 saved to apply', '0 sent · 1 saved to apply'].map((text) =>
+        translator.translate(text),
+      ),
+    ).toEqual(['1 enviada · 0 salvas para aplicar', '0 enviadas · 1 salva para aplicar']);
+  });
+
+  it('uses the singular for one job on the Dashboard', () => {
+    const translator = portugueseTranslator();
+
+    expect(
+      [
+        translator.translate('Since October 20 · 1 job mapped'),
+        translator.translate('{skill} · 1 job', { skill: 'Docker' }),
+        translator.translate('{responded} of 1 responded', { responded: 1 }),
+      ].join('|'),
+    ).toBe('Desde October 20 · 1 vaga mapeada|Docker · 1 vaga|1 de 1 respondeu');
   });
 
   it('translates the Applications toolbar', () => {
@@ -148,6 +170,23 @@ describe('Job Search in Portuguese', () => {
       'Mover para',
       'Mover',
     ]);
+  });
+
+  it('translates the Dashboard texts with their values', () => {
+    const translator = portugueseTranslator();
+
+    expect(
+      [
+        translator.translate('Since 1 de nov. · 3 jobs mapped'),
+        translator.translate('{responded} of {applied} responded', { responded: 1, applied: 2 }),
+        translator.translate('{skill} · {count} jobs', { skill: 'Docker', count: 2 }),
+        translator.translate('Study {skill}', { skill: 'Docker' }),
+        translator.translate('Sent'),
+        translator.translate('Reached interview'),
+      ].join('|'),
+    ).toBe(
+      'Desde 1 de nov. · 3 vagas mapeadas|1 de 2 responderam|Docker · 2 vagas|Estudar Docker|Aplicadas|Chegaram à entrevista',
+    );
   });
 
   it('fills the name of a skill into the remove label', () => {

@@ -1,0 +1,18 @@
+<section class="ui-card card" [attr.aria-label]="'Recent moves' | t">
+  <h2 class="card-title">
+    <span>{{ 'Recent moves' | t }}</span>
+    <a class="see-all" routerLink="/jobs/applications">{{ 'See all' | t }}</a>
+  </h2>
+  <ul class="list">
+    @for (line of lines(); track line.move.jobId + line.move.status + line.move.on) {
+      <li class="row">
+        <span class="avatar" aria-hidden="true">{{ line.initial }}</span>
+        <span class="text">
+          <span class="title">{{ line.move.title }}</span>
+          <span class="detail">{{ line.detail }}</span>
+        </span>
+        <span class="ui-tag">{{ statusLabels[line.move.status] | t }}</span>
+      </li>
+    }
+  </ul>
+</section>

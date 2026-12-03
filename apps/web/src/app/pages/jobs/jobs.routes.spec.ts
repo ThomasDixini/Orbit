@@ -7,6 +7,8 @@ import { SessionStore } from '../../core/auth/session-store';
 import { provideFakeBackupGateway } from '../../core/backups/fake-backup-gateway';
 import { FakeJobsGateway } from '../../core/jobs/fake-jobs-gateway';
 import { JobsGateway } from '../../core/jobs/jobs-gateway';
+import { FakeNotesGateway } from '../../core/routines/fake-notes-gateway';
+import { NotesGateway } from '../../core/routines/notes-gateway';
 import { JOBS_ROUTES } from './jobs.routes';
 
 async function openPage(url: string): Promise<HTMLElement> {
@@ -15,6 +17,7 @@ async function openPage(url: string): Promise<HTMLElement> {
       provideRouter(routes),
       provideFakeBackupGateway(),
       { provide: JobsGateway, useValue: new FakeJobsGateway() },
+      { provide: NotesGateway, useValue: new FakeNotesGateway() },
     ],
   });
   TestBed.inject(SessionStore).start(fakeSession(), false);
@@ -29,13 +32,13 @@ function text(element: HTMLElement, selector: string): string | undefined {
 
 describe('Job Search routes', () => {
   it.each([
-    ['/jobs', 'Dashboard'],
-    ['/jobs/applications', 'Applications'],
-    ['/jobs/skills', 'Skills'],
-  ])('opens %s with its tab selected', async (url, label) => {
+    ['/jobs', 'Your search in numbers', 'Dashboard'],
+    ['/jobs/applications', 'Applications', 'Applications'],
+    ['/jobs/skills', 'Skills', 'Skills'],
+  ])('opens %s with its tab selected', async (url, heading, label) => {
     const element = await openPage(url);
 
-    expect(text(element, 'h1')).toBe(label);
+    expect(text(element, 'h1')).toBe(heading);
     expect(text(element, '.tab[aria-current="page"]')).toBe(label);
   });
 

@@ -1,0 +1,27 @@
+@if (skills().length > 0) {
+  <section class="ui-card card" [attr.aria-label]="heading | t">
+    <h2 class="card-title">{{ heading | t }}</h2>
+    <ul class="chips">
+      @for (skill of skills(); track skill.key) {
+        <li class="chip">
+          {{ chipKey(skill) | t: { skill: skill.name, count: skill.jobs } }}
+        </li>
+      }
+    </ul>
+    <div class="actions">
+      <button
+        class="ui-button-ghost"
+        type="button"
+        [disabled]="isCreating()"
+        (click)="turnedIntoGoals.emit()"
+      >
+        {{ 'Turn into study goals in Routines' | t }}
+      </button>
+      @if (isCreated()) {
+        <p class="notice" role="status">
+          <a routerLink="/routines/notes">{{ 'Study goals created in Routines → Notes.' | t }}</a>
+        </p>
+      }
+    </div>
+  </section>
+}

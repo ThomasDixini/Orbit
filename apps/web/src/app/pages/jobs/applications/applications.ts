@@ -13,6 +13,7 @@ import { Clock } from '../../../core/calendar/clock';
 import { isoDate } from '../../../core/calendar/date-label';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { ApplicationsView, countSentAndSaved } from '../../../core/jobs/applications-view';
+import { countText } from '../../../core/jobs/count-text';
 import { countBySource, filterJobs } from '../../../core/jobs/job-filters';
 import { JobApplication, JobDraft, JobSource } from '../../../core/jobs/jobs';
 import { JobsStore } from '../../../core/jobs/jobs-store';
@@ -72,7 +73,8 @@ export class Applications {
   );
   protected readonly subtitle = computed(() => {
     const { sent, saved } = countSentAndSaved(this.store.jobs());
-    return `${sent} sent · ${saved} saved to apply`;
+    const savedText = countText(saved, '1 saved to apply', '{count} saved to apply');
+    return `${countText(sent, '1 sent', '{count} sent')} · ${savedText}`;
   });
   protected readonly isFormOpen = computed(() => this.panel()?.kind === 'new' || this.isEditing());
   protected readonly selectedJob = computed(() => this.jobOfPanel('detail'));

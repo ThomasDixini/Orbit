@@ -1,0 +1,29 @@
+<section class="ui-card card" [attr.aria-label]="'Most requested skills' | t">
+  <h2 class="card-title">
+    <span>{{ 'Most requested skills' | t }}</span>
+    <a class="see-all" routerLink="/jobs/skills">{{ 'Full analysis' | t }}</a>
+  </h2>
+  <ul class="list">
+    @for (skill of skills(); track skill.key) {
+      <li class="skill" [class.owned]="skill.owned" [class.missing]="!skill.owned">
+        <span class="skill-text">
+          <span>
+            {{ skill.name }}
+            <span class="ui-visually-hidden">
+              ({{ (skill.owned ? 'You have' : 'Not yet') | t }})
+            </span>
+          </span>
+          <span class="ui-tabular">{{ skill.percent }}%</span>
+        </span>
+        <span class="track" aria-hidden="true">
+          <span class="fill" [style.width.%]="skill.percent"></span>
+        </span>
+      </li>
+    }
+  </ul>
+  <ul class="legend ui-muted" aria-hidden="true">
+    <li>{{ '% of jobs asking for the skill' | t }}</li>
+    <li><span class="swatch owned"></span>{{ 'You have' | t }}</li>
+    <li><span class="swatch missing"></span>{{ 'Not yet' | t }}</li>
+  </ul>
+</section>

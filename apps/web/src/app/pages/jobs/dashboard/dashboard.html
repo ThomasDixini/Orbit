@@ -1,0 +1,61 @@
+<div class="page ui-enter">
+  <app-page-heading
+    eyebrow="Job Search"
+    eyebrowIcon="jobs"
+    heading="Your search in numbers"
+    [description]="description()"
+  >
+    <button class="ui-button-ghost" type="button" (click)="openForm()">
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M12 5v14M5 12h14"></path>
+      </svg>
+      {{ 'New job' | t }}
+    </button>
+  </app-page-heading>
+
+  @if (store.hasLoadFailed()) {
+    <app-load-failed message="Could not load the jobs." (retry)="store.reload()" />
+  }
+
+  @if (store.hasActionFailed() && isFormOpen()) {
+    <p class="ui-muted" role="alert">{{ 'Could not save the job.' | t }}</p>
+  }
+
+  @if (isFormOpen()) {
+    <app-job-form [job]="null" (saved)="saveJob($event)" (cancelled)="closeForm()" />
+  }
+
+  @if (store.isLoaded()) {
+    @if (store.jobs().length === 0) {
+      <p class="ui-card empty">{{ 'No jobs yet. Add the first job you are applying to.' | t }}</p>
+    } @else {
+      <div class="top">
+        <app-stat-tiles [summary]="view().summary" />
+        <app-offers-card [offers]="view().offers" />
+      </div>
+      <div class="pair">
+        <app-funnel-card [rows]="view().funnel" [bestSource]="view().bestSource" />
+        <app-skills-card [skills]="view().skills" />
+      </div>
+      <app-missing-skills
+        [skills]="view().missing"
+        [isCreating]="goalsState() === 'creating'"
+        [isCreated]="goalsState() === 'created'"
+        (turnedIntoGoals)="createStudyGoals()"
+      />
+      <div class="pair">
+        <app-sources-card [rows]="view().sources" />
+        <app-recent-moves-card [moves]="view().moves" />
+      </div>
+    }
+  }
+</div>

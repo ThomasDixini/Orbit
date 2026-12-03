@@ -1,0 +1,107 @@
+:host {
+  display: block;
+}
+
+.card {
+  height: 100%;
+  padding: 20px 24px;
+}
+
+.card-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 12px;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-faint);
+}
+
+.see-all {
+  color: var(--color-mint);
+}
+
+.list,
+.legend {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.skill {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.skill-text {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--color-track);
+}
+
+.fill {
+  display: block;
+  height: 100%;
+  box-sizing: border-box;
+  border-radius: 4px;
+}
+
+/* Owned: a solid bar. Missing: a hatched outline, so the two differ by shape and not only by hue. */
+.owned .fill,
+.swatch.owned {
+  background: var(--color-mint);
+}
+
+.missing .fill,
+.swatch.missing {
+  border: 1.5px solid var(--color-text-muted);
+  background: repeating-linear-gradient(135deg, var(--color-text-muted) 0 2px, transparent 2px 5px);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: var(--border-hairline) solid var(--color-border-subtle);
+  font-size: var(--font-size-xs);
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  width: 14px;
+  height: 8px;
+  box-sizing: border-box;
+  border-radius: 3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fill {
+    transition: width 0.4s;
+  }
+}
+
+@media (max-width: 479px) {
+  .card {
+    padding: 16px;
+  }
+}
