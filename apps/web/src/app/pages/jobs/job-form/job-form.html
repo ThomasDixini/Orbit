@@ -1,0 +1,123 @@
+<form
+  class="job-form ui-enter"
+  [attr.aria-label]="(isEditing() ? 'Edit job' : 'New job') | t"
+  (submit)="submit($event)"
+  (keydown.escape)="cancelled.emit()"
+>
+  <h3 class="heading">{{ (isEditing() ? 'Edit job' : 'New job') | t }}</h3>
+
+  <div class="fields">
+    <label class="ui-field">
+      {{ 'Job title' | t }}
+      <input
+        class="ui-input"
+        name="title"
+        type="text"
+        autocomplete="off"
+        required
+        [maxLength]="maxTextLength"
+        [value]="title()"
+        (input)="title.set(valueOf($event))"
+      />
+    </label>
+
+    <label class="ui-field">
+      {{ 'Company' | t }}
+      <input
+        class="ui-input"
+        name="company"
+        type="text"
+        autocomplete="off"
+        required
+        [maxLength]="maxTextLength"
+        [value]="company()"
+        (input)="company.set(valueOf($event))"
+      />
+    </label>
+
+    <label class="ui-field">
+      {{ 'Source' | t }}
+      <select class="ui-input" name="source" (change)="chooseSource(valueOf($event))">
+        @for (option of sources; track option) {
+          <option [value]="option" [selected]="option === source()">
+            {{ sourceLabels[option] | t }}
+          </option>
+        }
+      </select>
+    </label>
+
+    <label class="ui-field">
+      {{ 'Work mode' | t }}
+      <select class="ui-input" name="workMode" (change)="chooseWorkMode(valueOf($event))">
+        @for (option of workModes; track option) {
+          <option [value]="option" [selected]="option === workMode()">
+            {{ workModeLabels[option] | t }}
+          </option>
+        }
+      </select>
+    </label>
+
+    @if (!isEditing()) {
+      <label class="ui-field">
+        {{ 'Initial status' | t }}
+        <select class="ui-input" name="initialStatus" (change)="chooseStatus(valueOf($event))">
+          @for (option of statuses; track option) {
+            <option [value]="option" [selected]="option === initialStatus()">
+              {{ statusLabels[option] | t }}
+            </option>
+          }
+        </select>
+      </label>
+
+      <label class="ui-field">
+        {{ 'Happened on' | t }}
+        <input
+          class="ui-input"
+          name="day"
+          type="date"
+          required
+          [max]="latestDay"
+          [value]="day()"
+          (input)="day.set(valueOf($event))"
+        />
+      </label>
+    }
+
+    <label class="ui-field wide">
+      {{ 'Link (optional)' | t }}
+      <input
+        class="ui-input"
+        name="url"
+        type="url"
+        autocomplete="off"
+        placeholder="https://"
+        [maxLength]="maxLinkLength"
+        [value]="link()"
+        (input)="link.set(valueOf($event))"
+      />
+    </label>
+
+    <label class="ui-field wide">
+      {{ 'Notes (optional)' | t }}
+      <textarea
+        class="ui-input"
+        name="notes"
+        [rows]="notesRows"
+        [maxLength]="maxNotesLength"
+        [value]="notes()"
+        (input)="notes.set(valueOf($event))"
+      ></textarea>
+    </label>
+
+    <app-requirements-editor class="wide" [(requirements)]="requirements" />
+  </div>
+
+  <div class="actions">
+    <button class="ui-button-ghost" type="button" (click)="cancelled.emit()">
+      {{ 'Cancel' | t }}
+    </button>
+    <button class="ui-button-primary" type="submit" [disabled]="!canSave()">
+      {{ 'Save' | t }}
+    </button>
+  </div>
+</form>

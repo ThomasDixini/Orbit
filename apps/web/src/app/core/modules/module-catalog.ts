@@ -17,10 +17,11 @@ export const APP_MODULES: readonly AppModule[] = [
     route: '/finances',
   },
   {
-    kind: 'upcoming',
-    name: 'Coming soon',
-    description: 'A new module will show up here.',
+    kind: 'jobs',
+    name: 'Job Search',
+    description: 'Track the jobs you apply to and the skills the market asks for.',
     accent: 'sky',
+    route: '/jobs',
   },
   {
     kind: 'upcoming',

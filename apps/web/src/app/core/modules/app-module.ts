@@ -1,4 +1,4 @@
-export type ModuleKind = 'routines' | 'finances' | 'upcoming';
+export type ModuleKind = 'routines' | 'finances' | 'jobs' | 'upcoming';
 
 /** Design-system accent names; each maps to `--color-<accent>` and `--color-<accent>-rgb`. */
 export type ModuleAccent = 'mint' | 'violet' | 'sky' | 'orchid';

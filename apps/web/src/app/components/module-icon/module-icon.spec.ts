@@ -22,6 +22,12 @@ describe('ModuleIcon', () => {
     expect(svg.querySelector('rect')).not.toBeNull();
   });
 
+  it('draws the briefcase glyph for jobs', () => {
+    const svg = renderIcon('jobs', 26);
+
+    expect(svg.querySelectorAll('rect, path')).toHaveLength(3);
+  });
+
   it('draws the plus glyph smaller for upcoming modules', () => {
     const svg = renderIcon('upcoming', 26);
 

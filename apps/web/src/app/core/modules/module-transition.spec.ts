@@ -1,15 +1,16 @@
 import { moduleMove } from './module-transition';
 
 describe('module move', () => {
-  it('slides forward when going further along home, Routines, Finances', () => {
-    expect([moduleMove('', 'routines'), moduleMove('routines', 'finances')]).toEqual([
-      'forward',
-      'forward',
-    ]);
+  it('slides forward when going further along home, Routines, Finances, Jobs', () => {
+    expect([
+      moduleMove('', 'routines'),
+      moduleMove('routines', 'finances'),
+      moduleMove('finances', 'jobs'),
+    ]).toEqual(['forward', 'forward', 'forward']);
   });
 
   it('slides back when going the other way', () => {
-    expect([moduleMove('finances', 'routines'), moduleMove('routines', '')]).toEqual([
+    expect([moduleMove('finances', 'routines'), moduleMove('jobs', 'finances')]).toEqual([
       'backward',
       'backward',
     ]);

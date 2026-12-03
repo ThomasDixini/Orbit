@@ -1,5 +1,5 @@
-/** Where a module sits along the home → Routines → Finances path the animation follows. */
-const MODULE_ORDER: readonly string[] = ['', 'routines', 'finances'];
+/** Where a module sits along the home → Routines → Finances → Jobs path the animation follows. */
+const MODULE_ORDER: readonly string[] = ['', 'routines', 'finances', 'jobs'];
 
 /** Which way the page slides when the person changes module. */
 export type ModuleMove = 'forward' | 'backward';

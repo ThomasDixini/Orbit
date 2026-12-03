@@ -30,6 +30,11 @@ const UPCOMING_ICON_SCALE = 0.85;
         <rect x="3" y="7" width="18" height="13" rx="2.5"></rect>
         <path d="M16 13.5h2"></path>
       }
+      @case ('jobs') {
+        <rect x="3" y="7" width="18" height="13" rx="2.5"></rect>
+        <path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"></path>
+        <path d="M3 13h18"></path>
+      }
       @default {
         <path d="M12 6v12M6 12h12"></path>
       }

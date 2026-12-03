@@ -1,0 +1,78 @@
+:host {
+  display: block;
+}
+
+.requirements {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 12px;
+  border-radius: 999px;
+  border: var(--border-hairline) solid var(--color-border);
+  background: var(--color-surface-glass);
+  font-size: var(--font-size-sm);
+}
+
+.chip-level {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+}
+
+.chip.desired {
+  border-style: dashed;
+}
+
+.chip-remove {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.add-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.skill {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.add-row .ui-button-ghost:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
