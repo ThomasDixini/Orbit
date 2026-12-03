@@ -9,31 +9,6 @@
   min-width: 0;
 }
 
-.jobs {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.job {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 16px;
-}
-
-.title {
-  font-weight: 600;
-}
-
-.status {
-  margin-left: auto;
-  font-size: var(--font-size-sm);
-}
-
 .empty {
   margin: 0;
   padding: 40px 24px;

@@ -23,6 +23,26 @@ export const PT_BR_JOBS: Readonly<Record<string, string>> = {
   'No jobs yet. Add the first job you are applying to.':
     'Nenhuma vaga ainda. Adicione a primeira vaga a que você está se candidatando.',
 
+  '{sent} sent · {saved} saved to apply': '{sent} enviadas · {saved} salvas para aplicar',
+  'Could not update the job.': 'Não foi possível atualizar a vaga.',
+  'No job matches these filters.': 'Nenhuma vaga corresponde a esses filtros.',
+  'Search jobs': 'Buscar vaga',
+  'View mode': 'Visualização',
+  Board: 'Quadro',
+  List: 'Lista',
+  'Filter jobs by site': 'Filtrar vagas por site',
+  'All sites': 'Todos os sites',
+  'You meet {met} of {total}': 'Você atende {met} de {total}',
+  Job: 'Vaga',
+  Status: 'Status',
+  Match: 'Compatibilidade',
+  'Last move': 'Última mudança',
+
+  // Job detail
+  'You have this skill': 'Você tem esta skill',
+  'Undo last move': 'Desfazer última mudança',
+  'Delete this job and its history?': 'Excluir esta vaga e o histórico dela?',
+
   // Job form
   'Job title': 'Título da vaga',
   Company: 'Empresa',

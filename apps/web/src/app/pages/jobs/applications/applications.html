@@ -1,5 +1,10 @@
 <div class="page ui-enter">
-  <app-page-heading eyebrow="Job Search" eyebrowIcon="jobs" heading="Applications">
+  <app-page-heading
+    eyebrow="Job Search"
+    eyebrowIcon="jobs"
+    heading="Applications"
+    [description]="store.isLoaded() ? subtitle() : undefined"
+  >
     <button class="ui-button-ghost" type="button" (click)="openForm()">
       <svg
         width="16"
@@ -22,26 +27,53 @@
   }
 
   @if (store.hasActionFailed()) {
-    <p class="ui-muted" role="alert">{{ 'Could not save the job.' | t }}</p>
+    <p class="ui-muted" role="alert">
+      {{ (isFormOpen() ? 'Could not save the job.' : 'Could not update the job.') | t }}
+    </p>
+  }
+
+  @if (isFormOpen()) {
+    <app-job-form [job]="editedJob()" (saved)="saveJob($event)" (cancelled)="cancelForm()" />
+  } @else if (selectedJob(); as job) {
+    <app-job-detail
+      [job]="job"
+      [ownedKeys]="store.ownedSkillKeys()"
+      [today]="today()"
+      (closed)="closePanel()"
+      (moved)="moveJob(job.id, $event)"
+      (undone)="undoMove(job.id)"
+      (edited)="editJob(job)"
+      (removed)="removeJob(job.id)"
+    />
   }
 
   @if (store.isLoaded()) {
     @if (store.jobs().length === 0) {
       <p class="ui-card empty">{{ 'No jobs yet. Add the first job you are applying to.' | t }}</p>
     } @else {
-      <ul class="jobs">
-        @for (job of store.jobs(); track job.id) {
-          <li class="ui-card job">
-            <span class="title">{{ job.title }}</span>
-            <span class="company ui-muted">{{ job.company }}</span>
-            <span class="status">{{ statusLabels[job.status] | t }}</span>
-          </li>
-        }
-      </ul>
+      <app-applications-toolbar
+        [counts]="counts()"
+        [total]="store.jobs().length"
+        [(search)]="search"
+        [(view)]="view"
+        [(source)]="source"
+      />
+      @if (visibleJobs().length === 0) {
+        <p class="ui-card empty">{{ 'No job matches these filters.' | t }}</p>
+      } @else if (view() === 'board') {
+        <app-job-board
+          [jobs]="visibleJobs()"
+          [ownedKeys]="store.ownedSkillKeys()"
+          (opened)="openDetail($event)"
+          (moved)="dropJob($event)"
+        />
+      } @else {
+        <app-job-list
+          [jobs]="visibleJobs()"
+          [ownedKeys]="store.ownedSkillKeys()"
+          (opened)="openDetail($event)"
+        />
+      }
     }
-  }
-
-  @if (isFormOpen()) {
-    <app-job-form [job]="null" (saved)="saveJob($event)" (cancelled)="closeForm()" />
   }
 </div>

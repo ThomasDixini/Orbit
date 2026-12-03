@@ -1,0 +1,57 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.table-wrap {
+  padding: 8px 16px;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+th,
+td {
+  padding: 12px 8px;
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+th {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-muted);
+}
+
+tbody tr {
+  cursor: pointer;
+  border-top: var(--border-hairline) solid var(--color-border-subtle);
+}
+
+tbody tr:hover {
+  background: var(--color-surface-hover);
+}
+
+tbody tr:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+td:first-child {
+  white-space: normal;
+  min-width: 180px;
+}
+
+.title,
+.company {
+  display: block;
+}
+
+.title {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text);
+}
