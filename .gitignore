@@ -84,3 +84,6 @@ TestResults/
 
 # Signing key the API makes for itself in Development
 auth-dev.key
+
+# Personal finance reports (scripts and PDFs with real data)
+relatorios/
