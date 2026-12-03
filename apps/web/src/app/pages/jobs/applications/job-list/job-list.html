@@ -1,0 +1,35 @@
+<div class="ui-card table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">{{ 'Job' | t }}</th>
+        <th scope="col">{{ 'Source' | t }}</th>
+        <th scope="col">{{ 'Work mode' | t }}</th>
+        <th scope="col">{{ 'Status' | t }}</th>
+        <th scope="col">{{ 'Match' | t }}</th>
+        <th scope="col">{{ 'Last move' | t }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of rows(); track row.job.id) {
+        <tr
+          class="row"
+          tabindex="0"
+          (click)="open(row.job.id, $event)"
+          (keydown.enter)="open(row.job.id, $event)"
+          (keydown.space)="open(row.job.id, $event)"
+        >
+          <td>
+            <span class="title">{{ row.job.title }}</span>
+            <span class="company ui-muted">{{ row.job.company }}</span>
+          </td>
+          <td>{{ sourceLabels[row.job.source] | t }}</td>
+          <td>{{ workModeLabels[row.job.workMode] | t }}</td>
+          <td>{{ statusLabels[row.job.status] | t }}</td>
+          <td class="ui-tabular">{{ matchLabel(row) }}</td>
+          <td class="ui-tabular">{{ dayLabel(row) }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

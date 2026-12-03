@@ -1,0 +1,41 @@
+<div class="page ui-enter">
+  <app-page-heading
+    eyebrow="Job Search"
+    eyebrowIcon="jobs"
+    heading="What the market is asking for"
+    description="The requirements of all the jobs you mapped, added up. Mark the skills you already have to see your coverage and what to study first."
+  />
+
+  @if (store.hasLoadFailed()) {
+    <app-load-failed message="Could not load the jobs." (retry)="store.reload()" />
+  }
+
+  @if (store.hasActionFailed()) {
+    <p class="ui-muted" role="alert">{{ 'Could not update your skills.' | t }}</p>
+  }
+
+  @if (store.isLoaded()) {
+    @if (store.jobs().length === 0) {
+      <p class="ui-card empty">{{ 'No jobs yet. Add the first job you are applying to.' | t }}</p>
+    } @else {
+      <app-skills-filters [counts]="counts()" [(scope)]="scope" [(source)]="source" />
+      @if (visibleJobs().length === 0) {
+        <p class="ui-card empty">{{ 'No job matches these filters.' | t }}</p>
+      } @else {
+        <app-coverage-tiles [coverage]="view().coverage" [biggestGap]="view().biggestGap" />
+        <div class="grid">
+          <app-skill-ranking [skills]="view().ranking" (ownedChanged)="setSkillOwned($event)" />
+          <div class="side">
+            <app-study-priorities
+              [priorities]="view().priorities"
+              [isCreating]="goals.state() === 'creating'"
+              [isCreated]="goals.state() === 'created'"
+              (turnedIntoGoals)="createStudyGoals()"
+            />
+            <app-skill-pairs [pairs]="view().pairs" />
+          </div>
+        </div>
+      }
+    }
+  }
+</div>

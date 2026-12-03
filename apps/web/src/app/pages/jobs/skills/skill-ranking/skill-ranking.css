@@ -1,0 +1,149 @@
+:host {
+  display: block;
+}
+
+.card {
+  padding: 20px 24px;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+
+.card-title {
+  margin: 0;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-faint);
+}
+
+.legend {
+  display: flex;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font-size-xs);
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  width: 14px;
+  height: 8px;
+  border-radius: 3px;
+}
+
+.required {
+  background: var(--color-mint);
+}
+
+.desired {
+  background: rgba(var(--color-mint-rgb), 0.35);
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+
+thead th {
+  padding: 0 12px 8px 0;
+  text-align: left;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+tbody th,
+tbody td {
+  padding: 10px 12px 10px 0;
+  border-top: var(--border-hairline) solid var(--color-border-subtle);
+  text-align: left;
+  font-weight: var(--font-weight-regular);
+}
+
+.share,
+.owned {
+  width: 1%;
+  padding-right: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+
+thead .share,
+thead .owned {
+  text-align: right;
+}
+
+.asking {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 160px;
+}
+
+.track {
+  display: flex;
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--color-track);
+}
+
+.fill {
+  display: block;
+  height: 100%;
+}
+
+.counts {
+  min-width: 4ch;
+  color: var(--color-text-muted);
+}
+
+/* Owned is a filled button, not owned an outline: they differ by shape, not only by hue. */
+.toggle {
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  border: var(--border-hairline) solid var(--color-border-control);
+  background: transparent;
+  color: var(--color-text-soft);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.toggle.has {
+  border-color: var(--color-mint);
+  background: var(--color-mint);
+  color: var(--color-text-inverse);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fill {
+    transition: width 0.4s;
+  }
+}
+
+@media (max-width: 479px) {
+  .card {
+    padding: 16px;
+  }
+}

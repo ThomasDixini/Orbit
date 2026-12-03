@@ -1,0 +1,50 @@
+<div class="toolbar">
+  <div class="row">
+    <input
+      class="ui-input search"
+      type="search"
+      name="search"
+      [attr.aria-label]="'Search jobs' | t"
+      [placeholder]="'Search jobs' | t"
+      [value]="search()"
+      (input)="search.set(valueOf($event))"
+    />
+    <fieldset class="chips">
+      <legend class="ui-visually-hidden">{{ 'View mode' | t }}</legend>
+      @for (option of viewOptions; track option.value) {
+        <button
+          class="ui-chip"
+          type="button"
+          [attr.aria-pressed]="option.value === view()"
+          (click)="view.set(option.value)"
+        >
+          {{ option.label | t }}
+        </button>
+      }
+    </fieldset>
+  </div>
+
+  <fieldset class="chips">
+    <legend class="ui-visually-hidden">{{ 'Filter jobs by site' | t }}</legend>
+    <button
+      class="ui-chip"
+      type="button"
+      [attr.aria-pressed]="source() === undefined"
+      (click)="source.set(undefined)"
+    >
+      {{ 'All sites' | t }}
+      <span class="count ui-tabular">{{ total() }}</span>
+    </button>
+    @for (option of sourcesWithJobs(); track option) {
+      <button
+        class="ui-chip"
+        type="button"
+        [attr.aria-pressed]="option === source()"
+        (click)="source.set(option)"
+      >
+        {{ sourceLabels[option] | t }}
+        <span class="count ui-tabular">{{ counts()[option] }}</span>
+      </button>
+    }
+  </fieldset>
+</div>

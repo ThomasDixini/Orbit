@@ -1,0 +1,44 @@
+<section class="ui-card card" [attr.aria-label]="'Study priorities' | t">
+  @if (priorities().length === 0) {
+    <p class="done">{{ 'You have every skill the jobs ask for.' | t }}</p>
+  } @else {
+    <h2 class="card-title">{{ 'Study priorities' | t }}</h2>
+    <p class="sub ui-muted">
+      {{
+        'Skills you do not have yet, ordered by their weight in the jobs (required counts more than desired).'
+          | t
+      }}
+    </p>
+    <ol class="list">
+      @for (priority of priorities(); track priority.skill.key; let position = $index) {
+        <li class="item">
+          <span class="badge ui-tabular" aria-hidden="true">{{ position + 1 }}</span>
+          <span class="text">
+            <span class="name">{{ priority.skill.name }}</span>
+            <span class="detail ui-muted">
+              {{
+                detailKey(priority)
+                  | t: { count: priority.skill.jobs, required: priority.skill.requiredIn }
+              }}
+            </span>
+          </span>
+        </li>
+      }
+    </ol>
+    <div class="actions">
+      <button
+        class="ui-button-ghost"
+        type="button"
+        [disabled]="isCreating()"
+        (click)="turnedIntoGoals.emit()"
+      >
+        {{ 'Create study goals in Routines' | t }}
+      </button>
+      @if (isCreated()) {
+        <output class="notice">
+          <a routerLink="/routines/notes">{{ 'Study goals created in Routines → Notes.' | t }}</a>
+        </output>
+      }
+    </div>
+  }
+</section>

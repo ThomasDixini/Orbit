@@ -1,0 +1,116 @@
+<section
+  class="panel ui-enter"
+  tabindex="-1"
+  [attr.aria-label]="job().title"
+  (keydown.escape)="closed.emit()"
+>
+  <header class="head">
+    <div>
+      <h2 class="title">{{ job().title }}</h2>
+      <p class="company ui-muted">{{ job().company }}</p>
+    </div>
+    <button class="ui-button-ghost" type="button" (click)="closed.emit()">
+      {{ 'Close' | t }}
+    </button>
+  </header>
+
+  <p class="tags">
+    <span class="ui-tag">{{ sourceLabels[job().source] | t }}</span>
+    <span class="ui-tag">{{ workModeLabels[job().workMode] | t }}</span>
+    <span class="ui-tag">{{ statusLabels[job().status] | t }}</span>
+  </p>
+
+  @if (job().url; as url) {
+    <p class="link">
+      <a [href]="url" target="_blank" rel="noopener noreferrer">{{ url }}</a>
+    </p>
+  }
+
+  @if (job().notes) {
+    <p class="notes">{{ job().notes }}</p>
+  }
+
+  @if (job().requirements.length > 0) {
+    <div class="block">
+      <h3 class="block-title">{{ 'Requirements' | t }}</h3>
+      <ul class="requirements">
+        @for (requirement of job().requirements; track requirement.name) {
+          <li class="ui-tag" [class.owned]="isOwned(requirement.name)">
+            @if (isOwned(requirement.name)) {
+              <span aria-hidden="true">✓</span>
+              <span class="ui-visually-hidden">{{ 'You have this skill' | t }}</span>
+            }
+            {{ requirement.name }}
+            <span class="level">{{ levelLabels[requirement.level] | t }}</span>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  <div class="block">
+    <h3 class="block-title">{{ 'History' | t }}</h3>
+    <ol class="history">
+      @for (change of history(); track $index) {
+        <li>
+          <span>{{ statusLabels[change.status] | t }}</span>
+          <span class="ui-muted ui-tabular">{{ dayLabel(change.on) }}</span>
+        </li>
+      }
+    </ol>
+  </div>
+
+  <form class="move" (submit)="submitMove($event)">
+    <label class="ui-field">
+      {{ 'Move to' | t }}
+      <select class="ui-input" name="status" (change)="chooseTarget(valueOf($event))">
+        @for (option of targets(); track option) {
+          <option [value]="option" [selected]="option === targetStatus()">
+            {{ statusLabels[option] | t }}
+          </option>
+        }
+      </select>
+    </label>
+    <label class="ui-field">
+      {{ 'Day' | t }}
+      <input
+        class="ui-input"
+        name="day"
+        type="date"
+        required
+        [min]="range().min"
+        [max]="range().max"
+        [value]="day()"
+        (input)="day.set(valueOf($event))"
+      />
+    </label>
+    <button class="ui-button-primary" type="submit" [disabled]="!canMove()">
+      {{ 'Move' | t }}
+    </button>
+  </form>
+
+  <div class="actions">
+    <button class="ui-button-ghost" type="button" [disabled]="!canUndo()" (click)="undone.emit()">
+      {{ 'Undo last move' | t }}
+    </button>
+    <button class="ui-button-ghost" type="button" (click)="edited.emit()">
+      {{ 'Edit' | t }}
+    </button>
+    <button class="ui-button-ghost" type="button" (click)="isConfirmingDelete.set(true)">
+      {{ 'Delete' | t }}
+    </button>
+  </div>
+
+  @if (isConfirmingDelete()) {
+    <fieldset class="confirm">
+      <legend class="ui-visually-hidden">{{ 'Confirm deletion' | t }}</legend>
+      <span>{{ 'Delete this job and its history?' | t }}</span>
+      <button class="ui-button-ghost danger-text" type="button" (click)="confirmDelete()">
+        {{ 'Delete' | t }}
+      </button>
+      <button class="ui-button-ghost" type="button" (click)="isConfirmingDelete.set(false)">
+        {{ 'Cancel' | t }}
+      </button>
+    </fieldset>
+  }
+</section>

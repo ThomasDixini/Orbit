@@ -1,0 +1,52 @@
+<fieldset class="requirements">
+  <legend>{{ 'Requirements' | t }}</legend>
+
+  @if (requirements().length > 0) {
+    <ul class="chips">
+      @for (requirement of requirements(); track requirement.name) {
+        <li class="chip" [class.desired]="requirement.level === 'desired'">
+          <span class="chip-name">{{ requirement.name }}</span>
+          <span class="chip-level">{{ levelLabels[requirement.level] | t }}</span>
+          <button
+            class="chip-remove"
+            type="button"
+            [attr.aria-label]="'Remove {name}' | t: { name: requirement.name }"
+            (click)="remove(requirement)"
+          >
+            ×
+          </button>
+        </li>
+      }
+    </ul>
+  }
+
+  <div class="add-row">
+    <label class="ui-field skill">
+      {{ 'Skill' | t }}
+      <input
+        class="ui-input"
+        name="skill"
+        type="text"
+        autocomplete="off"
+        [placeholder]="'E.g. C#' | t"
+        [maxLength]="maxNameLength"
+        [value]="name()"
+        (input)="name.set(valueOf($event))"
+        (keydown.enter)="addOnEnter($event)"
+      />
+    </label>
+    <label class="ui-field level">
+      {{ 'Level' | t }}
+      <select class="ui-input" name="level" (change)="chooseLevel(valueOf($event))">
+        @for (option of levels; track option) {
+          <option [value]="option" [selected]="option === level()">
+            {{ levelLabels[option] | t }}
+          </option>
+        }
+      </select>
+    </label>
+    <button class="ui-button-ghost" type="button" [disabled]="!canAdd()" (click)="add()">
+      {{ 'Add skill' | t }}
+    </button>
+  </div>
+</fieldset>

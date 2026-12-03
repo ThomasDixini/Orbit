@@ -9,7 +9,7 @@ describe('isModuleAvailable', () => {
   });
 
   it('is false for a coming-soon module', () => {
-    const upcoming: AppModule = { ...APP_MODULES[2], route: undefined };
+    const upcoming: AppModule = { ...APP_MODULES[3], route: undefined };
 
     expect(isModuleAvailable(upcoming)).toBe(false);
   });
@@ -28,6 +28,14 @@ describe('accentVariable', () => {
 });
 
 describe('APP_MODULES', () => {
+  it('lists Job Search as the third module, opening at /jobs', () => {
+    expect(APP_MODULES[2]).toMatchObject({ kind: 'jobs', name: 'Job Search', route: '/jobs' });
+  });
+
+  it('keeps one coming-soon slot, the last', () => {
+    expect(APP_MODULES.filter((module) => module.kind === 'upcoming')).toEqual([APP_MODULES[3]]);
+  });
+
   it('starts with the routines module, the first one built', () => {
     expect(APP_MODULES[0].kind).toBe('routines');
   });

@@ -1,5 +1,6 @@
 import { PT_BR_ANALYSES } from './pt-br-analyses';
 import { PT_BR_FINANCES } from './pt-br-finances';
+import { PT_BR_JOBS } from './pt-br-jobs';
 import { PT_BR_LANDING } from './pt-br-landing';
 import { PT_BR_ROUTINES } from './pt-br-routines';
 import { PT_BR_SAMPLES } from './pt-br-samples';
@@ -13,6 +14,7 @@ import { PT_BR_TRANSFERS_INVOICES } from './pt-br-transfers-invoices';
 export const PT_BR: Readonly<Record<string, string>> = {
   ...PT_BR_ANALYSES,
   ...PT_BR_FINANCES,
+  ...PT_BR_JOBS,
   ...PT_BR_LANDING,
   ...PT_BR_ROUTINES,
   ...PT_BR_SAMPLES,

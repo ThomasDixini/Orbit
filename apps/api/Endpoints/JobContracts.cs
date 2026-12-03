@@ -17,11 +17,14 @@ public sealed record StatusChangeBody(JobStatus Status, DateOnly On)
     public static StatusChangeBody From(JobStatusChange change) => new(change.Status, change.On);
 }
 
-/// <summary>Body of <c>PUT /jobs/{id}</c>; the id comes from the route.</summary>
+/// <summary>
+/// Body of <c>PUT /jobs/{id}</c>; the id comes from the route. Url and Notes default to null so a client
+/// may leave them out: required constructor parameters are enforced, and a missing key used to answer 400.
+/// </summary>
 public sealed record SaveJobRequest(
     string Title, string Company, JobSource Source, WorkMode WorkMode,
-    string? Url, string? Notes, IReadOnlyList<RequirementBody> Requirements,
-    JobStatus InitialStatus, DateOnly On)
+    IReadOnlyList<RequirementBody> Requirements, JobStatus InitialStatus, DateOnly On,
+    string? Url = null, string? Notes = null)
 {
     public SaveJobCommand ToCommand(string id) => new(
         id, Title, Company, Source, WorkMode, Url, Notes,

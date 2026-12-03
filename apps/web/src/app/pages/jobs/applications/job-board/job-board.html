@@ -1,0 +1,29 @@
+<div class="board">
+  @for (column of columns(); track column.status) {
+    <section
+      class="column"
+      [class.is-over]="dragOverStatus() === column.status"
+      [attr.aria-label]="statusLabels[column.status] | t"
+      (dragover)="allowDrop(column.status, $event)"
+      (drop)="drop(column.status, $event)"
+    >
+      <h2 class="column-title">
+        {{ statusLabels[column.status] | t }}
+        <span class="count ui-tabular">{{ column.jobs.length }}</span>
+      </h2>
+      <ul class="cards">
+        @for (job of column.jobs; track job.id) {
+          <li>
+            <app-job-card
+              [job]="job"
+              [match]="matchOf(job)"
+              (opened)="opened.emit(job.id)"
+              (dragStarted)="startDrag(job, $event)"
+              (dragEnded)="endDrag()"
+            />
+          </li>
+        }
+      </ul>
+    </section>
+  }
+</div>

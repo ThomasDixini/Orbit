@@ -18,5 +18,10 @@ export const routes: Routes = [
     loadChildren: () =>
       import('./pages/finances/finances.routes').then((module) => module.FINANCES_ROUTES),
   },
+  {
+    path: 'jobs',
+    canActivate: [authGuard],
+    loadChildren: () => import('./pages/jobs/jobs.routes').then((module) => module.JOBS_ROUTES),
+  },
   { path: '**', redirectTo: '' },
 ];
