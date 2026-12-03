@@ -102,7 +102,8 @@
   </div>
 
   @if (isConfirmingDelete()) {
-    <div class="confirm" role="group" [attr.aria-label]="'Confirm deletion' | t">
+    <fieldset class="confirm">
+      <legend class="ui-visually-hidden">{{ 'Confirm deletion' | t }}</legend>
       <span>{{ 'Delete this job and its history?' | t }}</span>
       <button class="ui-button-ghost danger-text" type="button" (click)="confirmDelete()">
         {{ 'Delete' | t }}
@@ -110,6 +111,6 @@
       <button class="ui-button-ghost" type="button" (click)="isConfirmingDelete.set(false)">
         {{ 'Cancel' | t }}
       </button>
-    </div>
+    </fieldset>
   }
 </section>

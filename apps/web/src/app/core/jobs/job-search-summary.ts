@@ -68,7 +68,9 @@ function buildFunnel(
 }
 
 function earliestDay(jobs: readonly JobApplication[]): string | undefined {
-  const days = jobs.flatMap((job) => job.statusChanges.map((change) => change.on)).sort();
+  const days = jobs
+    .flatMap((job) => job.statusChanges.map((change) => change.on))
+    .sort((a, b) => a.localeCompare(b));
   return days[0];
 }
 

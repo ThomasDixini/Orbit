@@ -56,15 +56,21 @@ describe('HttpJobsGateway', () => {
   });
 
   it('deletes the last move', () => {
-    gateway.undoMove('j1').subscribe();
+    let received: JobApplication | undefined;
 
+    gateway.undoMove('j1').subscribe((job) => (received = job));
     httpTesting.expectOne({ method: 'DELETE', url: '/api/jobs/j1/moves/last' }).flush(JOB);
+
+    expect(received).toEqual(JOB);
   });
 
   it('deletes a job', () => {
-    gateway.delete('j1').subscribe();
+    let isDone = false;
 
+    gateway.delete('j1').subscribe({ complete: () => (isDone = true) });
     httpTesting.expectOne({ method: 'DELETE', url: '/api/jobs/j1' }).flush(null);
+
+    expect(isDone).toBe(true);
   });
 
   it('lists owned skills', () => {

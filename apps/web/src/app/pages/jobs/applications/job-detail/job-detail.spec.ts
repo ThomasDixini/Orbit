@@ -160,26 +160,22 @@ describe('JobDetail', () => {
     expect(button(fixture, 'Move').disabled).toBe(true);
   });
 
-  it('undoes the last move', () => {
+  it.each([
+    ['Undo last move', 'undone'],
+    ['Edit', 'edited'],
+    ['Close', 'closed'],
+  ])('pressing %s emits %s', (label, event) => {
     const { fixture, events } = render();
 
-    button(fixture, 'Undo last move').click();
+    button(fixture, label).click();
 
-    expect(events).toEqual(['undone']);
+    expect(events).toEqual([event]);
   });
 
   it('cannot undo when the job has a single change', () => {
     const { fixture } = render(SAMPLE_JOBS[2]);
 
     expect(button(fixture, 'Undo last move').disabled).toBe(true);
-  });
-
-  it('asks to edit', () => {
-    const { fixture, events } = render();
-
-    button(fixture, 'Edit').click();
-
-    expect(events).toEqual(['edited']);
   });
 
   it('asks before deleting and deletes only once confirmed', () => {
@@ -205,14 +201,6 @@ describe('JobDetail', () => {
 
     expect(events).toEqual([]);
     expect(root(fixture).querySelector('.confirm')).toBeNull();
-  });
-
-  it('closes with the Close button', () => {
-    const { fixture, events } = render();
-
-    button(fixture, 'Close').click();
-
-    expect(events).toEqual(['closed']);
   });
 
   it('closes with Escape', () => {

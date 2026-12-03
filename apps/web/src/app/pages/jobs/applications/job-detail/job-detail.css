@@ -122,3 +122,11 @@
 .danger-text {
   color: var(--color-danger);
 }
+
+/* Native fieldset: same look as the old div group, without the browser's border and padding. */
+fieldset.confirm {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

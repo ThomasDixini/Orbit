@@ -6,7 +6,12 @@ export type JobStage = 'applied' | 'inReview' | 'interview' | 'offer';
 /** The stages in the order they are reached. */
 export const STAGES: readonly JobStage[] = ['applied', 'inReview', 'interview', 'offer'];
 
-const RESPONSE_STATUSES: readonly JobStatus[] = ['inReview', 'interview', 'offer', 'rejected'];
+const RESPONSE_STATUSES: ReadonlySet<JobStatus> = new Set([
+  'inReview',
+  'interview',
+  'offer',
+  'rejected',
+]);
 
 /** How many of the required skills of a job the user owns. */
 export interface RequirementMatch {
@@ -28,7 +33,7 @@ export function hasApplied(job: JobApplication): boolean {
  */
 export function hasResponded(job: JobApplication): boolean {
   if (!hasApplied(job)) return false;
-  return job.statusChanges.some((change) => RESPONSE_STATUSES.includes(change.status));
+  return job.statusChanges.some((change) => RESPONSE_STATUSES.has(change.status));
 }
 
 /**
@@ -66,7 +71,7 @@ export function appliedOn(job: JobApplication): string | undefined {
   const days = job.statusChanges
     .filter((change) => change.status !== 'saved')
     .map((change) => change.on)
-    .sort();
+    .sort((a, b) => a.localeCompare(b));
   return days[0];
 }
 

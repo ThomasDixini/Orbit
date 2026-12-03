@@ -3,6 +3,7 @@
 }
 
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -17,9 +18,30 @@
   background: var(--color-surface-hover);
 }
 
-.card:focus-visible {
+.card:has(.open:focus-visible) {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+/* The button's box covers the card, so the whole card opens the job and stays draggable. */
+.open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: inherit;
+}
+
+.open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.open:focus-visible {
+  outline: none;
 }
 
 .card p,

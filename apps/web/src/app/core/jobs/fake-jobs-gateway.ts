@@ -103,7 +103,7 @@ export class FakeJobsGateway extends JobsGateway {
     this.undone.push(id);
     const known = this.find(id) ?? newJob(id, blankDraft('saved', '2026-11-01'));
     const statusChanges = known.statusChanges.slice(0, -1);
-    const status = statusChanges[statusChanges.length - 1]?.status ?? known.status;
+    const status = statusChanges.at(-1)?.status ?? known.status;
     return this.answer({ ...known, status, statusChanges });
   }
 

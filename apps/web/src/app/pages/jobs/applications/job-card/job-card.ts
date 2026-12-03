@@ -14,8 +14,9 @@ import { RequirementMatch, latestChangeDay } from '../../../../core/jobs/job-pro
 import { JobApplication } from '../../../../core/jobs/jobs';
 
 /**
- * One job on the board. Opens the detail on click, Enter or Space, and can be dragged to another
- * column; the keyboard route to move it is the detail panel.
+ * One job on the board. The title is a native button stretched over the whole card, so a click
+ * anywhere, Enter or Space opens the detail; the card can be dragged to another column, and the
+ * keyboard route to move it is the detail panel.
  * @example <app-job-card [job]="job" [match]="match" (opened)="open(job.id)" />
  */
 @Component({
@@ -39,9 +40,4 @@ export class JobCard {
   protected readonly lastMove = computed(() =>
     shortDateLabel(latestChangeDay(this.job()), this.locale),
   );
-
-  protected open(event: Event): void {
-    event.preventDefault();
-    this.opened.emit();
-  }
 }

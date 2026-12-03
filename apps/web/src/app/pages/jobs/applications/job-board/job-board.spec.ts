@@ -81,7 +81,7 @@ describe('JobBoard', () => {
   it('opens the job a card belongs to', () => {
     const { fixture, opened } = render();
 
-    cardOf(fixture, 'Platform engineer').click();
+    cardOf(fixture, 'Platform engineer').querySelector<HTMLButtonElement>('button.open')!.click();
 
     expect(opened).toEqual(['job-initech']);
   });

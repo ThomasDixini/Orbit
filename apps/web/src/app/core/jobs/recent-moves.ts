@@ -24,10 +24,12 @@ export function recentMoves(jobs: readonly JobApplication[], limit: number): rea
     .flatMap(positionedMoves)
     .sort(newestFirst)
     .slice(0, Math.max(0, limit))
-    .map(({ position, ...move }) => {
-      void position;
-      return move;
-    });
+    .map(withoutPosition);
+}
+
+function withoutPosition(move: PositionedMove): RecentMove {
+  const { jobId, title, company, source, status, on } = move;
+  return { jobId, title, company, source, status, on };
 }
 
 function positionedMoves(job: JobApplication): readonly PositionedMove[] {

@@ -243,7 +243,7 @@ function daysBefore(now: Date, days: number): Date {
 function toJob(seed: SeedJob, now: Date): JobApplication {
   const { required, desired, history, ...details } = seed;
   const first = history[0];
-  const last = history[history.length - 1];
+  const last = history.at(-1) ?? first;
   return {
     ...details,
     requirements: [

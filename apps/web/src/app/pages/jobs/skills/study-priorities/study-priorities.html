@@ -35,9 +35,9 @@
         {{ 'Create study goals in Routines' | t }}
       </button>
       @if (isCreated()) {
-        <p class="notice" role="status">
+        <output class="notice">
           <a routerLink="/routines/notes">{{ 'Study goals created in Routines → Notes.' | t }}</a>
-        </p>
+        </output>
       }
     </div>
   }

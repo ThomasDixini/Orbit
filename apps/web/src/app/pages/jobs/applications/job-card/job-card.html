@@ -1,15 +1,12 @@
 <article
   class="card"
-  role="button"
-  tabindex="0"
   draggable="true"
-  (click)="open($event)"
-  (keydown.enter)="open($event)"
-  (keydown.space)="open($event)"
   (dragstart)="dragStarted.emit($event)"
   (dragend)="dragEnded.emit()"
 >
-  <h3 class="title">{{ job().title }}</h3>
+  <h3 class="title">
+    <button class="open" type="button" (click)="opened.emit()">{{ job().title }}</button>
+  </h3>
   <p class="company ui-muted">{{ job().company }}</p>
   <p class="tags">
     <span class="ui-tag">{{ sourceLabels[job().source] | t }}</span>

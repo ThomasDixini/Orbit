@@ -29,6 +29,10 @@ function card(fixture: ComponentFixture<JobCard>): HTMLElement {
   return (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.card')!;
 }
 
+function opener(fixture: ComponentFixture<JobCard>): HTMLButtonElement {
+  return card(fixture).querySelector<HTMLButtonElement>('button.open')!;
+}
+
 function text(fixture: ComponentFixture<JobCard>): string {
   const parts = (fixture.nativeElement as HTMLElement).querySelectorAll(
     '.title, .company, .ui-tag, .match, .moved',
@@ -55,24 +59,26 @@ describe('JobCard', () => {
     expect(text(fixture)).toContain('2 de nov.');
   });
 
-  it('opens on click', () => {
+  it('opens when its title button is pressed', () => {
     const fixture = render();
     const opened = vi.fn();
     fixture.componentInstance.opened.subscribe(opened);
 
-    card(fixture).click();
+    opener(fixture).click();
 
     expect(opened).toHaveBeenCalledTimes(1);
   });
 
-  it.each(['Enter', ' '])('opens with the %j key', (key) => {
-    const fixture = render();
-    const opened = vi.fn();
-    fixture.componentInstance.opened.subscribe(opened);
+  // A native button gets Enter, Space and focus from the browser; Sonar flagged role="button".
+  it('opens through a native button named after the job, inside the title heading', () => {
+    const button = opener(render());
 
-    card(fixture).dispatchEvent(new KeyboardEvent('keydown', { key }));
-
-    expect(opened).toHaveBeenCalledTimes(1);
+    expect([
+      button.tagName,
+      button.type,
+      button.closest('h3') !== null,
+      button.textContent?.trim(),
+    ]).toEqual(['BUTTON', 'button', true, JOB.title]);
   });
 
   it('is draggable and reports where a drag starts and ends', () => {

@@ -16,7 +16,7 @@ export interface JobBlueprint {
  */
 export function buildJob(blueprint: JobBlueprint = {}): JobApplication {
   const changes = blueprint.changes ?? [{ status: 'saved', on: '2026-11-01' }];
-  const status: JobStatus = changes[changes.length - 1]?.status ?? 'saved';
+  const status: JobStatus = changes.at(-1)?.status ?? 'saved';
   return {
     id: blueprint.id ?? 'job',
     title: blueprint.title ?? 'Developer',

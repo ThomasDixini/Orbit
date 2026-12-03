@@ -9,7 +9,8 @@
       [value]="search()"
       (input)="search.set(valueOf($event))"
     />
-    <div class="chips" role="group" [attr.aria-label]="'View mode' | t">
+    <fieldset class="chips">
+      <legend class="ui-visually-hidden">{{ 'View mode' | t }}</legend>
       @for (option of viewOptions; track option.value) {
         <button
           class="ui-chip"
@@ -20,10 +21,11 @@
           {{ option.label | t }}
         </button>
       }
-    </div>
+    </fieldset>
   </div>
 
-  <div class="chips" role="group" [attr.aria-label]="'Filter jobs by site' | t">
+  <fieldset class="chips">
+    <legend class="ui-visually-hidden">{{ 'Filter jobs by site' | t }}</legend>
     <button
       class="ui-chip"
       type="button"
@@ -44,5 +46,5 @@
         <span class="count ui-tabular">{{ counts()[option] }}</span>
       </button>
     }
-  </div>
+  </fieldset>
 </div>

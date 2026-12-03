@@ -56,7 +56,7 @@ export class JobsPage {
   /** The board card of the job with this title. */
   card(title: string): Locator {
     return this.page
-      .getByRole('button')
+      .getByRole('article')
       .filter({ has: this.page.getByRole('heading', { level: 3, name: title }) });
   }
 

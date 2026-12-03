@@ -4,8 +4,10 @@
  * @example spacedText(row) // 'LinkedIn 4 25%'
  */
 export function spacedText(node: Element): string {
-  return node.innerHTML
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const walker = node.ownerDocument.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+  const parts: string[] = [];
+  for (let text = walker.nextNode(); text !== null; text = walker.nextNode()) {
+    parts.push(...(text.textContent ?? '').split(/\s+/).filter((word) => word !== ''));
+  }
+  return parts.join(' ');
 }

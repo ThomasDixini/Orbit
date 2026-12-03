@@ -38,8 +38,8 @@ export class DemoJobsGateway extends JobsGateway {
     const known = this.find(id);
     if (known === undefined) return refuse(`Unknown job "${id}", expected an existing id`);
     if (known.status === status) return of(known);
-    const last = known.statusChanges[known.statusChanges.length - 1];
-    if (on < last.on) {
+    const last = known.statusChanges.at(-1);
+    if (last !== undefined && on < last.on) {
       return refuse(`Expected the status change day to be ${last.on} or later, received "${on}"`);
     }
     const statusChanges = [...known.statusChanges, { status, on }];
@@ -55,7 +55,7 @@ export class DemoJobsGateway extends JobsGateway {
       );
     }
     const statusChanges = known.statusChanges.slice(0, -1);
-    const status = statusChanges[statusChanges.length - 1].status;
+    const status = statusChanges.at(-1)?.status ?? known.status;
     return of(this.store({ ...known, status, statusChanges, updatedAt: this.now() }));
   }
 

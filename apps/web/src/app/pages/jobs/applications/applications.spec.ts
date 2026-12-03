@@ -72,7 +72,10 @@ function submit(element: HTMLElement, selector: string): void {
 
 function openJob(element: HTMLElement, title: string): void {
   const cards = [...element.querySelectorAll<HTMLElement>('app-job-board .card')];
-  cards.find((card) => card.textContent!.includes(title))!.click();
+  cards
+    .find((card) => card.textContent!.includes(title))!
+    .querySelector<HTMLButtonElement>('button.open')!
+    .click();
   TestBed.tick();
 }
 

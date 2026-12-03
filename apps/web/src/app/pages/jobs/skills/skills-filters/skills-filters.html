@@ -1,5 +1,6 @@
 <div class="filters">
-  <div class="chips" role="group" [attr.aria-label]="'Which jobs to consider' | t">
+  <fieldset class="chips">
+    <legend class="ui-visually-hidden">{{ 'Which jobs to consider' | t }}</legend>
     @for (option of scopeOptions; track option.value) {
       <button
         class="ui-chip"
@@ -10,9 +11,10 @@
         {{ option.label | t }}
       </button>
     }
-  </div>
+  </fieldset>
 
-  <div class="chips" role="group" [attr.aria-label]="'Filter jobs by site' | t">
+  <fieldset class="chips">
+    <legend class="ui-visually-hidden">{{ 'Filter jobs by site' | t }}</legend>
     <button
       class="ui-chip"
       type="button"
@@ -31,5 +33,5 @@
         {{ sourceLabels[option] | t }}
       </button>
     }
-  </div>
+  </fieldset>
 </div>
