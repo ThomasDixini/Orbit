@@ -75,6 +75,27 @@ public sealed class JobEndpointsTests : IDisposable
         job.TryGetProperty("url", out _).ShouldBeFalse();
     }
 
+    // Regression: the web form leaves out an empty link, and a body without "url" or "notes" answered 400.
+    [Fact]
+    public async Task Put_AcceptsABodyWithoutUrlAndNotes()
+    {
+        var body = new
+        {
+            title = "Backend dev",
+            company = "Acme",
+            source = "gupy",
+            workMode = "remote",
+            requirements = Array.Empty<object>(),
+            initialStatus = "saved",
+            on = "2026-11-03",
+        };
+
+        var response = await PutAsync("j1", body);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await ReadAsync(response)).GetProperty("notes").GetString().ShouldBe("");
+    }
+
     [Fact]
     public async Task Put_ReturnsIsoTimestampsWithAnOffset()
     {
