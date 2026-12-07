@@ -28,6 +28,7 @@ function fundOf(overrides: Partial<SinkingFund> = {}): SinkingFund {
       nextDueDate: '2027-01-20',
     },
     savedCents: 0,
+    depositedCents: 0,
     monthlyCents: 20_000,
     cycleStart: '2026-07-20',
     ...overrides,

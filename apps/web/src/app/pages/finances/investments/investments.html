@@ -488,17 +488,23 @@
                 <span class="name">{{ movementDetail(movement) | t }}</span>
               </span>
               <span class="amount ui-tabular">{{ signed(movement.cents) }}</span>
-              <button
-                class="ui-button-ghost"
-                type="button"
-                [attr.aria-label]="
-                  'Delete {label} of {investmentName}'
-                    | t: { label: movement.label, investmentName: movement.investmentName }
-                "
-                (click)="removeMovement(movement)"
-              >
-                {{ 'Delete' | t }}
-              </button>
+              @if (isFromTransaction(movement)) {
+                <span class="ui-tag" [title]="'Edit or delete it through its transaction.' | t">
+                  {{ 'From a transaction' | t }}
+                </span>
+              } @else {
+                <button
+                  class="ui-button-ghost"
+                  type="button"
+                  [attr.aria-label]="
+                    'Delete {label} of {investmentName}'
+                      | t: { label: movement.label, investmentName: movement.investmentName }
+                  "
+                  (click)="removeMovement(movement)"
+                >
+                  {{ 'Delete' | t }}
+                </button>
+              }
             </li>
           }
         </ul>

@@ -1,8 +1,13 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { Bill } from './bills';
-import { SinkingFund, SinkingFundDraft, SinkingFundsOverview } from './sinking-funds';
+import {
+  SinkingFund,
+  SinkingFundClosureChoice,
+  SinkingFundDraft,
+  SinkingFundsOverview,
+} from './sinking-funds';
 import { SinkingFundsGateway } from './sinking-funds-gateway';
 
 const SINKING_FUNDS_URL = '/api/sinking-funds';
@@ -26,6 +31,15 @@ export class HttpSinkingFundsGateway extends SinkingFundsGateway {
 
   override roll(today: string): Observable<readonly Bill[]> {
     return this.httpClient.post<readonly Bill[]>(`${SINKING_FUNDS_URL}/roll`, { today });
+  }
+
+  override decideClosure(
+    id: string,
+    dueDate: string,
+    choice: SinkingFundClosureChoice,
+  ): Observable<void> {
+    const url = `${fundUrl(id)}/closures/${encodeURIComponent(dueDate)}`;
+    return this.httpClient.put(url, { choice }).pipe(map(() => undefined));
   }
 }
 

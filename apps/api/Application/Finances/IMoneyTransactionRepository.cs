@@ -34,4 +34,10 @@ public interface IMoneyTransactionRepository
 
     /// <summary>Whether any transaction was filed under the finance category.</summary>
     Task<bool> AnyInCategoryAsync(string categoryId, CancellationToken cancellationToken);
+
+    /// <summary>Every transaction that went to or came from a sinking fund, oldest day first.</summary>
+    Task<IReadOnlyList<MoneyTransaction>> ListInSinkingFundsAsync(CancellationToken cancellationToken);
+
+    /// <summary>Unlinks every transaction from the sinking fund, keeping the transactions themselves.</summary>
+    Task UnlinkSinkingFundAsync(string fundId, CancellationToken cancellationToken);
 }

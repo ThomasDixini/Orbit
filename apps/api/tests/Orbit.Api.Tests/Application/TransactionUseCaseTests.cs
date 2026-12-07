@@ -13,8 +13,14 @@ public class TransactionUseCaseTests
     private readonly InMemoryAccountRepository _accounts =
         new(Account.CreateCreditCard("credit-card", "Credit card", CardTerms.Create(500000, 3, 10)));
     private readonly InMemoryMoneyTransactionRepository _transactions = new();
+    private readonly InMemorySinkingFundRepository _funds = new();
+    private readonly InMemoryInvestmentRepository _investments = new();
+    private readonly ImmediateUnitOfWork _unitOfWork = new();
 
-    private SaveTransaction SaveTransaction => new(_transactions, _categories, _accounts);
+    private TransactionInvestmentMovements Movements => new(_investments);
+    private SaveTransaction SaveTransaction =>
+        new(_transactions, _categories, _accounts, _funds, Movements, _unitOfWork);
+    private DeleteTransaction DeleteTransaction => new(_transactions, Movements, _unitOfWork);
 
     private static SaveTransactionCommand Spend(
         string id, DateOnly date, string categoryId = "food", string accountId = "credit-card") =>
@@ -50,6 +56,26 @@ public class TransactionUseCaseTests
     }
 
     [Fact]
+    public async Task Save_KeepsTheSinkingFundTheMoneyWasSetAsideFor()
+    {
+        await _funds.SaveAsync(TransactionLinkFixtures.Fund("ipva"), CancellationToken.None);
+
+        await SaveTransaction.ExecuteAsync(
+            Spend("tx1", new DateOnly(2026, 10, 1)) with { SinkingFundId = "ipva" }, CancellationToken.None);
+
+        (await _transactions.FindAsync("tx1", CancellationToken.None))!.SinkingFundId.ShouldBe("ipva");
+    }
+
+    [Fact]
+    public async Task Save_RejectsAnUnknownSinkingFund()
+    {
+        var exception = await Should.ThrowAsync<ResourceNotFoundException>(() => SaveTransaction.ExecuteAsync(
+            Spend("tx1", new DateOnly(2026, 10, 1)) with { SinkingFundId = "ghost" }, CancellationToken.None));
+
+        exception.Message.ShouldContain("\"ghost\"");
+    }
+
+    [Fact]
     public async Task List_RejectsAMalformedMonth()
     {
         await Should.ThrowAsync<DomainRuleException>(() =>
@@ -60,10 +86,9 @@ public class TransactionUseCaseTests
     public async Task Delete_RemovesTheTransactionAndIgnoresOneAlreadyGone()
     {
         await SaveTransaction.ExecuteAsync(Spend("tx1", new DateOnly(2026, 10, 31)), CancellationToken.None);
-        var deleteTransaction = new DeleteTransaction(_transactions);
 
-        await deleteTransaction.ExecuteAsync("tx1", CancellationToken.None);
-        await deleteTransaction.ExecuteAsync("tx1", CancellationToken.None);
+        await DeleteTransaction.ExecuteAsync("tx1", CancellationToken.None);
+        await DeleteTransaction.ExecuteAsync("tx1", CancellationToken.None);
 
         (await new ListTransactions(_transactions).ExecuteAsync("2026-10", CancellationToken.None)).ShouldBeEmpty();
     }

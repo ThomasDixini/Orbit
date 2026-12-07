@@ -1,9 +1,15 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { formatMoney } from '../../../../core/finances/money';
-import { SinkingFund } from '../../../../core/finances/sinking-funds';
-import { SinkingFundList } from './sinking-fund-list';
+import { PendingClosure, SinkingFund } from '../../../../core/finances/sinking-funds';
+import { ClosureDecision, SinkingFundList } from './sinking-fund-list';
 
 const LOCALE = 'en-US';
+const PENDING: PendingClosure = {
+  dueDate: '2026-01-20',
+  amountCents: 120_000,
+  heldCents: 150_000,
+  surplusCents: 30_000,
+};
 
 function fundOf(overrides: Partial<SinkingFund> = {}): SinkingFund {
   return {
@@ -19,6 +25,7 @@ function fundOf(overrides: Partial<SinkingFund> = {}): SinkingFund {
       nextDueDate: '2027-01-20',
     },
     savedCents: 0,
+    depositedCents: 0,
     monthlyCents: 20_000,
     cycleStart: '2026-07-20',
     ...overrides,
@@ -62,37 +69,79 @@ describe('SinkingFundList', () => {
     expect(root(fixture).querySelector('li')).toBeNull();
   });
 
-  it('shows description, category, due text, saved text and monthly text', () => {
-    const fixture = render([fundOf({ savedCents: 60_000 })], 20_000);
+  it('shows description, category, due text, real against expected and monthly text', () => {
+    const fixture = render([fundOf({ savedCents: 60_000, depositedCents: 40_000 })], 20_000);
 
     const content = text(fixture);
     expect(content).toContain('Vehicle tax');
     expect(content).toContain('Taxes');
     expect(content).toContain('Falls due');
     expect(content).toContain(
-      `Saved so far ${formatMoney(60_000, LOCALE)} of ${formatMoney(120_000, LOCALE)}`,
+      `Set aside ${formatMoney(40_000, LOCALE)} of ${formatMoney(60_000, LOCALE)} expected`,
     );
+    expect(content).toContain(`Bill ${formatMoney(120_000, LOCALE)}`);
     expect(content).toContain(`Set aside ${formatMoney(20_000, LOCALE)} per month`);
   });
 
-  it('exposes progress for 0, 50 and 100 percent', () => {
+  it('shows how far the deposits fall behind what was expected', () => {
+    const fixture = render([fundOf({ savedCents: 60_000, depositedCents: 40_000 })]);
+
+    expect(text(fixture)).toContain(`${formatMoney(20_000, LOCALE)} behind what was expected`);
+  });
+
+  it('hides the shortfall when the deposits are on track', () => {
+    const fixture = render([fundOf({ savedCents: 60_000, depositedCents: 70_000 })]);
+
+    expect(text(fixture)).not.toContain('behind what was expected');
+  });
+
+  it('exposes progress of the deposits for 0, 50 and 100 percent', () => {
     const cases: readonly [number, string][] = [
       [0, '0'],
       [60_000, '50'],
       [120_000, '100'],
     ];
 
-    for (const [savedCents, expected] of cases) {
-      const fixture = render([fundOf({ savedCents })]);
+    for (const [depositedCents, expected] of cases) {
+      const fixture = render([fundOf({ savedCents: 120_000, depositedCents })]);
       expect(progressValue(fixture)).toBe(expected);
       expect(text(fixture)).toContain(`${expected}%`);
     }
   });
 
-  it('caps progress at 100 when more than the cost is saved', () => {
-    const fixture = render([fundOf({ savedCents: 150_000 })]);
+  it('caps progress at 100 when more than the cost is set aside', () => {
+    const fixture = render([fundOf({ depositedCents: 150_000 })]);
 
     expect(progressValue(fixture)).toBe('100');
+  });
+
+  it('keeps progress at 0 when withdrawals exceed the deposits', () => {
+    const fixture = render([fundOf({ depositedCents: -10_000 })]);
+
+    expect(progressValue(fixture)).toBe('0');
+  });
+
+  it('asks nothing when no cycle is waiting for a decision', () => {
+    const fixture = render([fundOf()]);
+
+    expect(root(fixture).querySelector('.closure')).toBeNull();
+  });
+
+  it('asks whether to start from zero or carry the surplus of a finished cycle', () => {
+    const fund = fundOf({ pendingClosure: PENDING });
+    const fixture = render([fund]);
+    const decisions: ClosureDecision[] = [];
+    fixture.componentInstance.decide.subscribe((value) => decisions.push(value));
+
+    const surplus = formatMoney(30_000, LOCALE);
+    expect(text(fixture)).toContain(`left ${surplus} beyond its cost.`);
+    button(fixture, 'Start from zero').click();
+    button(fixture, `Carry ${surplus} into the next cycle`).click();
+
+    expect(decisions).toEqual([
+      { fund, choice: 'reset' },
+      { fund, choice: 'carryOver' },
+    ]);
   });
 
   it('omits the category when it is unknown', () => {

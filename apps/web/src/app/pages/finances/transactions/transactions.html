@@ -117,7 +117,10 @@
       [defaultDate]="defaultDate()"
       [defaultAccountId]="defaultAccountId()"
       [openBills]="openBills()"
+      [sinkingFunds]="sinkingFunds()"
+      [investments]="investments()"
       (save)="save($event)"
+      (saveWithNewInvestment)="saveWithNewInvestment($event)"
       (saveInstallments)="saveInstallments($event)"
       (settleBill)="settleBill($event)"
       (dismiss)="closeForm()"
@@ -148,6 +151,7 @@
       [categoryNames]="categoryNames()"
       [accountNames]="accountNames()"
       [transferIds]="transferIds()"
+      [linkNames]="linkNames()"
       (edit)="openEdit($event)"
     />
   } @else if (isLoaded()) {

@@ -1,7 +1,22 @@
 /** Whether money came in or went out; the sign of the amount carries it. */
 export type TransactionType = 'income' | 'expense';
 
-/** Money that came into (positive) or went out of (negative) an account on a day. */
+/**
+ * The investment a transaction put money into or took money out of. Units and unit price are given for
+ * one followed by its purchases and sales, and left out for one followed by its balance.
+ */
+export interface InvestmentLink {
+  readonly investmentId: string;
+  /** Units bought or sold, in thousandths of a unit. */
+  readonly quantityThousandths?: number;
+  /** Price of one unit, in cents. */
+  readonly unitPriceCents?: number;
+}
+
+/**
+ * Money that came into (positive) or went out of (negative) an account on a day. It may say where the
+ * money went: a sinking fund it was set aside for, or an investment it moved (never both).
+ */
 export interface Transaction {
   readonly id: string;
   /** Local calendar day, `YYYY-MM-DD`. */
@@ -11,6 +26,10 @@ export interface Transaction {
   readonly accountId: string;
   /** Signed amount in cents: positive is income, negative is an expense; never zero. */
   readonly amountCents: number;
+  /** The sinking fund the money was set aside for (going out) or taken from (coming in). */
+  readonly sinkingFundId?: string;
+  /** The investment the money bought into (going out) or came from (coming in). */
+  readonly investment?: InvestmentLink;
 }
 
 /** What the transaction form fills in; the id is given by the store. */

@@ -158,6 +158,22 @@ describe('Sinking funds section', () => {
     expect(funds.deleted).toEqual(['ipva']);
   });
 
+  it('starts the next cycle from zero when asked', () => {
+    const funds = fundsGateway();
+    const pendingClosure = {
+      dueDate: '2026-01-15',
+      amountCents: 120000,
+      heldCents: 150000,
+      surplusCents: 30000,
+    };
+    funds.overviewToServe = { funds: [{ ...FOOD_FUND, pendingClosure }], totalMonthlyCents: 10000 };
+    const { fixture } = render(funds);
+
+    clickButton(fixture, 'Start from zero');
+
+    expect(funds.decided).toEqual([{ id: 'ipva', dueDate: '2026-01-15', choice: 'reset' }]);
+  });
+
   it('offers to try again when the funds do not load', () => {
     const funds = fundsGateway();
     funds.failure = new Error('offline');

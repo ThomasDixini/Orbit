@@ -127,6 +127,40 @@ public sealed class SinkingFundEndpointsTests : IDisposable
     }
 
     [Fact]
+    public async Task Get_ShowsWhatWasSetAsideAndTheChoiceForWhatWasLeftOnceDecided()
+    {
+        (await PutAsync("f1", EveryMonths(nextDueDate: Today))).EnsureSuccessStatusCode();
+        var deposit = new
+        {
+            date = Today,
+            description = "Reserve",
+            categoryId = "housing",
+            accountId = "checking-account",
+            amountCents = -40000,
+            sinkingFundId = "f1",
+        };
+        (await _client.PutAsJsonAsync("/transactions/d1", deposit)).EnsureSuccessStatusCode();
+        (await _client.PostAsJsonAsync("/sinking-funds/roll", new { today = Today })).EnsureSuccessStatusCode();
+
+        var pending = (await ListAsync())!.Funds.Single();
+        var decided = await _client.PutAsJsonAsync($"/sinking-funds/f1/closures/{Today}", new { choice = "reset" });
+
+        (pending.DepositedCents, pending.PendingClosure).ShouldBe(
+            (10000L, new PendingClosureResponse(DateOnly.Parse(Today), 30000, 40000, 10000)));
+        decided.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var after = (await ListAsync())!.Funds.Single();
+        (after.DepositedCents, after.PendingClosure).ShouldBe((0L, null));
+    }
+
+    [Fact]
+    public async Task PutClosure_ForACycleEndThatDoesNotExistIsNotFound()
+    {
+        var response = await _client.PutAsJsonAsync($"/sinking-funds/f1/closures/{Today}", new { choice = "carryOver" });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
     public async Task Put_AnUnknownCategoryIsNotFound()
     {
         var response = await PutAsync("f1", EveryMonths(categoryId: "nope"));

@@ -44,6 +44,11 @@ public sealed class ConvertTransactionToCardPayment(
 
     private static long RequireExpense(MoneyTransaction transaction)
     {
+        if (transaction.Investment is not null)
+        {
+            throw new ConflictException(
+                $"Expected a transaction that moved no investment to turn into a card payment, received transaction {ReceivedValue.Quote(transaction.Id)} linked to investment {ReceivedValue.Quote(transaction.Investment.InvestmentId)}");
+        }
         if (transaction.AmountCents < 0) return -transaction.AmountCents;
         throw new DomainRuleException(
             $"Expected an expense (money going out) to turn into a card payment, received transaction {ReceivedValue.Quote(transaction.Id)} of {transaction.AmountCents} cents");

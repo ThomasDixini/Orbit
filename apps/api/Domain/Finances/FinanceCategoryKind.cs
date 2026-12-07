@@ -12,4 +12,10 @@ public enum FinanceCategoryKind
 
     /// <summary>Money that only moves: left out of income and expense totals.</summary>
     Transfer,
+
+    /// <summary>
+    /// Money put into or taken out of an investment. It counts like a regular category; recording it is
+    /// where the person is asked which investment the money moved.
+    /// </summary>
+    Investment,
 }

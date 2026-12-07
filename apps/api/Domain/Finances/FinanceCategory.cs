@@ -11,7 +11,7 @@ public sealed class FinanceCategory
     public string Id { get; }
     public string Name { get; }
 
-    /// <summary>Whether its transactions count as income and expenses, or only move money.</summary>
+    /// <summary>Whether its transactions count as income and expenses, only move money, or move an investment.</summary>
     public FinanceCategoryKind Kind { get; }
 
     private FinanceCategory(string id, string name, FinanceCategoryKind kind)
@@ -44,6 +44,6 @@ public sealed class FinanceCategory
     {
         if (Enum.IsDefined(kind)) return kind;
         throw new DomainRuleException(
-            $"Expected the finance category kind to be Regular or Transfer, received {(int)kind}");
+            $"Expected the finance category kind to be Regular, Transfer or Investment, received {(int)kind}");
     }
 }

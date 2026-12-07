@@ -60,6 +60,15 @@ describe('BalanceHistory', () => {
     expect(removed).toEqual(['a']);
   });
 
+  it('sends a line recorded by a transaction to that transaction instead of deleting it', () => {
+    const { fixture } = render([entry('tx-a1', '2026-01-10', 'deposit', 88_400)]);
+
+    expect([texts(fixture, '.ui-tag'), texts(fixture, 'button[aria-label^="Delete"]')]).toEqual([
+      ['From a transaction'],
+      [],
+    ]);
+  });
+
   it('says so when there is nothing of those kinds', () => {
     const { fixture } = render(entries, ['iof']);
 

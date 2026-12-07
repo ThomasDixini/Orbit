@@ -7,6 +7,10 @@ import { isoDate } from '../../../core/calendar/date-label';
 import { Bill, BillDraft } from '../../../core/finances/bills';
 import { BillsGateway } from '../../../core/finances/bills-gateway';
 import { namesById } from '../../../core/finances/finance-references';
+import { Investment } from '../../../core/finances/investments';
+import { InvestmentsGateway } from '../../../core/finances/investments-gateway';
+import { SinkingFund } from '../../../core/finances/sinking-funds';
+import { SinkingFundsGateway } from '../../../core/finances/sinking-funds-gateway';
 import { IdGenerator } from '../../../core/ids/id-generator';
 import { Transaction, TransactionDraft } from '../../../core/finances/transaction';
 import { groupByDay } from '../../../core/finances/transaction-days';
@@ -27,7 +31,11 @@ import { TransactionsStore } from '../../../core/finances/transactions-store';
 import { FiltersBar } from './filters-bar/filters-bar';
 import { MonthSummary } from './month-summary/month-summary';
 import { ImportResult, StatementImport } from './statement-import/statement-import';
-import { BillLink, TransactionForm } from './transaction-form/transaction-form';
+import {
+  BillLink,
+  TransactionForm,
+  TransactionWithNewInvestment,
+} from './transaction-form/transaction-form';
 import { TransactionHistory } from './transaction-history/transaction-history';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { Translator } from '../../../core/i18n/translator';
@@ -57,6 +65,8 @@ export class Transactions {
   private readonly ids = inject(IdGenerator);
   private readonly errorHandler = inject(ErrorHandler);
   private readonly translator = inject(Translator);
+  private readonly fundsGateway = inject(SinkingFundsGateway);
+  private readonly investmentsGateway = inject(InvestmentsGateway);
 
   protected readonly categories = this.store.categories;
   protected readonly accounts = this.store.accounts;
@@ -73,6 +83,20 @@ export class Transactions {
   protected readonly openBills = signal<readonly Bill[]>([]);
   /** What the last installment purchase or settled bill came to, shown until the person moves on. */
   protected readonly billsNotice = signal<{ text: string; count?: number } | undefined>(undefined);
+  /** The funds and investments a transaction can say its money went to. */
+  protected readonly sinkingFunds = signal<readonly SinkingFund[]>([]);
+  protected readonly investments = signal<readonly Investment[]>([]);
+  /** Fund and investment names by id, so a row can say where its money went. */
+  protected readonly linkNames = computed(
+    () =>
+      new Map([
+        ...this.sinkingFunds().map((fund): [string, string] => [fund.id, fund.description]),
+        ...this.investments().map((investment): [string, string] => [
+          investment.id,
+          investment.name,
+        ]),
+      ]),
+  );
   /** Says where a transaction dated in another month went, since it does not show in this one. */
   protected readonly savedElsewhere = signal<string | undefined>(undefined);
 
@@ -117,6 +141,10 @@ export class Transactions {
     () => this.store.lastAccountId() ?? this.accounts()[0]?.id,
   );
 
+  constructor() {
+    this.loadLinkTargets();
+  }
+
   /**
    * Moves the list one month back (-1) or forward (1); the filters stay as they are.
    * @example this.showMonth(-1)
@@ -146,11 +174,13 @@ export class Transactions {
     this.editing.set(undefined);
     this.isFormOpen.set(true);
     this.loadOpenBills();
+    this.loadLinkTargets();
   }
 
   protected openEdit(transaction: Transaction): void {
     this.editing.set(transaction);
     this.isFormOpen.set(true);
+    this.loadLinkTargets();
   }
 
   protected closeForm(): void {
@@ -168,6 +198,26 @@ export class Transactions {
     else this.store.update(editing.id, draft);
     this.closeForm();
     this.announceIfElsewhere(draft.date);
+  }
+
+  /**
+   * Creates the investment made in the form, then records the transaction that moved it; the
+   * transaction waits, as the API refuses a link to an investment it does not know.
+   * @example this.saveWithNewInvestment({ draft: purchase, investment: { id: 'a1', name: 'PETR4', kind: 'stock' } })
+   */
+  protected saveWithNewInvestment(request: TransactionWithNewInvestment): void {
+    const editing = this.editing();
+    const { id, ...investment } = request.investment;
+    this.closeForm();
+    this.investmentsGateway.saveInvestment(id, investment).subscribe({
+      next: (created) => {
+        this.investments.update((list) => [...list, created]);
+        if (editing === undefined) this.store.add(request.draft);
+        else this.store.update(editing.id, request.draft);
+        this.announceIfElsewhere(request.draft.date);
+      },
+      error: (error: unknown) => this.errorHandler.handleError(error),
+    });
   }
 
   /**
@@ -221,6 +271,18 @@ export class Transactions {
 
   protected reload(): void {
     this.store.reload();
+  }
+
+  private loadLinkTargets(): void {
+    const today = isoDate(this.clock.now());
+    this.fundsGateway.list(today).subscribe({
+      next: (overview) => this.sinkingFunds.set(overview.funds),
+      error: (error: unknown) => this.errorHandler.handleError(error),
+    });
+    this.investmentsGateway.portfolio(today).subscribe({
+      next: (portfolio) => this.investments.set(portfolio.lines.map((line) => line.investment)),
+      error: (error: unknown) => this.errorHandler.handleError(error),
+    });
   }
 
   private loadOpenBills(): void {

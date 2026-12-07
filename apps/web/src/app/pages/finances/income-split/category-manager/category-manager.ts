@@ -5,13 +5,15 @@ import {
   FinanceCategoryKind,
   MAX_CATEGORY_NAME_LENGTH,
   isCategoryNameTaken,
+  isInvestmentCategory,
   isTransferCategory,
 } from '../../../../core/finances/finance-references';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 
 /**
  * Where finance categories are created, renamed and deleted, and marked as transfers (money that only
- * moves between accounts, never income nor an expense). A category with transactions cannot be
+ * moves between accounts, never income nor an expense) or as investments (recording money under them
+ * asks which investment it moved). A category with transactions cannot be
  * deleted: the API refuses it and says so.
  */
 @Component({
@@ -24,7 +26,7 @@ export class CategoryManager {
   readonly categories = input.required<readonly FinanceCategory[]>();
   readonly add = output<string>();
   readonly rename = output<{ categoryId: string; name: string }>();
-  /** A category switched between counting as income and expenses, and only moving money. */
+  /** A category switched between counting as income and expenses, only moving money, or moving an investment. */
   readonly changeKind = output<{ categoryId: string; kind: FinanceCategoryKind }>();
   readonly remove = output<string>();
 
@@ -85,6 +87,14 @@ export class CategoryManager {
   /** Flips the category between a transfer (money that only moves) and a regular one. */
   protected toggleKind(category: FinanceCategory): void {
     const kind: FinanceCategoryKind = isTransferCategory(category) ? 'regular' : 'transfer';
+    this.changeKind.emit({ categoryId: category.id, kind });
+  }
+
+  protected readonly isInvestment = isInvestmentCategory;
+
+  /** Flips the category between moving an investment and a regular one. */
+  protected toggleInvestment(category: FinanceCategory): void {
+    const kind: FinanceCategoryKind = isInvestmentCategory(category) ? 'regular' : 'investment';
     this.changeKind.emit({ categoryId: category.id, kind });
   }
 

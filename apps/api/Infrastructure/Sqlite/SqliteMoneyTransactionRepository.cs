@@ -13,7 +13,11 @@ public sealed class SqliteMoneyTransactionRepository(SqliteConnectionFactory con
 {
     private const string DateFormat = "yyyy-MM-dd";
     private const string SelectColumns =
-        "SELECT id, date, description, category_id, account_id, amount_cents FROM transactions";
+        """
+        SELECT id, date, description, category_id, account_id, amount_cents, sinking_fund_id,
+            investment_id, investment_quantity_thousandths, investment_unit_price_cents
+        FROM transactions
+        """;
 
     public async Task<IReadOnlyList<MoneyTransaction>> ListOnAccountAsync(
         string accountId, CancellationToken cancellationToken)
@@ -62,16 +66,24 @@ public sealed class SqliteMoneyTransactionRepository(SqliteConnectionFactory con
         await SqliteCommands.ExecuteAsync(
             lease.Connection,
             """
-            INSERT INTO transactions (user_id, id, date, description, category_id, account_id, amount_cents)
-            VALUES ($user, $id, $date, $description, $categoryId, $accountId, $amountCents)
+            INSERT INTO transactions (user_id, id, date, description, category_id, account_id, amount_cents,
+                sinking_fund_id, investment_id, investment_quantity_thousandths, investment_unit_price_cents)
+            VALUES ($user, $id, $date, $description, $categoryId, $accountId, $amountCents,
+                $fundId, $investmentId, $quantity, $unitPrice)
             ON CONFLICT (user_id, id) DO UPDATE SET
                 date = excluded.date, description = excluded.description, category_id = excluded.category_id,
-                account_id = excluded.account_id, amount_cents = excluded.amount_cents
+                account_id = excluded.account_id, amount_cents = excluded.amount_cents,
+                sinking_fund_id = excluded.sinking_fund_id, investment_id = excluded.investment_id,
+                investment_quantity_thousandths = excluded.investment_quantity_thousandths,
+                investment_unit_price_cents = excluded.investment_unit_price_cents
             """,
             cancellationToken,
             ("$user", connections.UserId), ("$id", transaction.Id), ("$date", ToText(transaction.Date)), ("$description", transaction.Description),
             ("$categoryId", transaction.CategoryId), ("$accountId", transaction.AccountId),
-            ("$amountCents", transaction.AmountCents));
+            ("$amountCents", transaction.AmountCents), ("$fundId", transaction.SinkingFundId),
+            ("$investmentId", transaction.Investment?.InvestmentId),
+            ("$quantity", transaction.Investment?.QuantityThousandths),
+            ("$unitPrice", transaction.Investment?.UnitPriceCents));
     }
 
     public async Task DeleteAsync(string transactionId, CancellationToken cancellationToken)
@@ -123,6 +135,27 @@ public sealed class SqliteMoneyTransactionRepository(SqliteConnectionFactory con
         return found[0];
     }
 
+    public async Task<IReadOnlyList<MoneyTransaction>> ListInSinkingFundsAsync(CancellationToken cancellationToken)
+    {
+        await using var lease = await connections.LeaseAsync(cancellationToken);
+        return await SqliteCommands.QueryAsync(
+            lease.Connection,
+            $"{SelectColumns} WHERE user_id = $user AND sinking_fund_id IS NOT NULL ORDER BY date, rowid",
+            ToTransaction,
+            cancellationToken,
+            ("$user", connections.UserId));
+    }
+
+    public async Task UnlinkSinkingFundAsync(string fundId, CancellationToken cancellationToken)
+    {
+        await using var lease = await connections.LeaseAsync(cancellationToken);
+        await SqliteCommands.ExecuteAsync(
+            lease.Connection,
+            "UPDATE transactions SET sinking_fund_id = NULL WHERE user_id = $user AND sinking_fund_id = $fundId",
+            cancellationToken,
+            ("$user", connections.UserId), ("$fundId", fundId));
+    }
+
     private static MoneyTransaction ToTransaction(SqliteDataReader reader)
     {
         return MoneyTransaction.Restore(
@@ -131,7 +164,18 @@ public sealed class SqliteMoneyTransactionRepository(SqliteConnectionFactory con
             reader.GetString(2),
             reader.GetString(3),
             reader.GetString(4),
-            reader.GetInt64(5));
+            reader.GetInt64(5),
+            reader.IsDBNull(6) ? null : reader.GetString(6),
+            ToInvestmentLink(reader));
+    }
+
+    private static InvestmentLink? ToInvestmentLink(SqliteDataReader reader)
+    {
+        if (reader.IsDBNull(7)) return null;
+        return InvestmentLink.Create(
+            reader.GetString(7),
+            reader.IsDBNull(8) ? null : reader.GetInt64(8),
+            reader.IsDBNull(9) ? null : reader.GetInt64(9));
     }
 
     private static string ToText(DateOnly day) => day.ToString(DateFormat, CultureInfo.InvariantCulture);

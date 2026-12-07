@@ -77,6 +77,7 @@ import { TradeFields, TradeForm } from './trade-form/trade-form';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { Translator } from '../../../core/i18n/translator';
 import { AssetOption, AssetPicker } from './asset-picker/asset-picker';
+import { isFromTransaction } from '../../../core/finances/transaction-movements';
 
 /** The inline form open above the lists, if any. */
 type Panel =
@@ -454,6 +455,9 @@ export class Investments {
     if (line.gainCents === undefined) return '';
     return `${formatSignedMoney(line.gainCents, this.locale)} (${formatPercent(this.percentOf(line.gainCents, line.costCents), this.locale)})`;
   }
+
+  /** A purchase or sale recorded by a transaction is changed there, not here. */
+  protected readonly isFromTransaction = isFromTransaction;
 
   protected movementDetail(movement: Movement): string {
     const day = shortDateLabel(movement.date, this.locale);

@@ -92,7 +92,7 @@
         class="ui-input"
         name="category"
         [disabled]="linkedBill() !== undefined"
-        (change)="categoryId.set(valueOf($event))"
+        (change)="pickCategory(valueOf($event))"
       >
         <option value="" disabled [selected]="categoryId() === ''">
           {{ 'Choose a category' | t }}
@@ -159,6 +159,53 @@
     }
   </div>
 
+  @if (canLink()) {
+    <div class="links">
+      @if (investmentLink(); as link) {
+        <p class="link-summary">
+          <span class="ui-tag">{{ 'Investment' | t }}</span>
+          {{ linkedInvestmentName() }}
+          @if (linkedUnits() !== '') {
+            · {{ '{units} units' | t: { units: linkedUnits() } }}
+          }
+        </p>
+        <button class="ui-button-ghost" type="button" (click)="isLinkingInvestment.set(true)">
+          {{ 'Change investment' | t }}
+        </button>
+        <button class="ui-button-ghost" type="button" (click)="unlinkInvestment()">
+          {{ 'Not an investment' | t }}
+        </button>
+      } @else {
+        @if (sinkingFunds().length > 0) {
+          <label class="ui-field fund">
+            {{
+              type() === 'expense'
+                ? ('Set aside in a sinking fund' | t)
+                : ('Taken from a sinking fund' | t)
+            }}
+            <select
+              class="ui-input"
+              name="sinkingFund"
+              (change)="sinkingFundId.set(valueOf($event))"
+            >
+              <option value="" [selected]="sinkingFundId() === ''">
+                {{ 'No sinking fund' | t }}
+              </option>
+              @for (fund of sinkingFunds(); track fund.id) {
+                <option [value]="fund.id" [selected]="fund.id === sinkingFundId()">
+                  {{ fund.description }}
+                </option>
+              }
+            </select>
+          </label>
+        }
+        <button class="ui-button-ghost" type="button" (click)="isLinkingInvestment.set(true)">
+          {{ 'It is an investment' | t }}
+        </button>
+      }
+    </div>
+  }
+
   @if (canBeInvoicePayment()) {
     <div class="card-payment">
       @if (isPickingCard()) {
@@ -203,3 +250,14 @@
     </button>
   </div>
 </form>
+
+@if (isLinkingInvestment()) {
+  <app-investment-link-dialog
+    [investments]="investments()"
+    [amountCents]="unsignedCents()"
+    [isIncome]="type() === 'income'"
+    [link]="investmentLink()"
+    (choose)="linkInvestment($event)"
+    (dismiss)="isLinkingInvestment.set(false)"
+  />
+}

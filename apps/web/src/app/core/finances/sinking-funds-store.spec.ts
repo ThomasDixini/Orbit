@@ -7,7 +7,7 @@ import { IdGenerator } from '../ids/id-generator';
 import { SequentialIdGenerator } from '../ids/sequential-id-generator';
 import { Bill } from './bills';
 import { FakeSinkingFundsGateway, SAMPLE_SINKING_FUND } from './fake-sinking-funds-gateway';
-import { SinkingFundDraft, SinkingFundsOverview } from './sinking-funds';
+import { PendingClosure, SinkingFundDraft, SinkingFundsOverview } from './sinking-funds';
 import { SinkingFundsGateway } from './sinking-funds-gateway';
 import { SinkingFundsStore } from './sinking-funds-store';
 
@@ -22,6 +22,13 @@ const ROLLED_BILL: Bill = {
   categoryId: 'transport',
   amountCents: 120000,
   dueDate: '2026-11-03',
+};
+
+const PENDING_CLOSURE: PendingClosure = {
+  dueDate: '2026-01-15',
+  amountCents: 120000,
+  heldCents: 150000,
+  surplusCents: 30000,
 };
 
 const NEW_FUND: SinkingFundDraft = {
@@ -200,6 +207,28 @@ describe('SinkingFundsStore', () => {
 
     expect(gateway.deleted).toEqual(['ipva']);
     expect(gateway.askedDays).toEqual([TODAY, TODAY]);
+  });
+
+  it('sends the choice for the cycle waiting on one and refreshes the list', () => {
+    const gateway = new FakeSinkingFundsGateway();
+    const { store } = createStore(gateway);
+    const fund = { ...SAMPLE_SINKING_FUND, pendingClosure: PENDING_CLOSURE };
+
+    store.decideClosure(fund, 'carryOver');
+
+    expect(gateway.decided).toEqual([
+      { id: 'ipva', dueDate: PENDING_CLOSURE.dueDate, choice: 'carryOver' },
+    ]);
+    expect(gateway.askedDays).toEqual([TODAY, TODAY]);
+  });
+
+  it('sends nothing for a fund with no cycle waiting on a choice', () => {
+    const gateway = new FakeSinkingFundsGateway();
+    const { store } = createStore(gateway);
+
+    store.decideClosure(SAMPLE_SINKING_FUND, 'reset');
+
+    expect(gateway.decided).toEqual([]);
   });
 
   it('flags a failed save and keeps the old list', () => {

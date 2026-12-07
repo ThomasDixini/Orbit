@@ -182,6 +182,30 @@ describe('demo gateways', () => {
     ]).toEqual([true, 39_000, true]);
   });
 
+  it('records the trade of a transaction that bought into an investment, and drops it with it', async () => {
+    const { transactions, investments } = setup();
+    const before = await firstValueFrom(investments.portfolio('2026-11-04'));
+    const purchase = {
+      id: 'buy-petr4',
+      date: '2026-11-04',
+      description: 'PETR4',
+      categoryId: 'investments',
+      accountId: 'checking-account',
+      amountCents: -39_000,
+      investment: { investmentId: 'demo-petr4', quantityThousandths: 10_000, unitPriceCents: 3900 },
+    };
+
+    await firstValueFrom(transactions.save(purchase));
+    const bought = await firstValueFrom(investments.portfolio('2026-11-04'));
+    await firstValueFrom(transactions.delete(purchase.id));
+    const dropped = await firstValueFrom(investments.portfolio('2026-11-04'));
+
+    expect([
+      bought.totals.costCents - before.totals.costCents,
+      dropped.totals.costCents - before.totals.costCents,
+    ]).toEqual([39_000, 0]);
+  });
+
   it('gives the net worth of each of the last twelve months', () => {
     const { demo } = setup();
 

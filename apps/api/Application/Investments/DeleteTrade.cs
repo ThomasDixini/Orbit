@@ -1,3 +1,4 @@
+using Orbit.Api.Application.Finances;
 using Orbit.Api.Domain;
 using Orbit.Api.Domain.Investments;
 
@@ -16,6 +17,7 @@ public sealed class DeleteTrade(IInvestmentRepository investments)
     public async Task ExecuteAsync(string tradeId, CancellationToken cancellationToken)
     {
         var id = EntityId.Require(tradeId, "trade id");
+        TransactionInvestmentMovements.RequireNotFromTransaction(id, "trade");
         var trade = await investments.FindTradeAsync(id, cancellationToken);
         if (trade is null) return;
         await RequireRemainingHistoryAsync(trade, cancellationToken);
