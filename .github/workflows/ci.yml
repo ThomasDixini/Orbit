@@ -125,7 +125,7 @@ jobs:
 
       # The scripts use only the standard library; coverage.py is needed only to measure the tests.
       - name: Install coverage
-        run: pip install coverage==7.18.0
+        run: pip install --only-binary :all: coverage==7.18.0
 
       - name: Test
         run: coverage run --omit="test_*.py" -m unittest discover -s .
