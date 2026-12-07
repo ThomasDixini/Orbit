@@ -127,11 +127,13 @@ Keep the notes at 4000 characters or less: shorten older resume lines before cut
 
 Give the path of the .docx and the changes, in short: what leads the summary, which bullets moved up or
 were dropped, and which required skills are missing. Remind the user to open the file in Word, check it, and
-export the PDF.
+export the PDF **with the same name** into `out/`. That PDF is what the `orbit-job-applier` skill sends, and
+it only applies to a job once that PDF exists.
 
 ## Never
 
 - Add a job, project, title, date, certification, number or skill that is not in `base-resume.json`.
 - Edit `base-resume.json` or `template.docx`. Tell the user what is missing instead; only they can add facts.
 - Write a resume in another language than Portuguese.
-- Send the resume anywhere, or apply to the job.
+- Send the resume anywhere, or apply to the job. Applying is the `orbit-job-applier` skill's job, and it
+  needs the user's approval.
