@@ -6,7 +6,10 @@ import {
 } from '../../../../core/finances/fake-finances-gateways';
 import { Bill, BillDraft } from '../../../../core/finances/bills';
 import { Transaction, TransactionDraft } from '../../../../core/finances/transaction';
-import { BillLink, TransactionForm } from './transaction-form';
+import { SAMPLE_SINKING_FUND } from '../../../../core/finances/fake-sinking-funds-gateway';
+import { IdGenerator } from '../../../../core/ids/id-generator';
+import { SequentialIdGenerator } from '../../../../core/ids/sequential-id-generator';
+import { BillLink, TransactionForm, TransactionWithNewInvestment } from './transaction-form';
 
 const [GROCERIES, , SALARY] = SAMPLE_OCTOBER;
 
@@ -284,5 +287,118 @@ describe('TransactionForm invoice payment', () => {
     );
 
     expect(offered).toEqual([false, false, false]);
+  });
+});
+
+describe('TransactionForm links', () => {
+  const INVESTMENTS_CATEGORY = { id: 'investing', name: 'Investing', kind: 'investment' as const };
+  const STOCK = { id: 'petr4', name: 'PETR4', kind: 'stock' as const };
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [{ provide: IdGenerator, useValue: new SequentialIdGenerator() }],
+    });
+  });
+
+  function createLinkedForm(transaction?: Transaction): FormHarness & {
+    readonly withNew: TransactionWithNewInvestment[];
+  } {
+    const harness = createForm(transaction);
+    const { fixture } = harness;
+    fixture.componentRef.setInput('categories', [
+      ...SAMPLE_FINANCE_CATEGORIES,
+      INVESTMENTS_CATEGORY,
+    ]);
+    fixture.componentRef.setInput('sinkingFunds', [SAMPLE_SINKING_FUND]);
+    fixture.componentRef.setInput('investments', [STOCK]);
+    const withNew: TransactionWithNewInvestment[] = [];
+    fixture.componentInstance.saveWithNewInvestment.subscribe((request) => withNew.push(request));
+    fixture.detectChanges();
+    return { ...harness, withNew };
+  }
+
+  function dialog(fixture: ComponentFixture<TransactionForm>): HTMLElement | null {
+    return element(fixture).querySelector('[role="dialog"]');
+  }
+
+  function linkUnits(fixture: ComponentFixture<TransactionForm>, units: string): void {
+    fill(fixture, '[role="dialog"] input[name="quantity"]', units);
+    element(fixture).querySelector<HTMLButtonElement>('[role="dialog"] [type="submit"]')!.click();
+    fixture.detectChanges();
+  }
+
+  it('sets an expense aside in the sinking fund picked', () => {
+    const { fixture, saved } = createLinkedForm();
+    fillExpense(fixture, '100');
+    fill(fixture, 'select[name="sinkingFund"]', SAMPLE_SINKING_FUND.id);
+
+    submitButton(fixture).click();
+
+    expect(saved[0].sinkingFundId).toBe(SAMPLE_SINKING_FUND.id);
+  });
+
+  it('says income is taken from a sinking fund', () => {
+    const { fixture } = createLinkedForm();
+
+    clickButton(fixture, 'Income');
+
+    expect(element(fixture).textContent).toContain('Taken from a sinking fund');
+  });
+
+  it('asks which investment as soon as an investment category is picked', () => {
+    const { fixture } = createLinkedForm();
+    fill(fixture, 'input[name="amount"]', '384,50');
+
+    fill(fixture, 'select[name="category"]', INVESTMENTS_CATEGORY.id);
+
+    expect(dialog(fixture)).not.toBeNull();
+  });
+
+  it('records the investment linked, in place of a sinking fund', () => {
+    const { fixture, saved } = createLinkedForm();
+    fillExpense(fixture, '384,50');
+    fill(fixture, 'select[name="sinkingFund"]', SAMPLE_SINKING_FUND.id);
+    clickButton(fixture, 'It is an investment');
+
+    linkUnits(fixture, '10');
+    submitButton(fixture).click();
+
+    expect([dialog(fixture), saved[0].sinkingFundId, saved[0].investment]).toEqual([
+      null,
+      undefined,
+      { investmentId: 'petr4', quantityThousandths: 10_000, unitPriceCents: 3_845 },
+    ]);
+  });
+
+  it('hands over a new investment to create along with the transaction', () => {
+    const { fixture, saved, withNew } = createLinkedForm();
+    fillExpense(fixture, '500');
+    clickButton(fixture, 'It is an investment');
+    fill(fixture, '[role="dialog"] select[name="investment"]', '');
+    fill(fixture, '[role="dialog"] input[name="name"]', 'BTC');
+
+    linkUnits(fixture, '1');
+    submitButton(fixture).click();
+
+    expect([
+      saved.length,
+      withNew[0].investment.name,
+      withNew[0].draft.investment?.investmentId,
+    ]).toEqual([0, 'BTC', withNew[0].investment.id]);
+  });
+
+  it('shows the investment of a transaction and drops it on request', () => {
+    const purchase: Transaction = {
+      ...GROCERIES,
+      categoryId: INVESTMENTS_CATEGORY.id,
+      investment: { investmentId: 'petr4', quantityThousandths: 10_000, unitPriceCents: 3_845 },
+    };
+    const { fixture, saved } = createLinkedForm(purchase);
+    expect(element(fixture).textContent?.replaceAll(/\s+/g, ' ')).toContain('PETR4 · 10 units');
+
+    clickButton(fixture, 'Not an investment');
+    submitButton(fixture).click();
+
+    expect(saved[0].investment).toBeUndefined();
   });
 });

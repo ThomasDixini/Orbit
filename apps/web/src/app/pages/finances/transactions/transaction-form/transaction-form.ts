@@ -10,9 +10,16 @@ import {
   signal,
 } from '@angular/core';
 import { fieldValue } from '../../../../core/forms/field-value';
-import { Account, FinanceCategory } from '../../../../core/finances/finance-references';
+import {
+  Account,
+  FinanceCategory,
+  isInvestmentCategory,
+} from '../../../../core/finances/finance-references';
+import { Investment, quantityText } from '../../../../core/finances/investments';
+import { SinkingFund } from '../../../../core/finances/sinking-funds';
 import { amountText, isValidAmount, parseAmountCents } from '../../../../core/finances/money';
 import {
+  InvestmentLink,
   TRANSACTION_TYPE_OPTIONS,
   Transaction,
   TransactionDraft,
@@ -34,6 +41,10 @@ import {
   monthAfter,
 } from '../../../../core/finances/installment-purchase';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
+import {
+  InvestmentChoice,
+  InvestmentLinkDialog,
+} from '../investment-link-dialog/investment-link-dialog';
 
 /** The bill a new transaction pays or receives, and when and through which account. */
 export interface BillLink {
@@ -43,15 +54,22 @@ export interface BillLink {
 
 type EntryMode = 'single' | 'installments';
 
+/** A transaction that moved an investment the person created in the dialog, to store before it. */
+export interface TransactionWithNewInvestment {
+  readonly draft: TransactionDraft;
+  readonly investment: Investment;
+}
+
 /**
  * Inline form above the transactions list: expense or income, amount, description, category,
  * account and day. Records a new transaction, or edits (and deletes) the one given in `transaction`.
  * A new one can also be paid in installments (it becomes one bill to pay or receive per month) or be
- * linked to an open bill, which it then settles.
+ * linked to an open bill, which it then settles. It can say where the money went: a sinking fund it
+ * sets aside for, or an investment it moved (picking an investment category asks which one).
  */
 @Component({
   selector: 'app-transaction-form',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, InvestmentLinkDialog],
   templateUrl: './transaction-form.html',
   styleUrl: './transaction-form.css',
 })
@@ -66,7 +84,13 @@ export class TransactionForm {
   readonly transaction = input<Transaction | undefined>(undefined);
   /** The open bills a new transaction can be linked to. */
   readonly openBills = input<readonly Bill[]>([]);
+  /** The funds the money can be set aside for. */
+  readonly sinkingFunds = input<readonly SinkingFund[]>([]);
+  /** The investments the money can move. */
+  readonly investments = input<readonly Investment[]>([]);
   readonly save = output<TransactionDraft>();
+  /** Like `save`, for a transaction that moved an investment created in the dialog. */
+  readonly saveWithNewInvestment = output<TransactionWithNewInvestment>();
   readonly saveInstallments = output<BillDraft>();
   readonly settleBill = output<BillLink>();
   readonly dismiss = output();
@@ -107,6 +131,13 @@ export class TransactionForm {
     () => this.transaction()?.accountId ?? this.defaultAccountId() ?? '',
   );
   protected readonly date = linkedSignal(() => this.transaction()?.date ?? this.defaultDate());
+  protected readonly sinkingFundId = linkedSignal(() => this.transaction()?.sinkingFundId ?? '');
+  protected readonly investmentLink = linkedSignal<InvestmentLink | undefined>(
+    () => this.transaction()?.investment,
+  );
+  /** An investment made in the dialog, stored only once the transaction is saved. */
+  protected readonly newInvestment = signal<Investment | undefined>(undefined);
+  protected readonly isLinkingInvestment = signal(false);
 
   private readonly amountCents = computed(() => parseAmountCents(this.amount()));
   /** Said only once something was typed, so an empty new form does not open on an error. */
@@ -137,6 +168,19 @@ export class TransactionForm {
     const account = this.accounts().find((current) => current.id === stored?.accountId);
     const isBankExpense = stored !== undefined && stored.amountCents < 0;
     return isBankExpense && account?.kind === 'bankAccount' && this.cards().length > 0;
+  });
+  /** Money set aside or investments only apply to a single transaction not tied to a bill. */
+  protected readonly canLink = computed(() => !this.isInstallments() && this.billId() === '');
+  protected readonly unsignedCents = computed(() => this.amountCents() ?? 0);
+  protected readonly linkedInvestmentName = computed(() => {
+    const id = this.investmentLink()?.investmentId;
+    const created = this.newInvestment();
+    const known = created === undefined ? this.investments() : [...this.investments(), created];
+    return known.find((investment) => investment.id === id)?.name ?? '';
+  });
+  protected readonly linkedUnits = computed(() => {
+    const thousandths = this.investmentLink()?.quantityThousandths;
+    return thousandths === undefined ? '' : quantityText(thousandths);
   });
   protected readonly isPickingCard = signal(false);
   protected readonly paidCardId = linkedSignal(() => this.cards()[0]?.id ?? '');
@@ -169,6 +213,28 @@ export class TransactionForm {
   protected pickType(type: TransactionType): void {
     this.type.set(type);
     this.billId.set('');
+  }
+
+  /** An investment category is where money moves an investment, so it asks which one. */
+  protected pickCategory(categoryId: string): void {
+    this.categoryId.set(categoryId);
+    const category = this.categories().find((current) => current.id === categoryId);
+    const isInvestment = category !== undefined && isInvestmentCategory(category);
+    if (isInvestment && this.investmentLink() === undefined && this.canLink()) {
+      this.isLinkingInvestment.set(true);
+    }
+  }
+
+  protected linkInvestment(choice: InvestmentChoice): void {
+    this.investmentLink.set(choice.link);
+    this.newInvestment.set(choice.newInvestment);
+    this.sinkingFundId.set('');
+    this.isLinkingInvestment.set(false);
+  }
+
+  protected unlinkInvestment(): void {
+    this.investmentLink.set(undefined);
+    this.newInvestment.set(undefined);
   }
 
   protected pickMode(mode: EntryMode): void {
@@ -216,13 +282,24 @@ export class TransactionForm {
   }
 
   private emitTransaction(cents: number): void {
-    this.save.emit({
+    const draft: TransactionDraft = {
       date: this.date(),
       description: this.description().trim(),
       categoryId: this.categoryId(),
       accountId: this.accountId(),
       amountCents: signedCents(cents, this.type()),
-    });
+      ...this.links(),
+    };
+    const investment = this.newInvestment();
+    if (investment === undefined) this.save.emit(draft);
+    else this.saveWithNewInvestment.emit({ draft, investment });
+  }
+
+  /** At most one of a fund or an investment; an investment wins, as picking one clears the fund. */
+  private links(): Pick<TransactionDraft, 'sinkingFundId' | 'investment'> {
+    const investment = this.investmentLink();
+    if (investment !== undefined) return { investment };
+    return this.sinkingFundId() === '' ? {} : { sinkingFundId: this.sinkingFundId() };
   }
 
   protected readonly valueOf = fieldValue;

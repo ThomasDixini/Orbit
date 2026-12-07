@@ -72,3 +72,23 @@
     grid-column: auto;
   }
 }
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+}
+
+.links .fund {
+  flex: 1 1 220px;
+}
+
+.link-summary {
+  flex: 1 1 220px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}

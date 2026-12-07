@@ -1,18 +1,27 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, LOCALE_ID, inject } from '@angular/core';
 import { Observable, of } from 'rxjs';
 import { parseIsoDate } from '../../calendar/date-label';
 import { Bill } from '../bills';
 import { SinkingFund, SinkingFundDraft, SinkingFundsOverview } from '../sinking-funds';
+import { Transaction } from '../transaction';
 import { SinkingFundsGateway } from '../sinking-funds-gateway';
 import { addDays, addMonths, dayOfMonth } from './demo-dates';
+import { DEMO_CHECKING } from './demo-data';
 import { DemoFinances } from './demo-finances';
 
 const MONTHS_PER_YEAR = 12;
 const SEEDED_FIXED_MONTHS_AHEAD = 5;
 const SEEDED_GROOMING_DAYS_AHEAD = 21;
+const VEHICLE_TAX_ID = 'demo-sinking-vehicle-tax';
+const SEEDED_DEPOSIT_MONTHS = 5;
+const SEEDED_DEPOSIT_CENTS = 10_000;
+const SEEDED_DEPOSIT_DAY = 6;
 
 /** What the demo keeps for a fund: the stored schedule, without the figures worked out from it. */
-type StoredFund = Omit<SinkingFund, 'savedCents' | 'monthlyCents' | 'cycleStart'>;
+type StoredFund = Omit<
+  SinkingFund,
+  'savedCents' | 'monthlyCents' | 'cycleStart' | 'depositedCents'
+>;
 
 function dayOf(isoDay: string): number {
   return Number(isoDay.slice(8, 10));
@@ -36,7 +45,7 @@ function wholeMonthsBetween(start: string, today: string): number {
  * The figures a fund shows on `today`, worked out as the API does, in integer cents.
  * @example summarize(fund, '2026-11-04').monthlyCents // 10000 for a 120000 yearly fund
  */
-export function summarize(fund: StoredFund, today: string): SinkingFund {
+export function summarize(fund: StoredFund, today: string, depositedCents = 0): SinkingFund {
   const cycleMonths = fund.schedule.intervalMonths;
   const cycleStart = shiftDue(fund.schedule.nextDueDate, -cycleMonths, fund.schedule.day);
   const elapsed = Math.min(Math.max(wholeMonthsBetween(cycleStart, today), 0), cycleMonths);
@@ -45,6 +54,7 @@ export function summarize(fund: StoredFund, today: string): SinkingFund {
     cycleStart,
     savedCents: Math.floor((2 * fund.amountCents * elapsed + cycleMonths) / (2 * cycleMonths)),
     monthlyCents: Math.ceil(fund.amountCents / cycleMonths),
+    depositedCents,
   };
 }
 
@@ -92,7 +102,7 @@ function seedFunds(today: string): StoredFund[] {
   const vehicleDue = shiftDue(today, SEEDED_FIXED_MONTHS_AHEAD, dayOf(today));
   const groomingDue = addDays(today, SEEDED_GROOMING_DAYS_AHEAD);
   return [
-    storedFrom('demo-sinking-vehicle-tax', today, {
+    storedFrom(VEHICLE_TAX_ID, today, {
       description: 'Vehicle tax (IPVA)',
       categoryId: 'transport',
       amountCents: 120_000,
@@ -111,6 +121,24 @@ function seedFunds(today: string): StoredFund[] {
   ];
 }
 
+/**
+ * A deposit into the vehicle tax fund on each of the last few months, so the demo shows money set aside
+ * next to what should be.
+ * @example seedDeposits('2026-11-04', 'pt-BR').length // 5
+ */
+export function seedDeposits(today: string, locale: string): Transaction[] {
+  const description = locale === 'pt-BR' ? 'Reserva do IPVA' : 'Vehicle tax reserve';
+  return Array.from({ length: SEEDED_DEPOSIT_MONTHS }, (_, index) => ({
+    id: `demo-sinking-deposit-${index + 1}`,
+    date: dayOfMonth(addMonths(today, index - SEEDED_DEPOSIT_MONTHS), SEEDED_DEPOSIT_DAY),
+    description,
+    categoryId: 'transport',
+    accountId: DEMO_CHECKING,
+    amountCents: -SEEDED_DEPOSIT_CENTS,
+    sinkingFundId: VEHICLE_TAX_ID,
+  }));
+}
+
 function byDueDateThenDescription(first: StoredFund, second: StoredFund): number {
   return (
     first.schedule.nextDueDate.localeCompare(second.schedule.nextDueDate) ||
@@ -118,15 +146,26 @@ function byDueDateThenDescription(first: StoredFund, second: StoredFund): number
   );
 }
 
-/** Sinking funds kept in memory by the demo; nothing is sent anywhere and rolling creates no bills. */
+/**
+ * Sinking funds kept in memory by the demo; nothing is sent anywhere and rolling creates no bills, so no
+ * cycle ever waits for a choice. What each fund holds comes from the demo transactions linked to it.
+ */
 @Injectable()
 export class DemoSinkingFundsGateway extends SinkingFundsGateway {
-  private funds: StoredFund[] = seedFunds(inject(DemoFinances).today);
+  private readonly demo = inject(DemoFinances);
+  private funds: StoredFund[] = seedFunds(this.demo.today);
+
+  constructor() {
+    super();
+    const deposits = seedDeposits(this.demo.today, inject(LOCALE_ID));
+    const isSeeded = this.demo.transactions.some((item) => item.id === deposits[0].id);
+    if (!isSeeded) this.demo.transactions = [...this.demo.transactions, ...deposits];
+  }
 
   override list(today: string): Observable<SinkingFundsOverview> {
     const summaries = [...this.funds]
       .sort(byDueDateThenDescription)
-      .map((fund) => summarize(fund, today));
+      .map((fund) => summarize(fund, today, this.demo.setAsideFor(fund.id)));
     const totalMonthlyCents = summaries.reduce((total, fund) => total + fund.monthlyCents, 0);
     return of({ funds: summaries, totalMonthlyCents });
   }
@@ -134,7 +173,7 @@ export class DemoSinkingFundsGateway extends SinkingFundsGateway {
   override save(id: string, today: string, draft: SinkingFundDraft): Observable<SinkingFund> {
     const stored = storedFrom(id, today, draft);
     this.funds = [...this.funds.filter((fund) => fund.id !== id), stored];
-    return of(summarize(stored, today));
+    return of(summarize(stored, today, this.demo.setAsideFor(id)));
   }
 
   override delete(id: string): Observable<void> {
@@ -144,5 +183,9 @@ export class DemoSinkingFundsGateway extends SinkingFundsGateway {
 
   override roll(): Observable<readonly Bill[]> {
     return of([]);
+  }
+
+  override decideClosure(): Observable<void> {
+    return of(undefined);
   }
 }

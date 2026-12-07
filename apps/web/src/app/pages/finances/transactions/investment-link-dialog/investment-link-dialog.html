@@ -1,0 +1,151 @@
+<!-- A button, so the click that closes the dialog outside it is reachable without a mouse too; Escape also closes it. -->
+<button
+  class="backdrop"
+  type="button"
+  tabindex="-1"
+  [attr.aria-label]="'Cancel' | t"
+  (click)="dismiss.emit()"
+></button>
+<form
+  class="dialog ui-enter"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="investment-link-title"
+  (submit)="submit($event)"
+  (keydown.escape)="dismiss.emit()"
+>
+  <h2 id="investment-link-title" class="title">
+    {{ isIncome() ? ('Money taken from an investment' | t) : ('Money put into an investment' | t) }}
+  </h2>
+  <p class="ui-muted hint">
+    {{
+      'It is recorded on the Investments page as if you added it there. Amount: {amount}'
+        | t: { amount: amount() }
+    }}
+  </p>
+
+  <label class="ui-field">
+    {{ 'Investment' | t }}
+    <select class="ui-input" name="investment" (change)="investmentId.set(valueOf($event))">
+      @for (investment of investments(); track investment.id) {
+        <option [value]="investment.id" [selected]="investment.id === investmentId()">
+          {{ investment.name }}
+        </option>
+      }
+      <option [value]="newInvestmentValue" [selected]="isNew()">
+        {{ 'New investment' | t }}
+      </option>
+    </select>
+  </label>
+
+  @if (isNew()) {
+    <div class="fields">
+      <label class="ui-field">
+        {{ 'Name' | t }}
+        <input
+          class="ui-input"
+          name="name"
+          type="text"
+          autocomplete="off"
+          [attr.maxlength]="maxNameLength"
+          [placeholder]="'E.g. PETR4' | t"
+          [value]="newName()"
+          (input)="newName.set(valueOf($event))"
+        />
+      </label>
+      <label class="ui-field">
+        {{ 'Kind' | t }}
+        <select class="ui-input" name="kind" (change)="newKind.set($any(valueOf($event)))">
+          @for (option of kindOptions; track option.value) {
+            <option [value]="option.value" [selected]="option.value === newKind()">
+              {{ option.label | t }}
+            </option>
+          }
+        </select>
+      </label>
+    </div>
+    <div class="chips" role="group" [attr.aria-label]="'Followed by' | t">
+      <button
+        class="ui-chip"
+        type="button"
+        [attr.aria-pressed]="newTracking() === 'trades'"
+        (click)="newTracking.set('trades')"
+      >
+        {{ 'Purchases and sales' | t }}
+      </button>
+      <button
+        class="ui-chip"
+        type="button"
+        [attr.aria-pressed]="newTracking() === 'balance'"
+        (click)="newTracking.set('balance')"
+      >
+        {{ 'Balance' | t }}
+      </button>
+    </div>
+  }
+
+  @if (isBalance()) {
+    <p class="ui-muted">
+      {{
+        isIncome()
+          ? ('Recorded as a withdrawal of {amount}.' | t: { amount: amount() })
+          : ('Recorded as a deposit of {amount}.' | t: { amount: amount() })
+      }}
+    </p>
+  } @else {
+    <div class="fields">
+      <label class="ui-field">
+        {{ 'Quantity' | t }}
+        <input
+          class="ui-input"
+          name="quantity"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          placeholder="100"
+          [value]="quantity()"
+          [attr.aria-invalid]="quantityError() !== undefined"
+          (input)="quantity.set(valueOf($event))"
+        />
+        @if (quantityError(); as error) {
+          <span class="error">{{ error | t }}</span>
+        }
+      </label>
+      <label class="ui-field">
+        {{ 'Price per unit (R$)' | t }}
+        <input
+          class="ui-input"
+          name="price"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          placeholder="0.00"
+          [value]="price()"
+          [attr.aria-invalid]="priceError() !== undefined"
+          (input)="price.set(valueOf($event))"
+        />
+        @if (priceError(); as error) {
+          <span class="error">{{ error | t }}</span>
+        }
+      </label>
+    </div>
+  }
+
+  <div class="actions">
+    @if (!isBalance() && total(); as value) {
+      <p class="total ui-tabular" aria-live="polite">
+        {{
+          isIncome()
+            ? ('Sale of {amount}' | t: { amount: value })
+            : ('Purchase of {amount}' | t: { amount: value })
+        }}
+      </p>
+    }
+    <button class="ui-button-ghost" type="button" (click)="dismiss.emit()">
+      {{ 'Cancel' | t }}
+    </button>
+    <button class="ui-button-primary" type="submit" [disabled]="!canChoose()">
+      {{ 'Link investment' | t }}
+    </button>
+  </div>
+</form>

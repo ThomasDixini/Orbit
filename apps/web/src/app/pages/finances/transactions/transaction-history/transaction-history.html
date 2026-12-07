@@ -38,7 +38,12 @@
               </span>
               <span class="text">
                 <span class="description">{{ transaction.description }}</span>
-                <span class="account">{{ accountNames().get(transaction.accountId) }}</span>
+                <span class="account"
+                  >{{ accountNames().get(transaction.accountId) }}
+                  @if (linkName(transaction); as name) {
+                    · <span class="link">{{ name }}</span>
+                  }
+                </span>
               </span>
               <span class="ui-tag category">{{
                 categoryNames().get(transaction.categoryId) | t

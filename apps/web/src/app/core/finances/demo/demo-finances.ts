@@ -8,6 +8,7 @@ import { IncomeSplit, IncomeSplitMove } from '../income-split';
 import { BalanceEntry, Income, Investment, MonthPrice, Portfolio, Trade } from '../investments';
 import { NetWorthPoint } from '../net-worth';
 import { Transaction } from '../transaction';
+import { movementIdOf, transactionMovement } from '../transaction-movements';
 import { addDays, addMonths, dayOfMonth, monthEnd } from './demo-dates';
 import { DemoData, buildDemoData, priceOnDay } from './demo-data';
 import { portfolioAt, withBalanceEntries } from './demo-portfolio';
@@ -98,6 +99,50 @@ export class DemoFinances {
           )
         : undefined;
     return typed?.cents ?? priceOnDay(this.seed, investmentId, day);
+  }
+
+  /**
+   * Stores a transaction and rebuilds the investment movement it records, as the API does.
+   * @example demo.saveTransaction({ ...purchase, investment: { investmentId: 'petr4', quantityThousandths: 10000, unitPriceCents: 3845 } })
+   */
+  saveTransaction(transaction: Transaction): void {
+    this.dropMovementOf(transaction.id);
+    this.transactions = [
+      ...this.transactions.filter((item) => item.id !== transaction.id),
+      transaction,
+    ];
+    const investment = this.investments.find(
+      (item) => item.id === transaction.investment?.investmentId,
+    );
+    const movement = investment && transactionMovement(transaction, investment);
+    if (movement?.kind === 'trade') this.trades = [...this.trades, movement.trade];
+    if (movement?.kind === 'balance')
+      this.balanceEntries = [...this.balanceEntries, movement.entry];
+  }
+
+  /**
+   * Deletes a transaction with the investment movement it recorded.
+   * @example demo.deleteTransaction('a1')
+   */
+  deleteTransaction(transactionId: string): void {
+    this.dropMovementOf(transactionId);
+    this.transactions = this.transactions.filter((item) => item.id !== transactionId);
+  }
+
+  /**
+   * What the transactions linked to a fund set aside: money going out adds, money coming in takes back.
+   * @example demo.setAsideFor('demo-sinking-vehicle-tax') // 40000
+   */
+  setAsideFor(fundId: string): number {
+    return this.transactions
+      .filter((transaction) => transaction.sinkingFundId === fundId)
+      .reduce((total, transaction) => total - transaction.amountCents, 0);
+  }
+
+  private dropMovementOf(transactionId: string): void {
+    const movementId = movementIdOf(transactionId);
+    this.trades = this.trades.filter((trade) => trade.id !== movementId);
+    this.balanceEntries = this.balanceEntries.filter((entry) => entry.id !== movementId);
   }
 
   /** The open bills, the ones settled in the last 30 days, and the card invoices left to pay. */

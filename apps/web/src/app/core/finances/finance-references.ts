@@ -28,10 +28,11 @@ export interface Account {
 export type AccountDraft = Omit<Account, 'id'>;
 
 /**
- * Whether money filed under a category is earned or spent ('regular'), or only moves between accounts
- * ('transfer': a Pix to one's own account or to family), which is never income nor an expense.
+ * Whether money filed under a category is earned or spent ('regular'), only moves between accounts
+ * ('transfer': a Pix to one's own account or to family), which is never income nor an expense, or moves
+ * an investment ('investment': counted like 'regular', and recording it asks which investment).
  */
-export type FinanceCategoryKind = 'regular' | 'transfer';
+export type FinanceCategoryKind = 'regular' | 'transfer' | 'investment';
 
 /** What money went to or came from (food, salary…); separate from the routines categories. */
 export interface FinanceCategory {
@@ -47,6 +48,14 @@ export interface FinanceCategory {
  */
 export function isTransferCategory(category: FinanceCategory): boolean {
   return category.kind === 'transfer';
+}
+
+/**
+ * Whether recording money under the category means it moved an investment.
+ * @example isInvestmentCategory({ id: 'investments', name: 'Investments', kind: 'investment' }) // true
+ */
+export function isInvestmentCategory(category: FinanceCategory): boolean {
+  return category.kind === 'investment';
 }
 
 /** The longest category name the API accepts. */

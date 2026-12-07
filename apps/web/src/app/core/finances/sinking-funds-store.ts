@@ -4,7 +4,12 @@ import { Clock } from '../calendar/clock';
 import { isoDate } from '../calendar/date-label';
 import { IdGenerator } from '../ids/id-generator';
 import { Bill } from './bills';
-import { SinkingFund, SinkingFundDraft, SinkingFundsOverview } from './sinking-funds';
+import {
+  SinkingFund,
+  SinkingFundClosureChoice,
+  SinkingFundDraft,
+  SinkingFundsOverview,
+} from './sinking-funds';
 import { SinkingFundsGateway } from './sinking-funds-gateway';
 
 /**
@@ -69,6 +74,17 @@ export class SinkingFundsStore {
    */
   remove(id: string): void {
     this.change(this.gateway.delete(id));
+  }
+
+  /**
+   * Says what to do with what the fund held beyond the bill of its finished cycle: let it go or
+   * carry it into the next one.
+   * @example store.decideClosure(ipva, 'carryOver')
+   */
+  decideClosure(fund: SinkingFund, choice: SinkingFundClosureChoice): void {
+    const dueDate = fund.pendingClosure?.dueDate;
+    if (dueDate === undefined) return;
+    this.change(this.gateway.decideClosure(fund.id, dueDate, choice));
   }
 
   private change(request: Observable<unknown>, onAccepted?: () => void): void {

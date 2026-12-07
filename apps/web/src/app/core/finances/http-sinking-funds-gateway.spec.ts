@@ -86,4 +86,20 @@ describe('HttpSinkingFundsGateway', () => {
     expect(request.request.body).toEqual({ today: '2027-01-15' });
     expect(received).toEqual(bills);
   });
+
+  it('puts the choice for a finished cycle under the fund and its due date', () => {
+    let answered = false;
+
+    TestBed.inject(HttpSinkingFundsGateway)
+      .decideClosure('car tax', '2027-01-15', 'reset')
+      .subscribe(() => (answered = true));
+    const request = httpTesting.expectOne({
+      method: 'PUT',
+      url: '/api/sinking-funds/car%20tax/closures/2027-01-15',
+    });
+    request.flush(null);
+
+    expect(request.request.body).toEqual({ choice: 'reset' });
+    expect(answered).toBe(true);
+  });
 });

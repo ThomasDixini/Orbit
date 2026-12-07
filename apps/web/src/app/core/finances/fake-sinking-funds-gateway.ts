@@ -2,6 +2,7 @@ import { Observable, of, throwError } from 'rxjs';
 import { Bill } from './bills';
 import {
   SinkingFund,
+  SinkingFundClosureChoice,
   SinkingFundDraft,
   SinkingFundSchedule,
   SinkingFundScheduleDraft,
@@ -19,6 +20,7 @@ export const SAMPLE_SINKING_FUND: SinkingFund = {
   savedCents: 90000,
   monthlyCents: 10000,
   cycleStart: '2026-01-15',
+  depositedCents: 80000,
 };
 
 /** Test double answering synchronously from memory; set `failure` to make the next calls fail. */
@@ -31,6 +33,7 @@ export class FakeSinkingFundsGateway extends SinkingFundsGateway {
   billsToRoll: readonly Bill[] = [];
   readonly saved: { id: string; today: string; draft: SinkingFundDraft }[] = [];
   readonly deleted: string[] = [];
+  readonly decided: { id: string; dueDate: string; choice: SinkingFundClosureChoice }[] = [];
   /** Days `list` was asked for, in order. */
   readonly askedDays: string[] = [];
   /** Days `roll` was asked for, in order. */
@@ -47,7 +50,7 @@ export class FakeSinkingFundsGateway extends SinkingFundsGateway {
     const cycleMonths = schedule.kind === 'everyMonths' ? schedule.intervalMonths : 12;
     const monthlyCents = Math.ceil(amountCents / cycleMonths);
     const cycleStart = schedule.kind === 'everyMonths' ? schedule.nextDueDate : '2026-01-15';
-    const stored = { id, description, categoryId, amountCents, savedCents: 0 };
+    const stored = { id, description, categoryId, amountCents, savedCents: 0, depositedCents: 0 };
     return this.answer({ ...stored, schedule: storedSchedule(schedule), monthlyCents, cycleStart });
   }
 
@@ -59,6 +62,15 @@ export class FakeSinkingFundsGateway extends SinkingFundsGateway {
   override roll(today: string): Observable<readonly Bill[]> {
     this.rolledDays.push(today);
     return this.answer(this.billsToRoll);
+  }
+
+  override decideClosure(
+    id: string,
+    dueDate: string,
+    choice: SinkingFundClosureChoice,
+  ): Observable<void> {
+    this.decided.push({ id, dueDate, choice });
+    return this.answer(undefined);
   }
 
   private answer<TValue>(value: TValue): Observable<TValue> {

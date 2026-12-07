@@ -1,6 +1,11 @@
 import { Observable } from 'rxjs';
 import { Bill } from './bills';
-import { SinkingFund, SinkingFundDraft, SinkingFundsOverview } from './sinking-funds';
+import {
+  SinkingFund,
+  SinkingFundClosureChoice,
+  SinkingFundDraft,
+  SinkingFundsOverview,
+} from './sinking-funds';
 
 /**
  * Port to wherever sinking funds are stored. `app.config.ts` binds it to the HTTP adapter and tests
@@ -18,4 +23,11 @@ export abstract class SinkingFundsGateway {
 
   /** Turns the funds due by `today` into bills and starts their next cycle; answers with the bills created. */
   abstract roll(today: string): Observable<readonly Bill[]>;
+
+  /** Says what to do with what was left beyond the bill of the cycle that ended on `dueDate`. */
+  abstract decideClosure(
+    id: string,
+    dueDate: string,
+    choice: SinkingFundClosureChoice,
+  ): Observable<void>;
 }

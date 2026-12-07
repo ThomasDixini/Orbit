@@ -26,11 +26,24 @@
             </span>
             <span class="detail ui-tabular">
               {{
-                'Saved so far {savedCents} of {amountCents}'
-                  | t: { savedCents: money(fund.savedCents), amountCents: money(fund.amountCents) }
+                'Set aside {depositedCents} of {savedCents} expected'
+                  | t
+                    : {
+                        depositedCents: money(fund.depositedCents),
+                        savedCents: money(fund.savedCents),
+                      }
               }}
-              · {{ percent(fund) }}%
+              · {{ 'Bill {amountCents}' | t: { amountCents: money(fund.amountCents) } }} ·
+              {{ percent(fund) }}%
             </span>
+            @if (shortfallCents(fund) > 0) {
+              <span class="detail behind ui-tabular">
+                {{
+                  '{amountCents} behind what was expected'
+                    | t: { amountCents: money(shortfallCents(fund)) }
+                }}
+              </span>
+            }
             <div
               class="progress"
               role="progressbar"
@@ -45,6 +58,35 @@
                 'Set aside {amountCents} per month' | t: { amountCents: money(fund.monthlyCents) }
               }}
             </span>
+            @if (fund.pendingClosure; as closure) {
+              <div class="closure" role="group" [attr.aria-label]="'Cycle that ended' | t">
+                <span class="closure-text ui-tabular">
+                  {{
+                    'The bill due {date} left {surplusCents} beyond its cost.'
+                      | t: { date: day(closure.dueDate), surplusCents: money(closure.surplusCents) }
+                  }}
+                </span>
+                <span class="closure-actions">
+                  <button
+                    class="ui-button-ghost"
+                    type="button"
+                    (click)="decide.emit({ fund, choice: 'reset' })"
+                  >
+                    {{ 'Start from zero' | t }}
+                  </button>
+                  <button
+                    class="ui-button-primary"
+                    type="button"
+                    (click)="decide.emit({ fund, choice: 'carryOver' })"
+                  >
+                    {{
+                      'Carry {surplusCents} into the next cycle'
+                        | t: { surplusCents: money(closure.surplusCents) }
+                    }}
+                  </button>
+                </span>
+              </div>
+            }
           </div>
           <div class="actions">
             <button

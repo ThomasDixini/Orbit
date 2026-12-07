@@ -71,6 +71,9 @@
         @if (isTransfer(category)) {
           <span class="ui-tag">{{ 'Transfer' | t }}</span>
         }
+        @if (isInvestment(category)) {
+          <span class="ui-tag">{{ 'Investment' | t }}</span>
+        }
         <span class="actions">
           <button
             class="ui-button-ghost small"
@@ -89,6 +92,23 @@
             (click)="toggleKind(category)"
           >
             {{ (isTransfer(category) ? 'Count as income/expense' : 'Mark as transfer') | t }}
+          </button>
+          <button
+            class="ui-button-ghost small"
+            type="button"
+            [attr.aria-pressed]="isInvestment(category)"
+            [attr.aria-label]="
+              (isInvestment(category)
+                ? 'Stop asking for an investment on {name}'
+                : 'Ask which investment {name} moved'
+              ) | t: { name: category.name }
+            "
+            [title]="
+              'Recording money under an investment category asks which investment it moved.' | t
+            "
+            (click)="toggleInvestment(category)"
+          >
+            {{ (isInvestment(category) ? 'Not an investment' : 'Mark as investment') | t }}
           </button>
           <button
             class="ui-button-ghost small"

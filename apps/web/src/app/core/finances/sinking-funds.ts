@@ -14,6 +14,24 @@ export interface SinkingFundSchedule {
   readonly nextDueDate: string;
 }
 
+/** What to do with what a fund held beyond its bill when a cycle ended. */
+export type SinkingFundClosureChoice = 'reset' | 'carryOver';
+
+/**
+ * A cycle end that left money beyond the bill, waiting for the person to let it go or carry it into
+ * the next cycle. Amounts are integer cents.
+ */
+export interface PendingClosure {
+  /** The due date the cycle ended on, `YYYY-MM-DD`. */
+  readonly dueDate: string;
+  /** What the bill of that cycle cost. */
+  readonly amountCents: number;
+  /** What the fund held on the due date. */
+  readonly heldCents: number;
+  /** What was left beyond the bill. */
+  readonly surplusCents: number;
+}
+
 /** Money set aside over months for an irregular bill. Amounts are integer cents. */
 export interface SinkingFund {
   readonly id: string;
@@ -28,6 +46,10 @@ export interface SinkingFund {
   readonly monthlyCents: number;
   /** First day of the current saving cycle, `YYYY-MM-DD`. */
   readonly cycleStart: string;
+  /** What the transactions linked to the fund really set aside, after the bills it paid. */
+  readonly depositedCents: number;
+  /** A finished cycle whose surplus waits for a choice; absent when nothing waits. */
+  readonly pendingClosure?: PendingClosure;
 }
 
 /** Every fund plus the monthly amount all of them ask for together, in cents. */

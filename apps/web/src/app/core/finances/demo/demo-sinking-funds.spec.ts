@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { Clock } from '../../calendar/clock';
 import { FixedClock } from '../../calendar/fixed-clock';
-import { DemoSinkingFundsGateway, summarize } from './demo-sinking-funds';
+import { DemoSinkingFundsGateway, seedDeposits, summarize } from './demo-sinking-funds';
 
 function setup(now: Date): DemoSinkingFundsGateway {
   TestBed.configureTestingModule({
@@ -29,6 +29,14 @@ describe('demo sinking funds gateway', () => {
       ['Vehicle tax (IPVA)', '2027-04-04', 70000, 10000],
     ]);
     expect(overview.totalMonthlyCents).toBe(15000);
+  });
+
+  it('counts the seeded deposits as what was set aside for the vehicle tax', async () => {
+    const gateway = setup(new Date(2026, 10, 4, 10, 0));
+
+    const overview = await firstValueFrom(gateway.list('2026-11-04'));
+
+    expect(overview.funds.map((fund) => fund.depositedCents)).toEqual([0, 50000]);
   });
 
   it('follows the demo clock instead of fixed years', async () => {
@@ -125,5 +133,21 @@ describe('summarize', () => {
     };
 
     expect(summarize(monthEndFund, '2027-03-01').cycleStart).toBe('2027-02-28');
+  });
+});
+
+describe('seedDeposits', () => {
+  it('sets a month aside for the vehicle tax in each of the last five months', () => {
+    const deposits = seedDeposits('2026-11-04', 'en-US');
+
+    expect([
+      deposits.length,
+      deposits.every((deposit) => deposit.sinkingFundId === 'demo-sinking-vehicle-tax'),
+      deposits.every((deposit) => deposit.amountCents < 0 && deposit.date < '2026-11-04'),
+    ]).toEqual([5, true, true]);
+  });
+
+  it('names the deposits in the language shown', () => {
+    expect(seedDeposits('2026-11-04', 'pt-BR')[0].description).toBe('Reserva do IPVA');
   });
 });

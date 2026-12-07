@@ -502,6 +502,21 @@ describe('Investments page', () => {
     ]);
   });
 
+  it('offers no delete for a purchase recorded by a transaction', async () => {
+    const gateway = new FakeInvestmentsGateway();
+    const trades = gateway.portfolioToServe.trades.map((trade) =>
+      trade.id === 'buy-petr4' ? { ...trade, id: 'tx-a1' } : trade,
+    );
+    gateway.portfolioToServe = { ...gateway.portfolioToServe, trades };
+
+    const { fixture } = await render(gateway);
+
+    expect([
+      texts(fixture, '[aria-label="Delete Buy 100 of PETR4"]'),
+      texts(fixture, '.ui-tag').includes('From a transaction'),
+    ]).toEqual([[], true]);
+  });
+
   it('deletes an investment from its form and a movement from the list', async () => {
     const { fixture, gateway } = await render();
 

@@ -6,6 +6,13 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { Clock } from '../../../core/calendar/clock';
 import { FakeBillsGateway } from '../../../core/finances/fake-bills-gateway';
+import { FakeInvestmentsGateway } from '../../../core/finances/fake-investments-gateway';
+import {
+  FakeSinkingFundsGateway,
+  SAMPLE_SINKING_FUND,
+} from '../../../core/finances/fake-sinking-funds-gateway';
+import { InvestmentsGateway } from '../../../core/finances/investments-gateway';
+import { SinkingFundsGateway } from '../../../core/finances/sinking-funds-gateway';
 import { BillsGateway } from '../../../core/finances/bills-gateway';
 import { FinanceReferencesStore } from '../../../core/finances/finance-references-store';
 import { Account, FinanceCategory } from '../../../core/finances/finance-references';
@@ -48,6 +55,7 @@ function render(
   gateway = new FakeTransactionsGateway(),
   references: FinanceReferencesGateway = new FakeFinanceReferencesGateway(),
   bills = new FakeBillsGateway(),
+  investments = new FakeInvestmentsGateway(),
 ): ComponentFixture<Transactions> {
   TestBed.configureTestingModule({
     providers: [
@@ -56,6 +64,8 @@ function render(
       { provide: AccountStatementsGateway, useValue: new FakeAccountStatementsGateway() },
       { provide: FinanceReferencesGateway, useValue: references },
       { provide: BillsGateway, useValue: bills },
+      { provide: SinkingFundsGateway, useValue: new FakeSinkingFundsGateway() },
+      { provide: InvestmentsGateway, useValue: investments },
       { provide: Clock, useValue: new FixedClock(HALLOWEEN) },
       { provide: IdGenerator, useValue: new SequentialIdGenerator() },
       { provide: ErrorHandler, useClass: SilentErrorHandler },
@@ -285,6 +295,50 @@ describe('Transactions page', () => {
       bills.settled.map((item) => [item.billId, item.settlement.date]),
       texts(fixture, 'form'),
     ]).toEqual([[['rent', '2026-10-31']], []]);
+  });
+
+  it('sets a transaction aside in a sinking fund and names the fund on its row', () => {
+    const gateway = new FakeTransactionsGateway();
+    const fixture = render(gateway);
+    click(fixture, 'button', 'New transaction');
+    fillForm(fixture);
+    setField(element(fixture).querySelector('select[name="sinkingFund"]')!, 'ipva', 'change');
+
+    click(fixture, 'button[type="submit"]', 'Add transaction');
+
+    expect([gateway.saved[0].sinkingFundId, texts(fixture, '.link')]).toEqual([
+      SAMPLE_SINKING_FUND.id,
+      [SAMPLE_SINKING_FUND.description],
+    ]);
+  });
+
+  it('creates the investment a transaction bought into before recording the transaction', () => {
+    const gateway = new FakeTransactionsGateway();
+    const investments = new FakeInvestmentsGateway();
+    const fixture = render(
+      gateway,
+      new FakeFinanceReferencesGateway(),
+      new FakeBillsGateway(),
+      investments,
+    );
+    click(fixture, 'button', 'New transaction');
+    fillForm(fixture);
+    click(fixture, 'button', 'It is an investment');
+    const dialog = element(fixture).querySelector('[role="dialog"]')!;
+    setField(dialog.querySelector('select[name="investment"]')!, '', 'change');
+    fixture.detectChanges();
+    setField(dialog.querySelector('input[name="name"]')!, 'BTC', 'input');
+    setField(dialog.querySelector('input[name="quantity"]')!, '1', 'input');
+    fixture.detectChanges();
+    click(fixture, 'button[type="submit"]', 'Link investment');
+
+    click(fixture, 'button[type="submit"]', 'Add transaction');
+
+    const created = investments.savedInvestments[0];
+    expect([created.draft.name, gateway.saved[0].investment?.investmentId]).toEqual([
+      'BTC',
+      created.id,
+    ]);
   });
 
   it('deletes the transaction opened from its row', () => {

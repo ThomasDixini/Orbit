@@ -270,7 +270,6 @@ export const PT_BR_FINANCES: Readonly<Record<string, string>> = {
     'Nenhum fundo de reserva ainda. Crie um para uma conta paga de tempos em tempos, como um imposto anual.',
   'Set aside {amountCents} per month': 'Guardar {amountCents} por mês',
   'Total to set aside per month: {amountCents}': 'Total a guardar por mês: {amountCents}',
-  'Saved so far {savedCents} of {amountCents}': 'Guardado até agora {savedCents} de {amountCents}',
   'Falls due {date}': 'Vence em {date}',
   'Delete sinking fund {description}': 'Excluir fundo de reserva {description}',
   'Could not load the sinking funds.': 'Não foi possível carregar os fundos de reserva.',

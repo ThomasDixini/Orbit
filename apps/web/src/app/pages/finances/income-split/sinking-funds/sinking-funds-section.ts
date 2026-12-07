@@ -5,7 +5,7 @@ import { SinkingFund, SinkingFundDraft } from '../../../../core/finances/sinking
 import { SinkingFundsStore } from '../../../../core/finances/sinking-funds-store';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { SinkingFundForm } from './sinking-fund-form';
-import { SinkingFundList } from './sinking-fund-list';
+import { ClosureDecision, SinkingFundList } from './sinking-fund-list';
 
 /** The sinking fund form open below the funds, if any. */
 type FundPanel =
@@ -65,6 +65,10 @@ export class SinkingFundsSection {
 
   protected removeFund(fund: SinkingFund): void {
     this.sinkingFunds.remove(fund.id);
+  }
+
+  protected decideClosure(decision: ClosureDecision): void {
+    this.sinkingFunds.decideClosure(decision.fund, decision.choice);
   }
 
   private closeFundFormAfterSave(): void {

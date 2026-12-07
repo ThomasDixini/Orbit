@@ -3,6 +3,7 @@ import { shortDateLabel } from '../../../../core/calendar/date-label';
 import { BalanceHistoryItem, balanceHistory } from '../../../../core/finances/balance-statement';
 import { BalanceEntry, BalanceEntryKind } from '../../../../core/finances/investments';
 import { formatSignedMoney } from '../../../../core/finances/money';
+import { isFromTransaction } from '../../../../core/finances/transaction-movements';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 
 /** How many lines the list shows at first, and how many more each press of its arrow adds. */
@@ -34,6 +35,9 @@ export class BalanceHistory {
   protected readonly visible = computed(() => this.items().slice(0, this.shown()));
   protected readonly hasMore = computed(() => this.items().length > this.shown());
   protected readonly isEmpty = computed(() => this.items().length === 0);
+
+  /** A deposit or withdrawal recorded by a transaction is changed there, not here. */
+  protected readonly isFromTransaction = isFromTransaction;
 
   protected showMore(): void {
     this.shown.update((count) => count + PAGE_SIZE);

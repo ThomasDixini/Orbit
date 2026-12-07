@@ -8,17 +8,23 @@
             <span class="name">{{ detail(item) | t }}</span>
           </span>
           <span class="amount ui-tabular">{{ signed(item.cents) }}</span>
-          <button
-            class="ui-button-ghost"
-            type="button"
-            [attr.aria-label]="
-              'Delete {label} of {investmentName}'
-                | t: { label: item.label, investmentName: item.investmentName }
-            "
-            (click)="remove.emit(item.id)"
-          >
-            {{ 'Delete' | t }}
-          </button>
+          @if (isFromTransaction(item)) {
+            <span class="ui-tag" [title]="'Edit or delete it through its transaction.' | t">
+              {{ 'From a transaction' | t }}
+            </span>
+          } @else {
+            <button
+              class="ui-button-ghost"
+              type="button"
+              [attr.aria-label]="
+                'Delete {label} of {investmentName}'
+                  | t: { label: item.label, investmentName: item.investmentName }
+              "
+              (click)="remove.emit(item.id)"
+            >
+              {{ 'Delete' | t }}
+            </button>
+          }
         </li>
       }
     </ul>

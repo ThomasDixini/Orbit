@@ -49,12 +49,12 @@ export class DemoTransactionsGateway extends TransactionsGateway {
   }
 
   override save(transaction: Transaction): Observable<Transaction> {
-    this.demo.transactions = upsert(this.demo.transactions, transaction);
+    this.demo.saveTransaction(transaction);
     return of(transaction);
   }
 
   override delete(transactionId: string): Observable<void> {
-    this.demo.transactions = this.demo.transactions.filter((item) => item.id !== transactionId);
+    this.demo.deleteTransaction(transactionId);
     return of(undefined);
   }
 }

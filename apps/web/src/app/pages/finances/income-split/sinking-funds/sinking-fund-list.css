@@ -95,3 +95,29 @@
     padding: 4px 8px 12px;
   }
 }
+
+.behind {
+  color: var(--color-expense);
+}
+
+.closure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.closure-text {
+  flex: 1 1 200px;
+  font-size: var(--font-size-xs);
+}
+
+.closure-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

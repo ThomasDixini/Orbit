@@ -9,6 +9,7 @@
       (add)="openFundForm({ kind: 'new' })"
       (edit)="openFundForm({ kind: 'edit', fund: $event })"
       (remove)="removeFund($event)"
+      (decide)="decideClosure($event)"
     />
   }
 
