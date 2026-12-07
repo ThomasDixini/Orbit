@@ -65,25 +65,30 @@ class TailorTests(unittest.TestCase):
 
     def test_rejects_a_bullet_with_a_new_number(self) -> None:
         choice = {"id": "acme", "bullets": [{"from": "acme-sql", "text": "Cut query time from 30s to 1s."}]}
+        base, broken = base_resume(), tailoring(experience=(choice,))
 
         with self.assertRaisesRegex(TailoringError, r"\['30'\]"):
-            tailor(base_resume(), tailoring(experience=(choice,)))
+            tailor(base, broken)
 
     def test_rejects_a_bullet_of_another_entry(self) -> None:
         choice = {"id": "acme", "bullets": [{"from": "shop-pay"}]}
+        base, broken = base_resume(), tailoring(experience=(choice,))
 
         with self.assertRaisesRegex(TailoringError, "shop-pay"):
-            tailor(base_resume(), tailoring(experience=(choice,)))
+            tailor(base, broken)
 
     def test_rejects_an_unknown_job(self) -> None:
         choice = {"id": "initech", "bullets": [{"from": "acme-sql"}]}
+        base, broken = base_resume(), tailoring(experience=(choice,))
 
         with self.assertRaisesRegex(TailoringError, "initech"):
-            tailor(base_resume(), tailoring(experience=(choice,)))
+            tailor(base, broken)
 
     def test_rejects_leaving_out_a_job(self) -> None:
+        base, broken = base_resume(), tailoring(experience=())
+
         with self.assertRaisesRegex(TailoringError, "acme"):
-            tailor(base_resume(), tailoring(experience=()))
+            tailor(base, broken)
 
     def test_allows_leaving_out_a_project(self) -> None:
         resume = tailor(base_resume(), tailoring(projects=()))
@@ -91,8 +96,10 @@ class TailorTests(unittest.TestCase):
         self.assertEqual(resume.projects, ())
 
     def test_rejects_a_skill_outside_the_base_stack(self) -> None:
+        base, broken = base_resume(), tailoring(tech_stack=("C#", "Kubernetes"))
+
         with self.assertRaisesRegex(TailoringError, "Kubernetes"):
-            tailor(base_resume(), tailoring(tech_stack=("C#", "Kubernetes")))
+            tailor(base, broken)
 
     def test_accepts_the_stack_in_another_case(self) -> None:
         resume = tailor(base_resume(), tailoring(tech_stack=("redis",)))
@@ -100,8 +107,10 @@ class TailorTests(unittest.TestCase):
         self.assertEqual(resume.tech_stack, ("redis",))
 
     def test_rejects_a_summary_with_a_number_found_nowhere_in_the_base(self) -> None:
+        base, broken = base_resume(), tailoring(summary="Backend developer with 8 years of C#.")
+
         with self.assertRaisesRegex(TailoringError, r"\['8'\]"):
-            tailor(base_resume(), tailoring(summary="Backend developer with 8 years of C#."))
+            tailor(base, broken)
 
     def test_falls_back_to_the_base_summary(self) -> None:
         resume = tailor(base_resume(), tailoring(summary=""))
@@ -111,9 +120,10 @@ class TailorTests(unittest.TestCase):
     def test_rejects_a_resume_that_grows_past_the_page(self) -> None:
         long_text = "Built REST APIs for billing, " * 12
         choice = {"id": "acme", "bullets": [{"from": "acme-apis", "text": long_text}]}
+        base, broken = base_resume(), tailoring(experience=(choice,))
 
         with self.assertRaisesRegex(TailoringError, "one page"):
-            tailor(base_resume(), tailoring(experience=(choice,)))
+            tailor(base, broken)
 
 
 class VisibleTextTests(unittest.TestCase):
