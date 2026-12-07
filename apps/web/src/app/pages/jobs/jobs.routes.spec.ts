@@ -5,6 +5,7 @@ import { routes } from '../../app.routes';
 import { fakeSession } from '../../core/auth/fake-auth-gateway';
 import { SessionStore } from '../../core/auth/session-store';
 import { provideFakeBackupGateway } from '../../core/backups/fake-backup-gateway';
+import { provideFakeAccessTokensGateway } from '../../core/access-tokens/fake-access-tokens-gateway';
 import { FakeJobsGateway } from '../../core/jobs/fake-jobs-gateway';
 import { JobsGateway } from '../../core/jobs/jobs-gateway';
 import { FakeNotesGateway } from '../../core/routines/fake-notes-gateway';
@@ -16,6 +17,7 @@ async function openPage(url: string): Promise<HTMLElement> {
     providers: [
       provideRouter(routes),
       provideFakeBackupGateway(),
+      provideFakeAccessTokensGateway(),
       { provide: JobsGateway, useValue: new FakeJobsGateway() },
       { provide: NotesGateway, useValue: new FakeNotesGateway() },
     ],

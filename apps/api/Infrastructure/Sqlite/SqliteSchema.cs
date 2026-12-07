@@ -186,6 +186,7 @@ internal static class SqliteSchema
         );
         CREATE INDEX IF NOT EXISTS ix_notes_updated_at ON notes (user_id, updated_at);
         {SqliteJobsSchema.Tables}
+        {SqliteAccessTokensSchema.Tables}
         {BlockOutcomesTable}
         CREATE INDEX IF NOT EXISTS ix_block_outcomes_date ON block_outcomes (user_id, date);
         CREATE TABLE IF NOT EXISTS block_extensions (

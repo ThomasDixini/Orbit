@@ -51,6 +51,21 @@ export const PT_BR: Readonly<Record<string, string>> = {
   'Replace my data': 'Substituir meus dados',
   'That file is not an Orbit backup. Nothing was changed.':
     'Esse arquivo não é um backup do Orbit. Nada foi alterado.',
+  Tokens: 'Tokens',
+  'Access tokens': 'Tokens de acesso',
+  'Let a program track jobs for you': 'Deixe um programa acompanhar vagas por você',
+  'A token lets a program, like an AI agent, track jobs for you. It reaches only the job tracker.':
+    'Um token deixa um programa, como um agente de IA, acompanhar vagas por você. Ele só acessa o rastreador de vagas.',
+  'Copy this token now. It will not be shown again.':
+    'Copie este token agora. Ele não será mostrado de novo.',
+  'Token for {name}': 'Token de {name}',
+  Copy: 'Copiar',
+  Done: 'Pronto',
+  'Revoke {name}': 'Revogar {name}',
+  Revoke: 'Revogar',
+  'Token name': 'Nome do token',
+  'Name, e.g. OpenBot': 'Nome, ex.: OpenBot',
+  'Create token': 'Criar token',
 
   // Modules
   'Routines & Goals': 'Rotinas e Metas',

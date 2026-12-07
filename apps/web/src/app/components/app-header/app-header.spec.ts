@@ -3,13 +3,16 @@ import { Router, provideRouter } from '@angular/router';
 import { fakeSession } from '../../core/auth/fake-auth-gateway';
 import { SessionStore } from '../../core/auth/session-store';
 import { provideFakeBackupGateway } from '../../core/backups/fake-backup-gateway';
+import { provideFakeAccessTokensGateway } from '../../core/access-tokens/fake-access-tokens-gateway';
 import { DEMO_STORAGE_KEY } from '../../core/finances/demo/demo-mode';
 import { DataRefresh } from '../../core/refresh/data-refresh';
 import { AppHeader } from './app-header';
 
 describe('AppHeader', () => {
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideRouter([]), provideFakeBackupGateway()] });
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideFakeBackupGateway(), provideFakeAccessTokensGateway()],
+    });
   });
 
   it('links the brand back to the home screen', () => {
@@ -83,7 +86,9 @@ describe('AppHeader', () => {
 
 describe('AppHeader refresh button', () => {
   it('asks for the data to be read again, without reloading the page', () => {
-    TestBed.configureTestingModule({ providers: [provideRouter([]), provideFakeBackupGateway()] });
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideFakeBackupGateway(), provideFakeAccessTokensGateway()],
+    });
     const refresh = TestBed.inject(DataRefresh);
     const fixture = TestBed.createComponent(AppHeader);
     fixture.detectChanges();

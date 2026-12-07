@@ -150,6 +150,7 @@ app.UseAuthorization();
 // waits on the API to start: the E2E runner today, a serverless platform later.
 app.MapGet("/health", () => Results.NoContent()).AllowAnonymous();
 app.MapAuthEndpoints();
+app.MapAccessTokenEndpoints();
 // Everything else belongs to a signed-in user; the fallback policy rejects requests without a valid token.
 app.MapCategoryEndpoints();
 app.MapGoalEndpoints();

@@ -1,4 +1,5 @@
 using Orbit.Api.Application.Jobs;
+using Orbit.Api.Infrastructure.Auth;
 
 namespace Orbit.Api.Endpoints;
 
@@ -7,12 +8,13 @@ public static class OwnedSkillEndpoints
 {
     /// <summary>
     /// Maps <c>GET /owned-skills</c>, <c>PUT /owned-skills</c> and <c>DELETE /owned-skills?name=</c>; the
-    /// name travels in the body or query string because names like "C#" break path segments.
+    /// name travels in the body or query string because names like "C#" break path segments. A personal access
+    /// token may read the skills (to rank the jobs it finds) but not change them.
     /// </summary>
     /// <example><code>app.MapOwnedSkillEndpoints();</code></example>
     public static IEndpointRouteBuilder MapOwnedSkillEndpoints(this IEndpointRouteBuilder routes)
     {
-        routes.MapGet("/owned-skills", ListAsync);
+        routes.MapGet("/owned-skills", ListAsync).RequireAuthorization(AccessPolicies.JobTracker);
         routes.MapPut("/owned-skills", AddAsync);
         routes.MapDelete("/owned-skills", RemoveAsync);
         return routes;

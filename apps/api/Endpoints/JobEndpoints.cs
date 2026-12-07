@@ -1,4 +1,5 @@
 using Orbit.Api.Application.Jobs;
+using Orbit.Api.Infrastructure.Auth;
 
 namespace Orbit.Api.Endpoints;
 
@@ -7,16 +8,18 @@ public static class JobEndpoints
 {
     /// <summary>
     /// Maps <c>GET /jobs</c>, <c>PUT /jobs/{id}</c>, <c>POST /jobs/{id}/moves</c>,
-    /// <c>DELETE /jobs/{id}/moves/last</c> and <c>DELETE /jobs/{id}</c>.
+    /// <c>DELETE /jobs/{id}/moves/last</c> and <c>DELETE /jobs/{id}</c>. They are open to personal access
+    /// tokens too, so an agent can track the jobs it finds and applies to.
     /// </summary>
     /// <example><code>app.MapJobEndpoints();</code></example>
     public static IEndpointRouteBuilder MapJobEndpoints(this IEndpointRouteBuilder routes)
     {
-        routes.MapGet("/jobs", ListAsync);
-        routes.MapPut("/jobs/{id}", SaveAsync);
-        routes.MapPost("/jobs/{id}/moves", MoveAsync);
-        routes.MapDelete("/jobs/{id}/moves/last", UndoMoveAsync);
-        routes.MapDelete("/jobs/{id}", DeleteAsync);
+        var jobs = routes.MapGroup("/jobs").RequireAuthorization(AccessPolicies.JobTracker);
+        jobs.MapGet("", ListAsync);
+        jobs.MapPut("/{id}", SaveAsync);
+        jobs.MapPost("/{id}/moves", MoveAsync);
+        jobs.MapDelete("/{id}/moves/last", UndoMoveAsync);
+        jobs.MapDelete("/{id}", DeleteAsync);
         return routes;
     }
 

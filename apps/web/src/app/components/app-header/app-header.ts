@@ -4,6 +4,7 @@ import { SessionStore } from '../../core/auth/session-store';
 import { isDemoMode } from '../../core/finances/demo/demo-mode';
 import { DataRefresh } from '../../core/refresh/data-refresh';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
+import { AccessTokenMenu } from '../access-token-menu/access-token-menu';
 import { BackupMenu } from '../backup-menu/backup-menu';
 import { DemoSwitch } from '../demo-switch/demo-switch';
 import { LanguageSwitcher } from '../language-switcher/language-switcher';
@@ -11,7 +12,7 @@ import { LanguageSwitcher } from '../language-switcher/language-switcher';
 /** Top bar shared by every screen: brand on the left, sign out on the right. */
 @Component({
   selector: 'app-header',
-  imports: [RouterLink, TranslatePipe, LanguageSwitcher, DemoSwitch, BackupMenu],
+  imports: [RouterLink, TranslatePipe, LanguageSwitcher, DemoSwitch, AccessTokenMenu, BackupMenu],
   template: `<header class="app-header">
     <a class="brand" routerLink="/">Orbit</a>
     <ng-content />
@@ -41,6 +42,7 @@ import { LanguageSwitcher } from '../language-switcher/language-switcher';
       </button>
       <!-- The demo shows made-up data, while a backup always holds the person's own: kept apart. -->
       @if (!isDemo) {
+        <app-access-token-menu />
         <app-backup-menu />
       }
       <app-demo-switch />

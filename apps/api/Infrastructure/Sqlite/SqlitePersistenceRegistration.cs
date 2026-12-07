@@ -1,4 +1,5 @@
 using Orbit.Api.Application;
+using Orbit.Api.Application.AccessTokens;
 using Orbit.Api.Application.Backups;
 using Orbit.Api.Application.Categories;
 using Orbit.Api.Application.Finances;
@@ -28,6 +29,7 @@ public static class SqlitePersistenceRegistration
             provider.GetRequiredService<SqliteOptions>().ConnectionString,
             provider.GetRequiredService<ICurrentUser>()));
         services.AddSingleton<IUserRepository, SqliteUserRepository>();
+        services.AddSingleton<IPersonalAccessTokenRepository, SqlitePersonalAccessTokenRepository>();
         services.AddSingleton<IUnitOfWork, SqliteUnitOfWork>();
         services.AddSingleton<ICategoryRepository, SqliteCategoryRepository>();
         services.AddSingleton<IGoalRepository, SqliteGoalRepository>();

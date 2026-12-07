@@ -1,6 +1,7 @@
 import { fakeSession } from '../../../core/auth/fake-auth-gateway';
 import { SessionStore } from '../../../core/auth/session-store';
 import { provideFakeBackupGateway } from '../../../core/backups/fake-backup-gateway';
+import { provideFakeAccessTokensGateway } from '../../../core/access-tokens/fake-access-tokens-gateway';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -39,6 +40,7 @@ async function openHistory() {
     providers: [
       provideRouter(routes),
       provideFakeBackupGateway(),
+      provideFakeAccessTokensGateway(),
       { provide: Clock, useValue: new FixedClock(TODAY) },
       ...provideFakeRoutinesGateways(
         new FakeCategoriesGateway(),
