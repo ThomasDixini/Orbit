@@ -94,6 +94,9 @@ python tailor_resume.py \
   --out-dir ~/OpenBot/Shared/resume/out
 ```
 
+The script reads and writes only inside the resume folder, which is `~/OpenBot/Shared/resume` unless the
+`ORBIT_RESUME_DIR` environment variable names another one. It refuses a path outside that folder.
+
 It prints one JSON line:
 
 - `{"output": ".../out/Thomás Dixini - Acme Pagamentos - li-4100000001.docx"}` means the .docx is built.

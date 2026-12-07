@@ -22,6 +22,7 @@ PARAGRAPH = re.compile(r"<w:p[ >].*?</w:p>", re.S)
 RUN = re.compile(r"<w:r[ >].*?</w:r>", re.S)
 SEGMENT = re.compile(r"\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)]+)\)", re.S)
 HYPERLINK_STYLE = '<w:rStyle w:val="Hyperlink"/>'
+RUN_PROPERTIES_OPEN = "<w:rPr>"
 # Space between sections, as the template's blank lines before each heading gave.
 SECTION_GAP_TWIPS = "240"
 
@@ -181,16 +182,17 @@ def _with_bold(run_properties: str) -> str:
     # The children of rPr have a fixed order: rStyle, rFonts, then b and bCs, then the rest.
     unbold = run_properties.replace("<w:b/>", "").replace("<w:bCs/>", "")
     anchor = re.search(r"<w:rFonts[^>]*/>", unbold) or re.search(r"<w:rStyle[^>]*/>", unbold)
-    position = anchor.end() if anchor else len("<w:rPr>")
+    position = anchor.end() if anchor else len(RUN_PROPERTIES_OPEN)
     return unbold[:position] + "<w:b/><w:bCs/>" + unbold[position:]
 
 
 def _with_hyperlink_style(run_properties: str) -> str:
     # rStyle must be the first child of rPr.
-    return run_properties.replace("<w:rPr>", "<w:rPr>" + HYPERLINK_STYLE, 1)
+    return run_properties.replace(RUN_PROPERTIES_OPEN, RUN_PROPERTIES_OPEN + HYPERLINK_STYLE, 1)
 
 
 def _with_space_before(properties: str) -> str:
     if "<w:spacing" in properties:
         return re.sub(r"<w:spacing(?![^>]*w:before=)", f'<w:spacing w:before="{SECTION_GAP_TWIPS}"', properties, count=1)
-    return properties.replace("<w:rPr>", f'<w:spacing w:before="{SECTION_GAP_TWIPS}"/><w:rPr>', 1)
+    spacing = f'<w:spacing w:before="{SECTION_GAP_TWIPS}"/>'
+    return properties.replace(RUN_PROPERTIES_OPEN, spacing + RUN_PROPERTIES_OPEN, 1)

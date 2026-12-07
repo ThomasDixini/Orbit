@@ -110,13 +110,43 @@ jobs:
           path: apps/web/coverage
           if-no-files-found: ignore
 
+  integrations:
+    name: Integration scripts tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: integrations/openbot/orbit-resume-tailor
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # The scripts use only the standard library; coverage.py is needed only to measure the tests.
+      - name: Install coverage
+        run: pip install coverage==7.18.0
+
+      - name: Test
+        run: coverage run --omit="test_*.py" -m unittest discover -s .
+
+      - name: Coverage report
+        run: coverage xml -o coverage.xml
+
+      - name: Upload coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: integrations-coverage
+          path: integrations/openbot/orbit-resume-tailor/coverage.xml
+          if-no-files-found: ignore
+
   sonar:
     name: SonarCloud analysis
     # Dependabot runs never receive repository secrets, so the scan cannot
     # authenticate; a skipped job still satisfies required status checks.
     if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
-    needs: [api, web]
+    needs: [api, web, integrations]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -159,6 +189,12 @@ jobs:
           name: web-coverage
           path: apps/web/coverage
 
+      - name: Download integration scripts coverage
+        uses: actions/download-artifact@v4
+        with:
+          name: integrations-coverage
+          path: integrations/openbot/orbit-resume-tailor
+
       # The .NET scanner is the only one able to analyze C#; it also covers the
       # Angular sources because they are linked as MSBuild items of the solution.
       - name: Begin analysis
@@ -172,9 +208,10 @@ jobs:
             /d:sonar.scanner.scanAll=true \
             /d:sonar.sourceEncoding="UTF-8" \
             /d:sonar.exclusions="**/bin/**,**/obj/**,**/node_modules/**,**/dist/**,**/.angular/**,**/coverage/**" \
-            /d:sonar.coverage.exclusions="**/*.spec.ts,**/*.testing.ts,scripts/**,apps/web/eslint.config.js,apps/web/src/main.ts,apps/web/e2e/**,apps/web/playwright.config.ts" \
+            /d:sonar.coverage.exclusions="**/*.spec.ts,**/*.testing.ts,scripts/**,apps/web/eslint.config.js,apps/web/src/main.ts,apps/web/e2e/**,apps/web/playwright.config.ts,**/test_*.py" \
             /d:sonar.cs.opencover.reportsPaths="TestResults/**/coverage.opencover.xml" \
             /d:sonar.javascript.lcov.reportPaths="apps/web/coverage/**/lcov.info" \
+            /d:sonar.python.coverage.reportPaths="integrations/**/coverage.xml" \
             /d:sonar.qualitygate.wait=true \
             /d:sonar.qualitygate.timeout=300
 
