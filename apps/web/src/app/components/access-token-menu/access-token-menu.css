@@ -1,0 +1,171 @@
+/*
+ * Not positioned itself: the panel hangs from the header's row of controls, so it lines up with that
+ * row's right edge. On a phone the button sits at the far left, and a panel under it ran off-screen.
+ */
+:host {
+  display: inline-block;
+}
+
+.toggle {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: var(--border-hairline) solid var(--color-border-card);
+  background: var(--color-surface-glass);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.toggle:hover,
+.toggle[aria-expanded='true'] {
+  color: var(--color-text);
+}
+
+.panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(280px, 100%);
+  min-width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--radius-card);
+  border: var(--border-hairline) solid var(--color-border-card);
+  /* The surface tint is see-through; the page colour under it keeps the screen behind from showing. */
+  background: linear-gradient(var(--color-surface), var(--color-surface)), var(--color-bg);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+}
+
+.hint,
+.warning {
+  margin: 0 0 4px;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+}
+
+.warning {
+  color: var(--color-warning-text);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+}
+
+.action {
+  position: relative;
+  flex: 1;
+  min-height: var(--touch-target);
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-control);
+  border: var(--border-hairline) solid var(--color-border-control);
+  background: var(--color-surface-glass);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.action:hover {
+  background: var(--color-surface-hover);
+}
+
+.action:disabled,
+.action.disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.action.danger {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.action:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.panel {
+  width: min(320px, 100%);
+}
+
+/*
+ * Tokens are set up once, from the dashboard on a computer; on a phone the header row has no room for one
+ * more button, and it pushed sign out off the screen.
+ */
+@media (max-width: 639px) {
+  :host {
+    display: none;
+  }
+}
+
+.secret,
+.name {
+  min-height: var(--touch-target);
+  padding: 0 12px;
+  border-radius: var(--radius-control);
+  border: var(--border-hairline) solid var(--color-border-control);
+  background: var(--color-surface-glass);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-sm);
+}
+
+.secret {
+  font-family: ui-monospace, monospace;
+}
+
+.create {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tokens {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.token {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--font-size-sm);
+}
+
+.token-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.revoke {
+  padding: 4px 8px;
+  border: none;
+  background: none;
+  color: var(--color-danger);
+  font: inherit;
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+}
+
+.revoke:disabled {
+  cursor: default;
+  opacity: 0.55;
+}

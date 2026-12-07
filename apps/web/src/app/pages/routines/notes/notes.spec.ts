@@ -5,6 +5,7 @@ import { routes } from '../../../app.routes';
 import { fakeSession } from '../../../core/auth/fake-auth-gateway';
 import { SessionStore } from '../../../core/auth/session-store';
 import { provideFakeBackupGateway } from '../../../core/backups/fake-backup-gateway';
+import { provideFakeAccessTokensGateway } from '../../../core/access-tokens/fake-access-tokens-gateway';
 import { Clock } from '../../../core/calendar/clock';
 import { FixedClock } from '../../../core/calendar/fixed-clock';
 import { FakeNotesGateway } from '../../../core/routines/fake-notes-gateway';
@@ -18,6 +19,7 @@ async function openNotes(prepare: (gateway: FakeNotesGateway) => void = () => un
     providers: [
       provideRouter(routes),
       provideFakeBackupGateway(),
+      provideFakeAccessTokensGateway(),
       { provide: Clock, useValue: new FixedClock(new Date(2026, 10, 12, 10, 0)) },
       { provide: NotesGateway, useValue: gateway },
       ...provideFakeRoutinesGateways(),

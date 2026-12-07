@@ -6,6 +6,7 @@ import { routes } from '../../../app.routes';
 import { fakeSession } from '../../../core/auth/fake-auth-gateway';
 import { SessionStore } from '../../../core/auth/session-store';
 import { provideFakeBackupGateway } from '../../../core/backups/fake-backup-gateway';
+import { provideFakeAccessTokensGateway } from '../../../core/access-tokens/fake-access-tokens-gateway';
 import { Clock } from '../../../core/calendar/clock';
 import { FixedClock } from '../../../core/calendar/fixed-clock';
 import { IdGenerator } from '../../../core/ids/id-generator';
@@ -34,6 +35,7 @@ async function openDashboard(
     providers: [
       provideRouter(routes),
       provideFakeBackupGateway(),
+      provideFakeAccessTokensGateway(),
       { provide: LOCALE_ID, useValue: locale },
       { provide: Clock, useValue: new FixedClock(new Date(2026, 10, 12, 10, 0)) },
       { provide: IdGenerator, useClass: SequentialIdGenerator },

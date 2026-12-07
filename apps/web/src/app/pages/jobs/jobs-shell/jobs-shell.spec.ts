@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { provideFakeBackupGateway } from '../../../core/backups/fake-backup-gateway';
+import { provideFakeAccessTokensGateway } from '../../../core/access-tokens/fake-access-tokens-gateway';
 import { DataRefresh } from '../../../core/refresh/data-refresh';
 import { JobsShell } from './jobs-shell';
 
@@ -21,6 +22,7 @@ describe('JobsShell', () => {
     TestBed.configureTestingModule({
       providers: [
         provideFakeBackupGateway(),
+        provideFakeAccessTokensGateway(),
         provideRouter([
           {
             path: 'jobs',

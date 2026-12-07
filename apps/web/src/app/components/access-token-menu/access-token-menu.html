@@ -1,0 +1,72 @@
+<button
+  class="toggle"
+  type="button"
+  aria-controls="access-token-panel"
+  [attr.aria-expanded]="isOpen()"
+  [title]="'Let a program track jobs for you' | t"
+  (click)="toggle()"
+>
+  {{ 'Tokens' | t }}
+</button>
+@if (isOpen()) {
+  <div class="panel" id="access-token-panel" role="group" [attr.aria-label]="'Access tokens' | t">
+    @if (justCreated(); as created) {
+      <p class="warning">{{ 'Copy this token now. It will not be shown again.' | t }}</p>
+      <input
+        class="secret"
+        type="text"
+        readonly
+        [attr.aria-label]="'Token for {name}' | t: { name: created.name }"
+        [value]="created.token"
+        (focus)="$any($event.target).select()"
+      />
+      <div class="actions">
+        <button class="action" type="button" (click)="copy(created.token)">
+          {{ 'Copy' | t }}
+        </button>
+        <button class="action" type="button" (click)="justCreated.set(undefined)">
+          {{ 'Done' | t }}
+        </button>
+      </div>
+    } @else {
+      <p class="hint">
+        {{
+          'A token lets a program, like an AI agent, track jobs for you. It reaches only the job tracker.'
+            | t
+        }}
+      </p>
+      @if (tokens().length > 0) {
+        <ul class="tokens">
+          @for (token of tokens(); track token.id) {
+            <li class="token">
+              <span class="token-name">{{ token.name }}</span>
+              <button
+                class="revoke"
+                type="button"
+                [disabled]="isBusy()"
+                [attr.aria-label]="'Revoke {name}' | t: { name: token.name }"
+                (click)="revoke(token)"
+              >
+                {{ 'Revoke' | t }}
+              </button>
+            </li>
+          }
+        </ul>
+      }
+      <form class="create" (submit)="$event.preventDefault(); create()">
+        <input
+          class="name"
+          type="text"
+          maxlength="60"
+          [attr.aria-label]="'Token name' | t"
+          [placeholder]="'Name, e.g. OpenBot' | t"
+          [value]="name()"
+          (input)="name.set($any($event.target).value)"
+        />
+        <button class="action" type="submit" [disabled]="isBusy() || name().trim() === ''">
+          {{ 'Create token' | t }}
+        </button>
+      </form>
+    }
+  </div>
+}
