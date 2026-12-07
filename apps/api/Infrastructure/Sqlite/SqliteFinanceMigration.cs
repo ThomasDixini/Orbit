@@ -4,8 +4,8 @@ namespace Orbit.Api.Infrastructure.Sqlite;
 
 /// <summary>
 /// Finance changes to tables that already existed: categories gained a kind (money that only moves between
-/// accounts is a transfer), and a card invoice may be paid by someone else, from no account of the
-/// person's. Every step checks the shape of the database first, so it runs on every start and is a no-op
+/// accounts is a transfer), a card invoice may be paid by someone else, from no account of the person's, and
+/// a transaction may go to a sinking fund or an investment. Every step checks the shape of the database first, so it runs on every start and is a no-op
 /// once done.
 /// </summary>
 internal static class SqliteFinanceMigration
@@ -24,6 +24,33 @@ internal static class SqliteFinanceMigration
             "ALTER TABLE finance_categories ADD COLUMN kind TEXT NOT NULL DEFAULT 'Regular'",
             cancellationToken);
     }
+
+    /// <summary>
+    /// Adds the columns that link a transaction to a sinking fund or an investment to transactions that predate
+    /// them (linked to neither), then indexes the fund links.
+    /// </summary>
+    /// <example><code>await SqliteFinanceMigration.AddTransactionLinksAsync(connection, ct);</code></example>
+    public static async Task AddTransactionLinksAsync(SqliteConnection connection, CancellationToken cancellationToken)
+    {
+        foreach (var (column, definition) in TransactionLinkColumns)
+        {
+            if (await SqliteMigrations.HasColumnAsync(connection, "transactions", column, cancellationToken)) continue;
+            await SqliteCommands.ExecuteAsync(
+                connection, $"ALTER TABLE transactions ADD COLUMN {column} {definition}", cancellationToken);
+        }
+        await SqliteCommands.ExecuteAsync(
+            connection,
+            "CREATE INDEX IF NOT EXISTS ix_transactions_sinking_fund ON transactions (user_id, sinking_fund_id)",
+            cancellationToken);
+    }
+
+    private static readonly (string Column, string Definition)[] TransactionLinkColumns =
+    [
+        ("sinking_fund_id", "TEXT NULL"),
+        ("investment_id", "TEXT NULL"),
+        ("investment_quantity_thousandths", "INTEGER NULL"),
+        ("investment_unit_price_cents", "INTEGER NULL"),
+    ];
 
     /// <summary>
     /// Rebuilds <c>card_payments</c> so the account a payment comes from may be empty and who paid it can be

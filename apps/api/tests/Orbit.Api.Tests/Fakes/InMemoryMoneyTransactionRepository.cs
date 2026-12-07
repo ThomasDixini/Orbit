@@ -62,4 +62,23 @@ internal sealed class InMemoryMoneyTransactionRepository : IMoneyTransactionRepo
     {
         return Task.FromResult(_transactions.Exists(transaction => transaction.AccountId == accountId));
     }
+
+    public Task<IReadOnlyList<MoneyTransaction>> ListInSinkingFundsAsync(CancellationToken cancellationToken)
+    {
+        var inFunds = _transactions.Where(transaction => transaction.SinkingFundId is not null).OrderBy(transaction => transaction.Date);
+        return Task.FromResult<IReadOnlyList<MoneyTransaction>>(inFunds.ToList());
+    }
+
+    public Task UnlinkSinkingFundAsync(string fundId, CancellationToken cancellationToken)
+    {
+        for (var index = 0; index < _transactions.Count; index++)
+        {
+            var transaction = _transactions[index];
+            if (transaction.SinkingFundId != fundId) continue;
+            _transactions[index] = MoneyTransaction.Restore(
+                transaction.Id, transaction.Date, transaction.Description, transaction.CategoryId,
+                transaction.AccountId, transaction.AmountCents, null, transaction.Investment);
+        }
+        return Task.CompletedTask;
+    }
 }

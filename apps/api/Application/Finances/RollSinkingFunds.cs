@@ -3,8 +3,9 @@ using Orbit.Api.Domain.Finances;
 namespace Orbit.Api.Application.Finances;
 
 /// <summary>
-/// Turns every sinking fund that has fallen due into its payable bill and moves the fund to its next cycle.
-/// Running it again for the same day creates nothing.
+/// Turns every sinking fund that has fallen due into its payable bill and moves the fund to its next cycle,
+/// recording the end of each cycle so what was set aside beyond the bill can be kept or let go. Running it
+/// again for the same day creates nothing.
 /// </summary>
 public sealed class RollSinkingFunds(ISinkingFundRepository funds, IBillRepository bills, IUnitOfWork unitOfWork)
 {
@@ -44,6 +45,7 @@ public sealed class RollSinkingFunds(ISinkingFundRepository funds, IBillReposito
                 await bills.SaveAsync(bill, cancellationToken);
                 created.Add(bill);
             }
+            await funds.AddClosureAsync(SinkingFundClosure.Of(fund), cancellationToken);
             fund = fund.AdvancedOneCycle();
         }
         return fund;

@@ -45,6 +45,31 @@ public sealed class TransactionEndpointsTests : IDisposable
     }
 
     [Fact]
+    public async Task Put_WithAnInvestmentAnswersWithTheLinkAndOwnsTheMovement()
+    {
+        (await _client.PutAsJsonAsync("/investments/petr4", new { name = "PETR4", kind = "stock" })).EnsureSuccessStatusCode();
+        var purchase = new
+        {
+            date = "2026-10-31",
+            description = "Broker",
+            categoryId = "food",
+            accountId = "checking-account",
+            amountCents = -38450,
+            investment = new { investmentId = "petr4", quantityThousandths = 10_000, unitPriceCents = 3845 },
+        };
+
+        var response = await _client.PutAsJsonAsync("/transactions/tx1", purchase);
+        var directDelete = await _client.DeleteAsync("/investment-trades/tx-tx1");
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var saved = await response.Content.ReadFromJsonAsync<TransactionResponse>(Json);
+        saved!.Investment.ShouldBe(new InvestmentLinkBody("petr4", 10_000, 3845));
+        directDelete.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await _client.DeleteAsync("/transactions/tx1")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await _client.DeleteAsync("/investments/petr4")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
     public async Task Put_AZeroAmountIsBadRequest()
     {
         var response = await _client.PutAsJsonAsync("/transactions/tx1", Groceries(amountCents: 0));

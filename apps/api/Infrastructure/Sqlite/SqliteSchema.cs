@@ -28,7 +28,7 @@ internal static class SqliteSchema
     [
         "categories", "goals", "goal_progress", "routines", "routine_blocks", "routine_rotation",
         "routine_rotation_steps", "tasks", "task_completions", "block_outcomes", "block_extensions", "block_advances",
-        "finance_categories", "accounts", "transactions", "card_payments", "bills", "sinking_funds", "investments",
+        "finance_categories", "accounts", "transactions", "card_payments", "bills", "sinking_funds", "sinking_fund_closures", "investments",
         "investment_trades", "investment_incomes", "investment_balance_entries", "investment_month_prices", "investment_notes", "investment_analyses", "period_rates", "income_split", "income_split_parts",
         "income_split_categories", "income_split_moves", "notes",
         "job_applications", "job_requirements", "job_status_changes", "owned_skills",
@@ -233,6 +233,10 @@ internal static class SqliteSchema
             category_id TEXT NOT NULL,
             account_id TEXT NOT NULL,
             amount_cents INTEGER NOT NULL,
+            sinking_fund_id TEXT NULL,
+            investment_id TEXT NULL,
+            investment_quantity_thousandths INTEGER NULL,
+            investment_unit_price_cents INTEGER NULL,
             PRIMARY KEY (user_id, id),
             FOREIGN KEY (user_id, category_id) REFERENCES finance_categories (user_id, id),
             FOREIGN KEY (user_id, account_id) REFERENCES accounts (user_id, id)
@@ -275,6 +279,15 @@ internal static class SqliteSchema
             FOREIGN KEY (user_id, category_id) REFERENCES finance_categories (user_id, id)
         );
         CREATE INDEX IF NOT EXISTS ix_sinking_funds_next_due_date ON sinking_funds (user_id, next_due_date);
+        CREATE TABLE IF NOT EXISTS sinking_fund_closures (
+            user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+            fund_id TEXT NOT NULL,
+            due_date TEXT NOT NULL,
+            amount_cents INTEGER NOT NULL,
+            choice TEXT NULL,
+            PRIMARY KEY (user_id, fund_id, due_date),
+            FOREIGN KEY (user_id, fund_id) REFERENCES sinking_funds (user_id, id) ON DELETE CASCADE
+        );
         CREATE TABLE IF NOT EXISTS investments (
             user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
             id TEXT NOT NULL,
@@ -418,6 +431,7 @@ internal static class SqliteSchema
         await SqliteFinanceMigration.AllowPaymentsByOthersAsync(connection, cancellationToken);
         await SqliteCommands.ExecuteAsync(connection, CreateTables, cancellationToken);
         await SqliteFinanceMigration.AddCategoryKindAsync(connection, cancellationToken);
+        await SqliteFinanceMigration.AddTransactionLinksAsync(connection, cancellationToken);
         await AddInvestmentRiskColumnAsync(connection, cancellationToken);
         await AddInvestmentTrackingColumnAsync(connection, cancellationToken);
         await SqliteHistoryMigration.KeepHistoryAsync(connection, cancellationToken);

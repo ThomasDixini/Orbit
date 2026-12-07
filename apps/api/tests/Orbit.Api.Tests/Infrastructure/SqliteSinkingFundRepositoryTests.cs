@@ -204,4 +204,33 @@ public sealed class SqliteSinkingFundRepositoryTests : IAsyncLifetime, IDisposab
 
         (await _funds.ListAsync(CancellationToken.None)).Count.ShouldBe(1);
     }
+
+    [Fact]
+    public async Task AddClosure_StoresTheCycleEndOnceAndSaveClosureRecordsTheChoice()
+    {
+        var fund = NewFund("f1", 11, 30);
+        await _funds.SaveAsync(fund, CancellationToken.None);
+        var closure = SinkingFundClosure.Of(fund);
+
+        await _funds.AddClosureAsync(closure, CancellationToken.None);
+        await _funds.SaveClosureAsync(closure.Decided(SinkingFundClosureChoice.CarryOver), CancellationToken.None);
+        await _funds.AddClosureAsync(closure, CancellationToken.None);
+
+        var stored = (await _funds.ListClosuresAsync(CancellationToken.None)).Single();
+        (stored.FundId, stored.DueDate, stored.AmountCents, stored.Choice)
+            .ShouldBe(("f1", new DateOnly(2026, 11, 30), 120000L, SinkingFundClosureChoice.CarryOver));
+        (await _funds.FindClosureAsync("f1", new DateOnly(2026, 11, 30), CancellationToken.None)).ShouldBe(stored);
+    }
+
+    [Fact]
+    public async Task Delete_RemovesTheFundsCycleEnds()
+    {
+        var fund = NewFund("f1", 11, 30);
+        await _funds.SaveAsync(fund, CancellationToken.None);
+        await _funds.AddClosureAsync(SinkingFundClosure.Of(fund), CancellationToken.None);
+
+        await _funds.DeleteAsync("f1", CancellationToken.None);
+
+        (await _funds.ListClosuresAsync(CancellationToken.None)).ShouldBeEmpty();
+    }
 }

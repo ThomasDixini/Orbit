@@ -22,9 +22,12 @@ public class BillUseCaseTests
     private readonly ImmediateUnitOfWork _unitOfWork = new();
 
     private SaveBill SaveBill => new(_bills, _categories, _unitOfWork);
-    private SaveTransaction SaveTransaction => new(_transactions, _categories, _accounts);
+    private readonly TransactionInvestmentMovements _movements = new(new InMemoryInvestmentRepository());
+
+    private SaveTransaction SaveTransaction =>
+        new(_transactions, _categories, _accounts, new InMemorySinkingFundRepository(), _movements, _unitOfWork);
     private SettleBill SettleBill => new(_bills, SaveTransaction, _unitOfWork);
-    private ReopenBill ReopenBill => new(_bills, new DeleteTransaction(_transactions), _unitOfWork);
+    private ReopenBill ReopenBill => new(_bills, new DeleteTransaction(_transactions, _movements, _unitOfWork), _unitOfWork);
 
     private ListBillsAgenda Agenda =>
         new(_bills, _accounts, new ListAccountStatements(_accounts, _transactions, _payments));

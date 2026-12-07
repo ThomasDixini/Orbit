@@ -1,3 +1,4 @@
+using Orbit.Api.Application.Finances;
 using Orbit.Api.Domain;
 using Orbit.Api.Domain.Investments;
 
@@ -18,6 +19,7 @@ public sealed class SaveBalanceEntry(IInvestmentRepository investments)
     /// <example><code>await saveBalanceEntry.ExecuteAsync(new SaveBalanceEntryCommand("b1", "rdb", day, BalanceEntryKind.Deposit, 88400), ct);</code></example>
     public async Task<BalanceEntry> ExecuteAsync(SaveBalanceEntryCommand command, CancellationToken cancellationToken)
     {
+        TransactionInvestmentMovements.RequireNotFromTransaction(command.Id, "balance entry");
         var entry = BalanceEntry.Create(command.Id, command.InvestmentId, command.Date, command.Kind, command.AmountCents);
         var investment = await investments.FindAsync(entry.InvestmentId, cancellationToken)
             ?? throw ResourceNotFoundException.For("investment", entry.InvestmentId);
@@ -40,6 +42,8 @@ public sealed class DeleteBalanceEntry(IInvestmentRepository investments)
     /// <example><code>await deleteBalanceEntry.ExecuteAsync("b1", ct);</code></example>
     public Task ExecuteAsync(string entryId, CancellationToken cancellationToken)
     {
-        return investments.DeleteBalanceEntryAsync(EntityId.Require(entryId, "balance entry id"), cancellationToken);
+        var id = EntityId.Require(entryId, "balance entry id");
+        TransactionInvestmentMovements.RequireNotFromTransaction(id, "balance entry");
+        return investments.DeleteBalanceEntryAsync(id, cancellationToken);
     }
 }

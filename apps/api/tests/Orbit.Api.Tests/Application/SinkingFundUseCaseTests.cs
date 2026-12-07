@@ -17,7 +17,10 @@ public class SinkingFundUseCaseTests
     private readonly ImmediateUnitOfWork _unitOfWork = new();
 
     private SaveSinkingFund Save => new(_funds, _categories, _unitOfWork);
+    private readonly InMemoryMoneyTransactionRepository _transactions = new();
+
     private RollSinkingFunds Roll => new(_funds, _bills, _unitOfWork);
+    private ListSinkingFunds List => new(_funds, _transactions);
 
     private static SinkingFundScheduleCommand EveryMonths(DateOnly? nextDue = null, int? interval = 2) =>
         new(SinkingFundScheduleKind.EveryMonths, interval, nextDue ?? new DateOnly(2026, 12, 10), null, null);
@@ -97,7 +100,7 @@ public class SinkingFundUseCaseTests
     public async Task Delete_RemovesTheFundAndIgnoresAnUnknownId()
     {
         await Save.ExecuteAsync(Grooming(EveryMonths()), CancellationToken.None);
-        var delete = new DeleteSinkingFund(_funds);
+        var delete = new DeleteSinkingFund(_funds, _transactions, _unitOfWork);
 
         await delete.ExecuteAsync("f1", CancellationToken.None);
         await delete.ExecuteAsync("f1", CancellationToken.None);
@@ -111,7 +114,7 @@ public class SinkingFundUseCaseTests
         await Save.ExecuteAsync(Grooming(EveryMonths()), CancellationToken.None);
         await Save.ExecuteAsync(Grooming(Yearly(), id: "f2") with { AmountCents = 120000 }, CancellationToken.None);
 
-        var overview = await new ListSinkingFunds(_funds).ExecuteAsync(Today, CancellationToken.None);
+        var overview = await List.ExecuteAsync(Today, CancellationToken.None);
 
         overview.Funds.Select(summary => summary.Fund.Id).ShouldBe(["f1", "f2"]);
         overview.Funds[0].SavedCents.ShouldBe(5000);
@@ -188,6 +191,87 @@ public class SinkingFundUseCaseTests
         created.ShouldBeEmpty();
         (await StoredAsync("f1")).NextDueDate.ShouldBe(new DateOnly(2027, 2, 10));
     }
+
+    [Fact]
+    public async Task Roll_RecordsTheEndOfEachCycleAndKeepsAChoiceAlreadyMade()
+    {
+        await Save.ExecuteAsync(Grooming(EveryMonths()), CancellationToken.None);
+        var due = new DateOnly(2026, 12, 10);
+        await _funds.SaveClosureAsync(
+            SinkingFundClosure.Of(await StoredAsync("f1")).Decided(SinkingFundClosureChoice.Reset), CancellationToken.None);
+
+        await Roll.ExecuteAsync(due, CancellationToken.None);
+
+        var closure = (await _funds.ListClosuresAsync(CancellationToken.None)).Single();
+        (closure.DueDate, closure.AmountCents, closure.Choice).ShouldBe((due, 10000L, SinkingFundClosureChoice.Reset));
+    }
+
+    [Fact]
+    public async Task List_AddsUpWhatTheTransactionsSetAsideForEachFund()
+    {
+        await Save.ExecuteAsync(Grooming(EveryMonths()), CancellationToken.None);
+        await SetAsideAsync("d1", new DateOnly(2026, 11, 1), -4000);
+        await SetAsideAsync("w1", new DateOnly(2026, 11, 5), 500);
+
+        var fund = (await List.ExecuteAsync(Today, CancellationToken.None)).Funds.Single();
+
+        (fund.Ledger.HeldCents, fund.Ledger.Pending).ShouldBe((3500L, null));
+    }
+
+    [Fact]
+    public async Task List_AsksWhatToDoWithWhatWasLeftBeyondTheBill()
+    {
+        await Save.ExecuteAsync(Grooming(EveryMonths()), CancellationToken.None);
+        await SetAsideAsync("d1", new DateOnly(2026, 12, 1), -15000);
+        await Roll.ExecuteAsync(new DateOnly(2026, 12, 10), CancellationToken.None);
+
+        var ledger = (await List.ExecuteAsync(new DateOnly(2026, 12, 10), CancellationToken.None)).Funds.Single().Ledger;
+
+        (ledger.HeldCents, ledger.Pending!.Closure.DueDate, ledger.Pending.SurplusCents)
+            .ShouldBe((5000L, new DateOnly(2026, 12, 10), 5000L));
+    }
+
+    [Fact]
+    public async Task Decide_ResetLetsWhatWasLeftGo()
+    {
+        await Save.ExecuteAsync(Grooming(EveryMonths()), CancellationToken.None);
+        await SetAsideAsync("d1", new DateOnly(2026, 12, 1), -15000);
+        await Roll.ExecuteAsync(new DateOnly(2026, 12, 10), CancellationToken.None);
+
+        await new DecideSinkingFundClosure(_funds).ExecuteAsync(
+            new DecideSinkingFundClosureCommand("f1", new DateOnly(2026, 12, 10), SinkingFundClosureChoice.Reset),
+            CancellationToken.None);
+
+        var ledger = (await List.ExecuteAsync(new DateOnly(2026, 12, 10), CancellationToken.None)).Funds.Single().Ledger;
+        (ledger.HeldCents, ledger.Pending).ShouldBe((0L, null));
+    }
+
+    [Fact]
+    public async Task Decide_RejectsACycleEndThatDoesNotExist()
+    {
+        var decide = () => new DecideSinkingFundClosure(_funds).ExecuteAsync(
+            new DecideSinkingFundClosureCommand("f1", new DateOnly(2026, 12, 10), SinkingFundClosureChoice.Reset),
+            CancellationToken.None);
+
+        var exception = await Should.ThrowAsync<ResourceNotFoundException>(decide);
+        exception.Message.ShouldContain("2026-12-10");
+    }
+
+    [Fact]
+    public async Task Delete_KeepsTheTransactionsButUnlinksThem()
+    {
+        await Save.ExecuteAsync(Grooming(EveryMonths()), CancellationToken.None);
+        await SetAsideAsync("d1", new DateOnly(2026, 11, 1), -4000);
+
+        await new DeleteSinkingFund(_funds, _transactions, _unitOfWork).ExecuteAsync("f1", CancellationToken.None);
+
+        (await _transactions.FindAsync("d1", CancellationToken.None))!.SinkingFundId.ShouldBeNull();
+    }
+
+    private Task SetAsideAsync(string id, DateOnly date, long amountCents) =>
+        _transactions.SaveAsync(
+            MoneyTransaction.Create(id, date, "Reserve", "home", "checking", amountCents, sinkingFundId: "f1"),
+            CancellationToken.None);
 
     private static SinkingFundScheduleCommand Monthly(DateOnly nextDue) => EveryMonths(nextDue, interval: 1);
 }

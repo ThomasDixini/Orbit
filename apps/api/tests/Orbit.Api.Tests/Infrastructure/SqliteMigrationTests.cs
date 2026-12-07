@@ -207,6 +207,35 @@ public sealed class SqliteMigrationTests : IDisposable
         (await CountAsync("SELECT COUNT(*) FROM sqlite_master WHERE name = 'investment_balance_entries'")).ShouldBe(1);
     }
 
+    [Fact]
+    public async Task ATransactionsTableWithoutLinks_GainsTheColumnsAndKeepsItsRowsUnlinked()
+    {
+        await MigrateAsync();
+        await using (var connection = await _connections.OpenAsync(CancellationToken.None))
+        {
+            await SqliteCommands.ExecuteAsync(
+                connection,
+                """
+                PRAGMA foreign_keys = OFF;
+                DROP INDEX ix_transactions_sinking_fund;
+                ALTER TABLE transactions DROP COLUMN sinking_fund_id;
+                ALTER TABLE transactions DROP COLUMN investment_id;
+                ALTER TABLE transactions DROP COLUMN investment_quantity_thousandths;
+                ALTER TABLE transactions DROP COLUMN investment_unit_price_cents;
+                INSERT INTO transactions (user_id, id, date, description, category_id, account_id, amount_cents)
+                    VALUES ('u1', 'tx1', '2026-10-05', 'Salary', 'salary', 'checking', 950000);
+                """,
+                CancellationToken.None);
+        }
+
+        await MigrateAsync();
+
+        (await CountAsync(
+            "SELECT COUNT(*) FROM transactions WHERE id = 'tx1' AND sinking_fund_id IS NULL AND investment_id IS NULL"))
+            .ShouldBe(1);
+        (await CountAsync("SELECT COUNT(*) FROM sqlite_master WHERE name = 'ix_transactions_sinking_fund'")).ShouldBe(1);
+    }
+
     // The shape before history was kept: outcomes cascaded with their routine and goals had no archive day.
     private async Task GoBackToHistoryThatCascadesAsync()
     {

@@ -61,4 +61,55 @@ public class MoneyTransactionTests
 
         exception.Message.ShouldContain("\"credit card\"");
     }
+
+    [Fact]
+    public void Create_RejectsAFundAndAnInvestmentTogether()
+    {
+        var exception = Should.Throw<DomainRuleException>(() => MoneyTransaction.Create(
+            "tx1", Day, "Broker", "food", "checking", -100, "ipva", InvestmentLink.Create("petr4", null, null)));
+
+        exception.Message.ShouldContain("\"ipva\"");
+    }
+
+    [Fact]
+    public void Create_RejectsAnIdTooLongForTheInvestmentMovement()
+    {
+        var id = new string('a', MoneyTransaction.MaxLinkedIdLength + 1);
+
+        var create = () => MoneyTransaction.Create(
+            id, Day, "Broker", "food", "checking", -100, investment: InvestmentLink.Create("rdb", null, null));
+
+        Should.Throw<DomainRuleException>(create).Message.ShouldContain($"at most {MoneyTransaction.MaxLinkedIdLength}");
+    }
+
+    [Theory]
+    [InlineData(-40000, 40000)]
+    [InlineData(5000, -5000)]
+    public void SinkingFundCents_SetsAsideMoneyGoingOutAndTakesBackMoneyComingIn(long amountCents, long fundCents)
+    {
+        Groceries(amountCents).SinkingFundCents.ShouldBe(fundCents);
+    }
+
+    [Fact]
+    public void InvestmentMovementId_PrefixesTheTransactionId()
+    {
+        Groceries().InvestmentMovementId.ShouldBe("tx-tx1");
+    }
+
+    [Theory]
+    [InlineData(10_000L, null)]
+    [InlineData(null, 3845L)]
+    [InlineData(0L, 3845L)]
+    public void InvestmentLink_RejectsUnitsWithoutAPriceOrBelowOne(long? quantity, long? price)
+    {
+        var exception = Should.Throw<DomainRuleException>(() => InvestmentLink.Create("petr4", quantity, price));
+
+        exception.Message.ShouldContain("\"petr4\"");
+    }
+
+    [Fact]
+    public void InvestmentLink_WithUnitsAndPriceIsATrade()
+    {
+        InvestmentLink.Create("petr4", 10_000, 3845).IsTrade.ShouldBeTrue();
+    }
 }
