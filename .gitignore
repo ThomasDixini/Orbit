@@ -87,3 +87,7 @@ auth-dev.key
 
 # Personal finance reports (scripts and PDFs with real data)
 relatorios/
+
+# Python bytecode (OpenBot integration scripts)
+__pycache__/
+*.pyc

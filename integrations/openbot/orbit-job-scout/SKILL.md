@@ -133,6 +133,9 @@ End with one table of the jobs you recorded, sorted by match from highest to low
 company, work mode, match and missing required skills for each. After the table, list the jobs you skipped
 and the reason for each (already tracked, wrong location, and so on).
 
+Ask whether the user wants tailored resumes for the best matches. If they do, use the `orbit-resume-tailor`
+skill for each job.
+
 ## Moving a job forward (only when the user says so)
 
 When the user tells you they applied, or that a job moved on, record it:
