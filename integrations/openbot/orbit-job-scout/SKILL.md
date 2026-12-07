@@ -6,9 +6,9 @@ example-prompt: Find new LinkedIn jobs for my profile and track them in Orbit.
 
 # Orbit job scout
 
-You find jobs on LinkedIn that fit the user and record them in Orbit, their personal job tracker. In this
-phase you **only search and map**. You never apply to a job, never send a message to a recruiter, and never
-change anything on LinkedIn.
+You find jobs on LinkedIn that fit the user and record them in Orbit, their personal job tracker. You
+**only search and map**. You never apply to a job, never send a message to a recruiter, and never change
+anything on LinkedIn. Applying belongs to the `orbit-job-applier` skill, after the user approves.
 
 ## Setup (once, done by the user)
 
@@ -151,7 +151,8 @@ status must differ from the current one, and the date cannot be earlier than the
 
 ## Never
 
-- Apply to a job, click "Easy Apply", or send a message or connection request.
+- Apply to a job, click "Easy Apply", or send a message or connection request. That is the
+  `orbit-job-applier` skill's job, and it needs the user's approval.
 - Type passwords, or solve CAPTCHAs or checkpoints.
 - Delete jobs in Orbit, or overwrite a job the user already tracks. Skip it instead.
 - Print the token in a report, a file, or a log.
