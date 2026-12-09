@@ -17,7 +17,9 @@ own careers page, and so on), you leave the link and the resume ready, and the u
 
 They are the same as the `orbit-job-scout` and `orbit-resume-tailor` skills:
 
-- `ORBIT_API_URL` and `ORBIT_TOKEN` reach Orbit.
+- `ORBIT_API_URL` and `ORBIT_TOKEN` reach Orbit. They are not environment variables: start every command
+  that calls Orbit with the two lines from the **Connection** section of the `orbit-job-scout` skill, which
+  read the token from the OpenBot Vault.
 - `~/OpenBot/Shared/resume/out/` holds the resumes. `<name>.docx` is the tailored resume, and `<name>.pdf`
   is the PDF the user exported after checking it.
 - `~/OpenBot/Shared/resume/application-answers.json` holds the user's answers to the usual form questions:

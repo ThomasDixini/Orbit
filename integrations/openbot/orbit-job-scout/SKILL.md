@@ -13,16 +13,36 @@ anything on LinkedIn. Applying belongs to the `orbit-job-applier` skill, after t
 ## Setup (once, done by the user)
 
 1. In Orbit, open **Tokens** in the header, create a token named `OpenBot`, and copy it. It is shown once.
-2. Give this agent two encrypted environment variables:
-   - `ORBIT_API_URL`: where the Orbit API answers. It is `http://localhost:5050/api` for the installed app
-     (`scripts/start-orbit.ps1`) and `http://localhost:5099` for the dev API.
-   - `ORBIT_TOKEN`: the token, which starts with `orbit_pat_`.
-3. Sign in to LinkedIn yourself in this agent's browser profile. **Never type a password**: if LinkedIn
+2. Ask this agent to store it: the agent calls `openbot.request_api_key` with the name `ORBIT_TOKEN`, and the
+   user pastes the token and keeps **All agents (Vault)**, which is encrypted. "Only this agent" stores the
+   token unencrypted, so do not choose it.
+3. Set the API URL in **Connection** below, if it differs from the default.
+4. Sign in to LinkedIn yourself in this agent's browser profile. **Never type a password**: if LinkedIn
    asks for one, or shows a checkpoint or CAPTCHA, stop and hand the browser to the user.
-4. Fill in **Search preferences** below.
+5. Fill in **Search preferences** below.
 
 The token reaches only the job tracker: it can read the user's skills and read and write jobs. Every other
 Orbit route answers 403. If any call answers 401, the token is missing or was revoked: stop and tell the user.
+
+## Connection
+
+OpenBot does not put Vault keys in the environment: it gives the agent the path of the key file, and the
+agent reads the file in its own command. So the Orbit skills load the connection themselves.
+
+- API URL: `http://localhost:5050/api`. That is the installed app (`scripts/start-orbit.ps1`); the dev API
+  answers at `http://localhost:5099`.
+- Token: the Vault key `ORBIT_TOKEN`. Look for it with `list_api_keys`. Only when it is missing, call
+  `openbot.request_api_key` with the name `ORBIT_TOKEN` and wait for the user.
+
+Shell variables do not survive from one command to the next, so **start every command that calls Orbit**
+with these two lines, using the key file's path:
+
+```bash
+ORBIT_API_URL="http://localhost:5050/api"
+ORBIT_TOKEN="$(cat "<path of the ORBIT_TOKEN key file>")"
+```
+
+Every example below assumes those two lines come first. Never `echo` the token or write it to a file.
 
 ## Search preferences (filled in by the user)
 
