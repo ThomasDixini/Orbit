@@ -30,7 +30,9 @@ Every resume is in **Brazilian Portuguese**, like the base resume.
 
 ### 1. Read the job
 
-Get the job from Orbit, with the same `ORBIT_API_URL` and `ORBIT_TOKEN` as the `orbit-job-scout` skill:
+Get the job from Orbit. Start the command with the two lines that load `ORBIT_API_URL` and `ORBIT_TOKEN`
+from the Vault, as the **Connection** section of the `orbit-job-scout` skill shows; every Orbit call in this
+skill needs them:
 
 ```bash
 curl -s -H "Authorization: Bearer $ORBIT_TOKEN" "$ORBIT_API_URL/jobs"
