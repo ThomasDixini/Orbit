@@ -47,12 +47,12 @@ internal static class SqliteJobRows
 
     internal static string ToText(DateOnly day) => day.ToString(DayFormat, CultureInfo.InvariantCulture);
 
-    private static DateTimeOffset ToTime(string text) =>
+    internal static DateTimeOffset ToTime(string text) =>
         DateTimeOffset.Parse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
 
-    private static DateOnly ToDay(string text) => DateOnly.ParseExact(text, DayFormat, CultureInfo.InvariantCulture);
+    internal static DateOnly ToDay(string text) => DateOnly.ParseExact(text, DayFormat, CultureInfo.InvariantCulture);
 
-    private static TEnum ToEnum<TEnum>(string text, string column) where TEnum : struct, Enum
+    internal static TEnum ToEnum<TEnum>(string text, string column) where TEnum : struct, Enum
     {
         if (Enum.IsDefined(typeof(TEnum), text)) return Enum.Parse<TEnum>(text);
         throw new InvalidOperationException(

@@ -101,6 +101,22 @@ export const PT_BR_JOBS: Readonly<Record<string, string>> = {
   'What the market is asking for': 'O que o mercado está pedindo',
   'The requirements of all the jobs you mapped, added up. Mark the skills you already have to see your coverage and what to study first.':
     'Os requisitos de todas as vagas que você mapeou, somados. Marque as skills que você já tem para ver sua cobertura e o que estudar primeiro.',
+  'The requirements of the jobs the OpenBot scout saw on the market, each job counted once even when posted on two sites. Mark the skills you already have to see your coverage and what to study first.':
+    'Os requisitos das vagas que o scout do OpenBot viu no mercado, cada vaga contada uma vez mesmo quando publicada em dois sites. Marque as skills que você já tem para ver sua cobertura e o que estudar primeiro.',
+  'Which jobs to add up': 'Quais vagas somar',
+  'My jobs': 'Minhas vagas',
+  Market: 'Mercado',
+  'Period seen on the market': 'Período visto no mercado',
+  'Last {count} days': 'Últimos {count} dias',
+  'Where the jobs hire': 'Onde as vagas contratam',
+  Everywhere: 'Todos os lugares',
+  Brazil: 'Brasil',
+  Abroad: 'Exterior',
+  'Could not load the market.': 'Não foi possível carregar o mercado.',
+  'No job seen on the market in this period. The OpenBot scout records here the jobs it finds.':
+    'Nenhuma vaga vista no mercado neste período. O scout do OpenBot registra aqui as vagas que encontra.',
+  'Based on 1 job seen on the market.': 'Com base em 1 vaga vista no mercado.',
+  'Based on {count} jobs seen on the market.': 'Com base em {count} vagas vistas no mercado.',
   'Which jobs to consider': 'Quais vagas considerar',
   'All jobs': 'Todas as vagas',
   'Only where I advanced': 'Só onde avancei',

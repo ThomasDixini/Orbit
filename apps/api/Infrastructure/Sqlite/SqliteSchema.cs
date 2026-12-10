@@ -32,6 +32,7 @@ internal static class SqliteSchema
         "investment_trades", "investment_incomes", "investment_balance_entries", "investment_month_prices", "investment_notes", "investment_analyses", "period_rates", "income_split", "income_split_parts",
         "income_split_categories", "income_split_moves", "notes",
         "job_applications", "job_requirements", "job_status_changes", "owned_skills",
+        "job_postings", "job_posting_requirements",
     ];
 
     /// <summary>

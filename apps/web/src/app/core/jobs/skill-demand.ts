@@ -1,5 +1,5 @@
 import { requirementMatch } from './job-progress';
-import { JobApplication, RequirementLevel, skillKey } from './jobs';
+import { RequirementLevel, WithRequirements, skillKey } from './jobs';
 
 /** How much the jobs ask for one skill. */
 export interface SkillDemand {
@@ -48,7 +48,7 @@ interface SkillOfJob {
  * @example skillRanking(jobs, new Set(['c#']))[0] // { key: 'c#', name: 'C#', requiredIn: 3, ... }
  */
 export function skillRanking(
-  jobs: readonly JobApplication[],
+  jobs: readonly WithRequirements[],
   ownedKeys: ReadonlySet<string>,
 ): readonly SkillDemand[] {
   const byKey = new Map<string, SkillDemand>();
@@ -65,7 +65,7 @@ export function skillRanking(
  * @example missingSkills(jobs, owned).map((skill) => skill.name) // ['Docker']
  */
 export function missingSkills(
-  jobs: readonly JobApplication[],
+  jobs: readonly WithRequirements[],
   ownedKeys: ReadonlySet<string>,
 ): readonly SkillDemand[] {
   return skillRanking(jobs, ownedKeys).filter((skill) => !skill.owned);
@@ -76,7 +76,7 @@ export function missingSkills(
  * @example studyPriorities(jobs, owned)[0].weight // 5
  */
 export function studyPriorities(
-  jobs: readonly JobApplication[],
+  jobs: readonly WithRequirements[],
   ownedKeys: ReadonlySet<string>,
 ): readonly StudyPriority[] {
   return missingSkills(jobs, ownedKeys)
@@ -88,7 +88,7 @@ export function studyPriorities(
  * Pairs of skills listed by the same job, most frequent first.
  * @example skillPairs(jobs)[0] // { first: 'C#', second: 'SQL', count: 3 }
  */
-export function skillPairs(jobs: readonly JobApplication[]): readonly SkillPair[] {
+export function skillPairs(jobs: readonly WithRequirements[]): readonly SkillPair[] {
   const names = new Map(skillRanking(jobs, new Set()).map((skill) => [skill.key, skill.name]));
   const counts = new Map<string, SkillPair>();
   for (const job of jobs) {
@@ -108,7 +108,7 @@ export function skillPairs(jobs: readonly JobApplication[]): readonly SkillPair[
  * @example skillCoverage(jobs, owned).average // 0.75
  */
 export function skillCoverage(
-  jobs: readonly JobApplication[],
+  jobs: readonly WithRequirements[],
   ownedKeys: ReadonlySet<string>,
 ): SkillCoverage {
   const shares = jobs.map((job) => coveredShare(job, ownedKeys));
@@ -123,13 +123,13 @@ export function skillCoverage(
   };
 }
 
-function coveredShare(job: JobApplication, ownedKeys: ReadonlySet<string>): number {
+function coveredShare(job: WithRequirements, ownedKeys: ReadonlySet<string>): number {
   const { met, total } = requirementMatch(job, ownedKeys);
   return total === 0 ? 1 : met / total;
 }
 
 /** The distinct skills of one job; a skill listed twice counts once, as required if either says so. */
-function skillsOf(job: JobApplication): readonly SkillOfJob[] {
+function skillsOf(job: WithRequirements): readonly SkillOfJob[] {
   const byKey = new Map<string, SkillOfJob>();
   for (const requirement of job.requirements) {
     const key = skillKey(requirement.name);

@@ -109,6 +109,38 @@ public sealed class AccessTokenEndpointsTests : IDisposable
     }
 
     [Fact]
+    public async Task AToken_SavesAndListsJobPostings()
+    {
+        var agent = await AgentClientAsync();
+        var posting = new
+        {
+            title = "Backend dev",
+            company = "Acme",
+            source = "linkedIn",
+            workMode = "remote",
+            country = "BR",
+            language = "pt",
+            requirements = Array.Empty<object>(),
+            seenOn = "2026-11-03",
+        };
+
+        var saved = await agent.PutAsJsonAsync("/job-postings/li-1", posting);
+        var listed = await agent.GetAsync("/job-postings?since=2026-11-01");
+
+        (saved.StatusCode, listed.StatusCode).ShouldBe((HttpStatusCode.OK, HttpStatusCode.OK));
+    }
+
+    [Fact]
+    public async Task AToken_CannotDeleteAJobPosting()
+    {
+        var agent = await AgentClientAsync();
+
+        var deleted = await agent.DeleteAsync("/job-postings/li-1");
+
+        deleted.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
     public async Task AToken_IsForbiddenOutsideTheJobTracker()
     {
         var agent = await AgentClientAsync();

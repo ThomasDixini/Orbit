@@ -71,3 +71,38 @@ export async function removeOwnedSkill(request: APIRequestContext, name: string)
   const response = await request.delete(`/api/owned-skills?name=${encodeURIComponent(name)}`);
   expect(response.ok()).toBe(true);
 }
+
+export interface SeededPosting {
+  readonly title: string;
+  readonly company: string;
+  readonly source: 'linkedIn' | 'companySite';
+  readonly requirements: readonly {
+    readonly name: string;
+    readonly level: 'required' | 'desired';
+  }[];
+}
+
+/**
+ * Records a job seen on the market straight through the API, seen today, and gives back its id.
+ * @example const id = await createPosting(request, { title: 'Dev', company: 'Acme', source: 'linkedIn', requirements: [] })
+ */
+export async function createPosting(
+  request: APIRequestContext,
+  posting: SeededPosting,
+): Promise<string> {
+  const id = randomUUID();
+  const response = await request.put(`/api/job-postings/${id}`, {
+    data: { ...posting, workMode: 'remote', country: 'BR', language: 'pt', seenOn: isoDayAgo(0) },
+  });
+  expect(response.ok(), await response.text()).toBe(true);
+  return id;
+}
+
+/**
+ * Deletes a market posting through the API.
+ * @example await deletePosting(request, id)
+ */
+export async function deletePosting(request: APIRequestContext, id: string): Promise<void> {
+  const response = await request.delete(`/api/job-postings/${id}`);
+  expect(response.ok()).toBe(true);
+}
