@@ -84,7 +84,8 @@ the file is missing, show the user this example, ask for their values, and write
   "apply": {
     "channels": ["linkedIn", "indeed", "glassdoor", "gupy", "companySite", "email"],
     "dailyLimit": 10
-  }
+  },
+  "followup": { "followUpAfterDays": 7, "staleAfterDays": 30, "maxFollowUps": 2, "inboxDays": 14 }
 }
 ```
 
@@ -97,6 +98,8 @@ the file is missing, show the user this example, ask for their values, and write
 - `funnel`: which mapped jobs also go to the funnel (see step 6).
 - `apply`: where the `orbit-job-applier` skill may apply, and how many applications a day. This skill does not
   read it.
+- `followup`: when the `orbit-job-followup` skill follows up a quiet application, and when it gives up. This skill
+  does not read it.
 
 ## Workflow
 
