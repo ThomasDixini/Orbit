@@ -80,6 +80,10 @@ the file is missing, show the user this example, ask for their values, and write
     "workModes": ["remote", "hybrid"],
     "countries": ["BR", "US", "PT", "CA", "DE", "IE"],
     "seniorities": ["mid", "senior"]
+  },
+  "apply": {
+    "channels": ["linkedIn", "indeed", "glassdoor", "gupy", "companySite", "email"],
+    "dailyLimit": 10
   }
 }
 ```
@@ -91,6 +95,8 @@ the file is missing, show the user this example, ask for their values, and write
   Give `company` when the slug is not the company's name.
 - `browser.sites`: the sites the user chose for the browser search. Visit only those.
 - `funnel`: which mapped jobs also go to the funnel (see step 6).
+- `apply`: where the `orbit-job-applier` skill may apply, and how many applications a day. This skill does not
+  read it.
 
 ## Workflow
 
