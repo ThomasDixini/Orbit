@@ -18,7 +18,8 @@ from send_application import SENT_LOG, Mailer, ResumeFolder, main
 
 PDF_NAME = "Ana Lima - Acme - li-1.pdf"
 PDF_BYTES = b"%PDF-1.7 fake resume"
-PASSWORD = "abcd efgh ijkl mnop"
+# A made-up Vault key, spaced as Google shows app passwords; the script must drop the spaces.
+VAULT_KEY = "abcd efgh ijkl mnop"
 
 
 def load_tests(loader: unittest.TestLoader, tests: unittest.TestSuite, ignore: str | None) -> unittest.TestSuite:
@@ -50,14 +51,14 @@ class ResumeFolderOnDisk:
         (self.root / "mail").mkdir()
         (self.root / "out" / PDF_NAME).write_bytes(PDF_BYTES)
         (self.root / "mail" / "li-1.txt").write_text("Olá, segue meu currículo.\n", encoding="utf-8")
-        self.password_file = self.root.parent / f"{self.root.name}-key"
-        self.password_file.write_text(PASSWORD, encoding="utf-8")
+        self.key_file = self.root.parent / f"{self.root.name}-key"
+        self.key_file.write_text(VAULT_KEY, encoding="utf-8")
 
     def arguments(self, **overrides: str) -> list[str]:
         values = {
             "--job-id": "li-1", "--to": "vagas@acme.com.br", "--subject": "Candidatura: Dev .NET - Ana Lima",
             "--body-file": "mail/li-1.txt", "--attachment": f"out/{PDF_NAME}", "--from-address": "ana@example.com",
-            "--from-name": "Ana Lima", "--password-file": str(self.password_file), **overrides,
+            "--from-name": "Ana Lima", "--password-file": str(self.key_file), **overrides,
         }
         return [part for option, value in values.items() if value is not None for part in (option, value)]
 
@@ -68,7 +69,7 @@ class ResumeFolderOnDisk:
         return code, json.loads(output.getvalue())
 
     def close(self) -> None:
-        self.password_file.unlink(missing_ok=True)
+        self.key_file.unlink(missing_ok=True)
         self._folder.cleanup()
 
 
