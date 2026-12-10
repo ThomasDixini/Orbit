@@ -179,8 +179,8 @@ export class TransactionForm {
     return known.find((investment) => investment.id === id)?.name ?? '';
   });
   protected readonly linkedUnits = computed(() => {
-    const thousandths = this.investmentLink()?.quantityThousandths;
-    return thousandths === undefined ? '' : quantityText(thousandths);
+    const billionths = this.investmentLink()?.quantityBillionths;
+    return billionths === undefined ? '' : quantityText(billionths);
   });
   protected readonly isPickingCard = signal(false);
   protected readonly paidCardId = linkedSignal(() => this.cards()[0]?.id ?? '');

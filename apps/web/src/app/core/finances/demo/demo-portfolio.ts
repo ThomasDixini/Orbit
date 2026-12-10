@@ -9,7 +9,7 @@ import {
   tradeTotalCents,
 } from '../investments';
 import { balanceEffectCents } from '../balance-statement';
-import { isBalanceTracked } from '../investments';
+import { BILLIONTHS_PER_UNIT, isBalanceTracked } from '../investments';
 import { monthKeys } from '../period';
 import { daysBetweenDays, monthEnd } from './demo-dates';
 
@@ -22,10 +22,9 @@ const DAYS_PER_YEAR = 365;
 const MONTHS_PER_YEAR = 12;
 const HISTORY_MONTHS = 24;
 const PERCENT = 100;
-const THOUSANDTHS = 1000;
 
 interface Holding {
-  quantityThousandths: number;
+  quantityBillionths: number;
   costCents: number;
 }
 
@@ -57,7 +56,7 @@ export function portfolioAt(input: {
       costCents,
       valueCents,
       unpricedCount: lines.filter(
-        (line) => line.quantityThousandths > 0 && line.valueCents === undefined,
+        (line) => line.quantityBillionths > 0 && line.valueCents === undefined,
       ).length,
       incomeCents,
       incomeLast12MonthsCents: sum(
@@ -90,13 +89,13 @@ function lineOf(
   const holding = holdingOf(trades.filter((trade) => trade.investmentId === investment.id));
   const price = priceOn(investment.id, asOf);
   const valueCents =
-    price === undefined ? undefined : tradeTotalCents(holding.quantityThousandths, price);
+    price === undefined ? undefined : tradeTotalCents(holding.quantityBillionths, price);
   return {
     investment: {
       ...investment,
       price: price === undefined ? undefined : { cents: price, on: asOf },
     },
-    quantityThousandths: holding.quantityThousandths,
+    quantityBillionths: holding.quantityBillionths,
     costCents: holding.costCents,
     valueCents,
     gainCents: valueCents === undefined ? undefined : valueCents - holding.costCents,
@@ -155,7 +154,7 @@ function balanceLineOf(
   );
   return {
     investment,
-    quantityThousandths: balance > 0 ? THOUSANDTHS : 0,
+    quantityBillionths: balance > 0 ? BILLIONTHS_PER_UNIT : 0,
     costCents: principal,
     valueCents: balance,
     gainCents: balance > 0 ? balance - principal : undefined,
@@ -164,16 +163,16 @@ function balanceLineOf(
 }
 
 function holdingOf(trades: readonly Trade[]): Holding {
-  const holding: Holding = { quantityThousandths: 0, costCents: 0 };
+  const holding: Holding = { quantityBillionths: 0, costCents: 0 };
   for (const trade of [...trades].sort((first, second) => first.date.localeCompare(second.date))) {
     if (trade.kind === 'buy') {
-      holding.quantityThousandths += trade.quantityThousandths;
-      holding.costCents += tradeTotalCents(trade.quantityThousandths, trade.unitPriceCents);
+      holding.quantityBillionths += trade.quantityBillionths;
+      holding.costCents += tradeTotalCents(trade.quantityBillionths, trade.unitPriceCents);
     } else {
       const average =
-        holding.quantityThousandths === 0 ? 0 : holding.costCents / holding.quantityThousandths;
-      holding.costCents -= Math.round(average * trade.quantityThousandths);
-      holding.quantityThousandths -= trade.quantityThousandths;
+        holding.quantityBillionths === 0 ? 0 : holding.costCents / holding.quantityBillionths;
+      holding.costCents -= Math.round(average * trade.quantityBillionths);
+      holding.quantityBillionths -= trade.quantityBillionths;
     }
   }
   return holding;
@@ -184,7 +183,7 @@ function cdiGainOf(trades: readonly Trade[], asOf: string): number {
   return Math.round(
     sum(
       trades.map((trade) => {
-        const money = tradeTotalCents(trade.quantityThousandths, trade.unitPriceCents);
+        const money = tradeTotalCents(trade.quantityBillionths, trade.unitPriceCents);
         const growth =
           (1 + CDI_PER_YEAR) ** (daysBetweenDays(trade.date, asOf) / DAYS_PER_YEAR) - 1;
         return (trade.kind === 'buy' ? money : -money) * growth;
@@ -216,12 +215,12 @@ function historyOf(input: {
         const price = priceOn(investment.id, end);
         return price === undefined
           ? holding.costCents
-          : tradeTotalCents(holding.quantityThousandths, price);
+          : tradeTotalCents(holding.quantityBillionths, price);
       }),
     );
     const appliedCents = sum(
       upTo.map((trade) => {
-        const money = tradeTotalCents(trade.quantityThousandths, trade.unitPriceCents);
+        const money = tradeTotalCents(trade.quantityBillionths, trade.unitPriceCents);
         return trade.kind === 'buy' ? money : -money;
       }),
     );
@@ -251,7 +250,7 @@ function demoCdiGain(
     cents * ((1 + monthlyRate) ** (monthNumber(end) - monthNumber(date) + 1) - 1);
   const bought = sum(
     trades.map((trade) => {
-      const money = tradeTotalCents(trade.quantityThousandths, trade.unitPriceCents);
+      const money = tradeTotalCents(trade.quantityBillionths, trade.unitPriceCents);
       return growth(trade.date, trade.kind === 'buy' ? money : -money);
     }),
   );
@@ -277,5 +276,5 @@ function percentOf(part: number, whole: number): number {
 
 /** Units as a plain count, for the demo data that is written with whole numbers of units. */
 export function units(count: number): number {
-  return count * THOUSANDTHS;
+  return count * BILLIONTHS_PER_UNIT;
 }

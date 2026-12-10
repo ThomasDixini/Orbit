@@ -10,7 +10,7 @@ import { InvestmentNotes } from './investment-notes';
 
 const LINE: PortfolioLine = {
   investment: { id: 'petr4', name: 'PETR4', kind: 'stock' },
-  quantityThousandths: 1000,
+  quantityBillionths: 1_000_000_000,
   costCents: 1000,
   incomeCents: 0,
 };

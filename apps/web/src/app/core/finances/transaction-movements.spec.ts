@@ -18,7 +18,11 @@ function transactionOf(overrides: Partial<Transaction> = {}): Transaction {
     categoryId: 'investments',
     accountId: 'checking',
     amountCents: -38_450,
-    investment: { investmentId: 'petr4', quantityThousandths: 10_000, unitPriceCents: 3_845 },
+    investment: {
+      investmentId: 'petr4',
+      quantityBillionths: 10_000_000_000,
+      unitPriceCents: 3_845,
+    },
     ...overrides,
   };
 }
@@ -47,7 +51,7 @@ describe('transactionMovement', () => {
         investmentId: 'petr4',
         date: '2026-11-03',
         kind: 'buy',
-        quantityThousandths: 10_000,
+        quantityBillionths: 10_000_000_000,
         unitPriceCents: 3_845,
       },
     });
@@ -95,12 +99,12 @@ describe('transactionMovement', () => {
 
 describe('suggestedUnitPriceCents', () => {
   it('divides the amount by the units, rounded to the cent', () => {
-    expect(suggestedUnitPriceCents(-10_000, 3_000)).toBe(3_333);
+    expect(suggestedUnitPriceCents(-10_000, 3_000_000_000)).toBe(3_333);
   });
 
   it('is 0 while the amount or the units are missing', () => {
     expect([
-      suggestedUnitPriceCents(0, 1_000),
+      suggestedUnitPriceCents(0, 1_000_000_000),
       suggestedUnitPriceCents(10_000, undefined),
       suggestedUnitPriceCents(10_000, -1),
     ]).toEqual([0, 0, 0]);

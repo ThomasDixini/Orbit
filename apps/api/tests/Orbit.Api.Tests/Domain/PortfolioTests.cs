@@ -16,7 +16,7 @@ public class PortfolioTests
         Investment.Create("petr4", "PETR4", InvestmentKind.Stock, priceCents is { } cents ? PricePoint.Create(cents, January6) : null);
 
     private static InvestmentTrade Buy100At10() =>
-        InvestmentTrade.Create("t1", "petr4", January2, TradeKind.Buy, 100_000, 1000);
+        InvestmentTrade.Create("t1", "petr4", January2, TradeKind.Buy, 100_000_000_000, 1000);
 
     private static Portfolio Build(
         Investment investment, IReadOnlyList<InvestmentTrade> trades, IReadOnlyList<InvestmentIncome>? incomes = null) =>
@@ -42,7 +42,7 @@ public class PortfolioTests
     [Fact]
     public void Line_AClosedPositionIsWorthNothingAndNeedsNoPrice()
     {
-        var sale = InvestmentTrade.Create("t2", "petr4", January6, TradeKind.Sell, 100_000, 1100);
+        var sale = InvestmentTrade.Create("t2", "petr4", January6, TradeKind.Sell, 100_000_000_000, 1100);
 
         var portfolio = Build(Petr4(null), [Buy100At10(), sale]);
 
@@ -67,7 +67,7 @@ public class PortfolioTests
     public void Lines_AreOrderedByValueLargestFirst()
     {
         var small = Investment.Create("small", "Small", InvestmentKind.Fund, PricePoint.Create(100, January6));
-        var smallBuy = InvestmentTrade.Create("s1", "small", January2, TradeKind.Buy, 1000, 100);
+        var smallBuy = InvestmentTrade.Create("s1", "small", January2, TradeKind.Buy, 1_000_000_000, 100);
 
         var portfolio = Portfolio.Build([small, Petr4(1200)], [smallBuy, Buy100At10()], [], January6, TwoDaysOfCdi);
 

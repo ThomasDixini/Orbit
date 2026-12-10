@@ -1,10 +1,10 @@
 import { closedInvestmentIds } from './investments-analytics';
 import { Portfolio, PortfolioLine } from './investments';
 
-function line(id: string, quantityThousandths: number): PortfolioLine {
+function line(id: string, quantityBillionths: number): PortfolioLine {
   return {
     investment: { id, name: id.toUpperCase(), kind: 'fixedIncome' },
-    quantityThousandths,
+    quantityBillionths,
     costCents: 0,
     incomeCents: 0,
   };
@@ -18,7 +18,7 @@ const PORTFOLIO: Pick<Portfolio, 'lines' | 'trades' | 'incomes' | 'balanceEntrie
       investmentId: 'held',
       date: '2026-01-01',
       kind: 'buy',
-      quantityThousandths: 1000,
+      quantityBillionths: 1_000_000_000,
       unitPriceCents: 100,
     },
     {
@@ -26,7 +26,7 @@ const PORTFOLIO: Pick<Portfolio, 'lines' | 'trades' | 'incomes' | 'balanceEntrie
       investmentId: 'sold',
       date: '2026-01-01',
       kind: 'buy',
-      quantityThousandths: 1000,
+      quantityBillionths: 1_000_000_000,
       unitPriceCents: 100,
     },
     {
@@ -34,7 +34,7 @@ const PORTFOLIO: Pick<Portfolio, 'lines' | 'trades' | 'incomes' | 'balanceEntrie
       investmentId: 'sold',
       date: '2026-02-01',
       kind: 'sell',
-      quantityThousandths: 1000,
+      quantityBillionths: 1_000_000_000,
       unitPriceCents: 100,
     },
   ],

@@ -13,7 +13,7 @@ public class PortfolioHistoryTests
         Investment.Create("petr4", "PETR4", InvestmentKind.Stock, price);
 
     private static InvestmentTrade Buy100At10() =>
-        InvestmentTrade.Create("t1", "petr4", January2, TradeKind.Buy, 100_000, 1000);
+        InvestmentTrade.Create("t1", "petr4", January2, TradeKind.Buy, 100_000_000_000, 1000);
 
     private static MonthEndPrice Close(string month, long cents) => new("PETR4", month, cents);
 
@@ -69,7 +69,7 @@ public class PortfolioHistoryTests
     public void Build_ValuesAnAssetWithNoQuoteAtThePricesTypedForIt()
     {
         var fixedIncome = Investment.Create("cdb", "CDB Pós", InvestmentKind.Stock, null);
-        var buy = InvestmentTrade.Create("t1", "cdb", January2, TradeKind.Buy, 100_000, 1000);
+        var buy = InvestmentTrade.Create("t1", "cdb", January2, TradeKind.Buy, 100_000_000_000, 1000);
         var typed = new[]
         {
             InvestmentMonthPrice.Create("cdb", "2026-01", 3100),
@@ -124,7 +124,7 @@ public class PortfolioHistoryTests
     public void Build_DoesNotUseAPriceFromAnInvestmentWithoutAQuoteSymbol()
     {
         var fixedIncome = Investment.Create("cdb", "CDB Bank", InvestmentKind.FixedIncome, null);
-        var buy = InvestmentTrade.Create("t1", "cdb", January2, TradeKind.Buy, 1_000, 100_000);
+        var buy = InvestmentTrade.Create("t1", "cdb", January2, TradeKind.Buy, 1_000_000_000, 100_000);
 
         var points = PortfolioHistory.Build([fixedIncome], [buy], [], [new MonthEndPrice("CDB", "2026-01", 5)], NoCdi, March10);
 
@@ -135,8 +135,8 @@ public class PortfolioHistoryTests
     public void Build_ReturnOfAFullyRedeemedInvestmentIsWorkedOutOnWhatWasPutIn()
     {
         var cdb = Investment.Create("cdb", "CDB", InvestmentKind.FixedIncome, null);
-        var buy = InvestmentTrade.Create("t1", "cdb", January2, TradeKind.Buy, 1000, 15_000);
-        var sell = InvestmentTrade.Create("t2", "cdb", new DateOnly(2026, 3, 5), TradeKind.Sell, 1000, 15_879);
+        var buy = InvestmentTrade.Create("t1", "cdb", January2, TradeKind.Buy, 1_000_000_000, 15_000);
+        var sell = InvestmentTrade.Create("t2", "cdb", new DateOnly(2026, 3, 5), TradeKind.Sell, 1_000_000_000, 15_879);
 
         var points = PortfolioHistory.Build([cdb], [buy, sell], [], [], NoCdi, March10);
 

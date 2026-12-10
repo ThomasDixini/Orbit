@@ -16,7 +16,7 @@ const BUY_MORE: TradeDraft = {
   investmentId: 'petr4',
   date: '2026-11-03',
   kind: 'buy',
-  quantityThousandths: 10000,
+  quantityBillionths: 10_000_000_000,
   unitPriceCents: 1200,
 };
 
@@ -164,7 +164,7 @@ describe('InvestmentsStore import', () => {
           investmentId: 'import-inv-vino11',
           date: '2026-10-10',
           kind: 'buy' as const,
-          quantityThousandths: 10000,
+          quantityBillionths: 10_000_000_000,
           unitPriceCents: 500,
         },
       },

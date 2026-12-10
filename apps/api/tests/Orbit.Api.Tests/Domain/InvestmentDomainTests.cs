@@ -30,15 +30,24 @@ public class InvestmentDomainTests
     [Fact]
     public void Trade_TotalIsUnitsTimesPriceRoundedToTheCent()
     {
-        var trade = Trade("t1", TradeKind.Buy, quantity: 2_500, priceCents: 1001);
+        var trade = Trade("t1", TradeKind.Buy, quantity: 2_500_000_000, priceCents: 1001);
 
         trade.TotalCents.ShouldBe(2503);
     }
 
+    [Fact]
+    public void Trade_KeepsASliceOfABitcoinDownToTheBillionthOfAUnit()
+    {
+        // 0.000031485 BTC at R$ 500,000.00 a bitcoin.
+        var trade = Trade("t1", TradeKind.Buy, quantity: 31_485, priceCents: 50_000_000);
+
+        (trade.QuantityBillionths, trade.TotalCents).ShouldBe((31_485L, 1574L));
+    }
+
     [Theory]
     [InlineData(0, 100)]
-    [InlineData(100, 0)]
-    [InlineData(InvestmentTrade.MaxQuantityThousandths + 1, 100)]
+    [InlineData(100_000_000, 0)]
+    [InlineData(InvestmentTrade.MaxQuantityBillionths + 1, 100)]
     public void Trade_RejectsAQuantityOrPriceOutsideTheLimits(long quantity, long price)
     {
         Should.Throw<DomainRuleException>(() => Trade("t1", TradeKind.Buy, quantity, price));
@@ -54,9 +63,9 @@ public class InvestmentDomainTests
     [Fact]
     public void Position_BuysAddUnitsAndCost()
     {
-        var position = Position.Replay("petr4", [Trade("a", TradeKind.Buy, 100_000, 1000), Trade("b", TradeKind.Buy, 100_000, 1200)]);
+        var position = Position.Replay("petr4", [Trade("a", TradeKind.Buy, 100_000_000_000, 1000), Trade("b", TradeKind.Buy, 100_000_000_000, 1200)]);
 
-        position.ShouldBe(new Position(200_000, 220_000));
+        position.ShouldBe(new Position(200_000_000_000, 220_000));
     }
 
     [Fact]
@@ -64,24 +73,24 @@ public class InvestmentDomainTests
     {
         var position = Position.Replay(
             "petr4",
-            [Trade("a", TradeKind.Buy, 100_000, 1000), Trade("b", TradeKind.Sell, 40_000, 1500, January2.AddDays(5))]);
+            [Trade("a", TradeKind.Buy, 100_000_000_000, 1000), Trade("b", TradeKind.Sell, 40_000_000_000, 1500, January2.AddDays(5))]);
 
-        position.ShouldBe(new Position(60_000, 60_000));
+        position.ShouldBe(new Position(60_000_000_000, 60_000));
     }
 
     [Fact]
     public void Position_ASaleOnTheDayOfTheBuyIsReplayedAfterIt()
     {
-        var position = Position.Replay("petr4", [Trade("sell", TradeKind.Sell, 10_000, 1000), Trade("buy", TradeKind.Buy, 10_000, 1000)]);
+        var position = Position.Replay("petr4", [Trade("sell", TradeKind.Sell, 10_000_000_000, 1000), Trade("buy", TradeKind.Buy, 10_000_000_000, 1000)]);
 
-        position.QuantityThousandths.ShouldBe(0);
+        position.QuantityBillionths.ShouldBe(0);
     }
 
     [Fact]
     public void Position_RejectsSellingMoreThanWasHeld()
     {
         var exception = Should.Throw<DomainRuleException>(() =>
-            Position.Replay("petr4", [Trade("a", TradeKind.Buy, 10_000, 1000), Trade("b", TradeKind.Sell, 20_000, 1000, January2.AddDays(1))]));
+            Position.Replay("petr4", [Trade("a", TradeKind.Buy, 10_000_000_000, 1000), Trade("b", TradeKind.Sell, 20_000_000_000, 1000, January2.AddDays(1))]));
 
         exception.Message.ShouldContain("20000");
     }
