@@ -44,6 +44,11 @@ export interface JobRequirement {
   readonly level: RequirementLevel;
 }
 
+/** Anything that lists skill requirements: a job in the funnel or a posting seen on the market. */
+export interface WithRequirements {
+  readonly requirements: readonly JobRequirement[];
+}
+
 /** The job entering a status on an ISO day (`yyyy-MM-dd`). */
 export interface JobStatusChange {
   readonly status: JobStatus;

@@ -1,0 +1,29 @@
+<div class="filters">
+  <fieldset class="chips">
+    <legend class="ui-visually-hidden">{{ 'Period seen on the market' | t }}</legend>
+    @for (option of periods; track option) {
+      <button
+        class="ui-chip"
+        type="button"
+        [attr.aria-pressed]="option === period()"
+        (click)="period.set(option)"
+      >
+        {{ 'Last {count} days' | t: { count: option } }}
+      </button>
+    }
+  </fieldset>
+
+  <fieldset class="chips">
+    <legend class="ui-visually-hidden">{{ 'Where the jobs hire' | t }}</legend>
+    @for (option of regions; track option) {
+      <button
+        class="ui-chip"
+        type="button"
+        [attr.aria-pressed]="option === region()"
+        (click)="region.set(option)"
+      >
+        {{ regionLabels[option] | t }}
+      </button>
+    }
+  </fieldset>
+</div>

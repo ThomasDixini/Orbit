@@ -6,6 +6,12 @@ import { fakeSession } from '../../../core/auth/fake-auth-gateway';
 import { SessionStore } from '../../../core/auth/session-store';
 import { provideFakeBackupGateway } from '../../../core/backups/fake-backup-gateway';
 import { provideFakeAccessTokensGateway } from '../../../core/access-tokens/fake-access-tokens-gateway';
+import { Clock } from '../../../core/calendar/clock';
+import {
+  FakeJobPostingsGateway,
+  postingFor,
+  provideFakeJobPostingsGateway,
+} from '../../../core/jobs/fake-job-postings-gateway';
 import { FakeJobsGateway } from '../../../core/jobs/fake-jobs-gateway';
 import { JobsGateway } from '../../../core/jobs/jobs-gateway';
 import { FakeNotesGateway } from '../../../core/routines/fake-notes-gateway';
@@ -16,14 +22,27 @@ interface Opened {
   readonly element: HTMLElement;
   readonly gateway: FakeJobsGateway;
   readonly notes: FakeNotesGateway;
+  readonly postings: FakeJobPostingsGateway;
+}
+
+/** Today is 9 December 2026, so the last 30 days start on 10 November. */
+class FixedClock extends Clock {
+  override now(): Date {
+    return new Date(2026, 11, 9, 10, 0);
+  }
 }
 
 async function openSkills(
-  prepare: (gateway: FakeJobsGateway, notes: FakeNotesGateway) => void = () => undefined,
+  prepare: (
+    gateway: FakeJobsGateway,
+    notes: FakeNotesGateway,
+    postings: FakeJobPostingsGateway,
+  ) => void = () => undefined,
 ): Promise<Opened> {
   const gateway = new FakeJobsGateway();
   const notes = new FakeNotesGateway();
-  prepare(gateway, notes);
+  const postings = new FakeJobPostingsGateway();
+  prepare(gateway, notes, postings);
   TestBed.configureTestingModule({
     providers: [
       provideRouter(routes),
@@ -31,12 +50,14 @@ async function openSkills(
       provideFakeAccessTokensGateway(),
       { provide: JobsGateway, useValue: gateway },
       { provide: NotesGateway, useValue: notes },
+      { provide: Clock, useValue: new FixedClock() },
+      provideFakeJobPostingsGateway(postings),
     ],
   });
   TestBed.inject(SessionStore).start(fakeSession(), false);
   const harness = await RouterTestingHarness.create('/jobs/skills');
   harness.detectChanges();
-  return { element: harness.routeNativeElement as HTMLElement, gateway, notes };
+  return { element: harness.routeNativeElement as HTMLElement, gateway, notes, postings };
 }
 
 function texts(element: HTMLElement, selector: string): string[] {
@@ -228,5 +249,106 @@ describe('Skills page', () => {
 
     expect(element.textContent).toContain('No jobs yet. Add the first job you are applying to.');
     expect(element.querySelector('app-skills-filters')).toBeNull();
+  });
+});
+
+describe('Skills page on the market', () => {
+  it('asks for no posting until the market is chosen', async () => {
+    const { postings } = await openSkills();
+
+    expect(postings.askedSince).toEqual([]);
+  });
+
+  it('adds up the postings of the last 30 days when the market is chosen', async () => {
+    const { element, postings } = await openSkills();
+
+    clickText(element, 'Market');
+
+    expect(postings.askedSince).toEqual(['2026-11-10']);
+    expect(element.querySelector('.sample')?.textContent?.trim()).toBe(
+      'Based on 3 jobs seen on the market.',
+    );
+    expect(skillNames(element)).toEqual(['Azure', 'C#', 'AWS', 'Docker', 'English']);
+    expect(element.querySelector('app-skills-filters')).toBeNull();
+    expect(element.querySelector('.description')?.textContent?.trim()).toContain(
+      'the jobs the OpenBot scout saw on the market',
+    );
+  });
+
+  it('counts only the jobs abroad', async () => {
+    const { element } = await openSkills();
+    clickText(element, 'Market');
+
+    clickText(element, 'Abroad');
+
+    expect(skillNames(element)).toEqual(['AWS', 'C#', 'English']);
+  });
+
+  it('counts only the jobs in Brazil', async () => {
+    const { element } = await openSkills();
+    clickText(element, 'Market');
+
+    clickText(element, 'Brazil');
+
+    expect(skillNames(element)).toEqual(['Azure', 'C#', 'Docker']);
+  });
+
+  it('loads a longer period when it is chosen', async () => {
+    const { element, postings } = await openSkills();
+    clickText(element, 'Market');
+
+    clickText(element, 'Last 90 days');
+
+    expect(postings.askedSince).toEqual(['2026-11-10', '2026-09-11']);
+  });
+
+  it('counts a job posted on two sites once', async () => {
+    const { element } = await openSkills((_jobs, _notes, postings) => {
+      postings.postings = [
+        postingFor({ id: 'li-1', duplicateKey: 'acme|dev', seenOn: '2026-12-05' }),
+        postingFor({ id: 'gh-1', duplicateKey: 'acme|dev', seenOn: '2026-12-04' }),
+      ];
+    });
+
+    clickText(element, 'Market');
+
+    expect(element.querySelector('.sample')?.textContent?.trim()).toBe(
+      'Based on 1 job seen on the market.',
+    );
+  });
+
+  it('says nothing was seen when the period has no posting', async () => {
+    const { element } = await openSkills((_jobs, _notes, postings) => {
+      postings.postings = [];
+    });
+
+    clickText(element, 'Market');
+
+    expect(element.querySelector('.empty')?.textContent?.trim()).toBe(
+      'No job seen on the market in this period. The OpenBot scout records here the jobs it finds.',
+    );
+    expect(element.querySelector('app-market-filters')).not.toBeNull();
+  });
+
+  it('offers to try again when the market fails to load', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { element } = await openSkills((_jobs, _notes, postings) => {
+      postings.failNextList = true;
+    });
+    clickText(element, 'Market');
+    expect(element.textContent).toContain('Could not load the market.');
+
+    clickText(element, 'Try again');
+
+    expect(skillNames(element)).toEqual(['Azure', 'C#', 'AWS', 'Docker', 'English']);
+  });
+
+  it('goes back to the user own jobs', async () => {
+    const { element } = await openSkills();
+    clickText(element, 'Market');
+
+    clickText(element, 'My jobs');
+
+    expect(skillNames(element)).toEqual(['C#', 'Kubernetes', 'SQL', 'TypeScript', 'Docker']);
   });
 });

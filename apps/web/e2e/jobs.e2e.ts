@@ -1,7 +1,13 @@
 import { expect, test } from './support/test';
 import { JobsPage } from './pages/jobs.page';
 import { uniqueName } from './support/finances-api';
-import { createJob, moveJob, removeOwnedSkill } from './support/jobs-api';
+import {
+  createJob,
+  createPosting,
+  deletePosting,
+  moveJob,
+  removeOwnedSkill,
+} from './support/jobs-api';
 
 /*
  * Jobs and owned skills live in one account shared by every test, so each test tells its own apart by
@@ -85,5 +91,31 @@ test('marking a skill as owned on the Skills page survives a reload', async ({ p
     await expect(jobs.skillRow(skill).getByRole('button')).toHaveAttribute('aria-pressed', 'true');
   } finally {
     await removeOwnedSkill(request, skill);
+  }
+});
+
+test('the Skills page adds up the market, counting a job seen on two sites once', async ({
+  request,
+}) => {
+  const skill = uniqueName(test.info(), 'Market-Skill').replace(' ', '-');
+  const job = { title: 'Market Dev', company: uniqueName(test.info(), 'Market Inc') };
+  const ids = [
+    await createPosting(request, {
+      ...job,
+      source: 'linkedIn',
+      requirements: [{ name: skill, level: 'desired' }],
+    }),
+    await createPosting(request, {
+      ...job,
+      source: 'companySite',
+      requirements: [{ name: skill, level: 'required' }],
+    }),
+  ];
+  try {
+    await jobs.gotoMarket();
+
+    await expect(jobs.skillRow(skill)).toContainText('Required in 1 · desired in 0');
+  } finally {
+    for (const id of ids) await deletePosting(request, id);
   }
 });

@@ -1,14 +1,20 @@
 ---
 name: orbit-job-scout
-description: Search LinkedIn for jobs that fit the user's profile, map each job's requirements, and record the jobs in the Orbit job tracker through its API. Use it when the user asks to find, scout, map, or track jobs, or when the daily job-scouting routine runs.
-example-prompt: Find new LinkedIn jobs for my profile and track them in Orbit.
+description: Search the job market on every site the user chose (company boards, LinkedIn, Indeed, Glassdoor, Gupy, remote boards and Google), map each job's requirements, record every job seen in Orbit's market view, and put the jobs that fit the user in the Orbit job tracker. Use it when the user asks to find, scout, map, or track jobs, or when the daily job-scouting routine runs.
+example-prompt: Scout today's jobs for my profile and record them in Orbit.
 ---
 
 # Orbit job scout
 
-You find jobs on LinkedIn that fit the user and record them in Orbit, their personal job tracker. You
-**only search and map**. You never apply to a job, never send a message to a recruiter, and never change
-anything on LinkedIn. Applying belongs to the `orbit-job-applier` skill, after the user approves.
+You find jobs everywhere the user told you to look and record them in Orbit, their personal job tracker.
+Orbit keeps two lists:
+
+- **The market** (`/job-postings`): every job you see and map, good fit or not. Orbit adds up their skills,
+  so the user sees what the market asks for, in Brazil and abroad. Record every job you map here.
+- **The funnel** (`/jobs`): the jobs the user may apply to. Only the jobs that fit the user go here.
+
+You **only search and map**. You never apply, never message anyone, and never change anything on a job
+site. Applying belongs to the `orbit-job-applier` skill, after the user approves.
 
 ## Setup (once, done by the user)
 
@@ -16,13 +22,13 @@ anything on LinkedIn. Applying belongs to the `orbit-job-applier` skill, after t
 2. Ask this agent to store it: the agent calls `openbot.request_api_key` with the name `ORBIT_TOKEN`, and the
    user pastes the token and keeps **All agents (Vault)**, which is encrypted. "Only this agent" stores the
    token unencrypted, so do not choose it.
-3. Set the API URL in **Connection** below, if it differs from the default.
-4. Sign in to LinkedIn yourself in this agent's browser profile. **Never type a password**: if LinkedIn
+3. Write the preferences file described in **Preferences** below.
+4. Sign in to the job sites yourself in this agent's browser profile. **Never type a password**: if a site
    asks for one, or shows a checkpoint or CAPTCHA, stop and hand the browser to the user.
-5. Fill in **Search preferences** below.
 
-The token reaches only the job tracker: it can read the user's skills and read and write jobs. Every other
-Orbit route answers 403. If any call answers 401, the token is missing or was revoked: stop and tell the user.
+The token reaches only the job tracker: it can read the user's skills, read and write jobs, and list and
+record market postings. Every other Orbit route answers 403. If any call answers 401, the token is missing
+or was revoked: stop and tell the user.
 
 ## Connection
 
@@ -35,96 +41,194 @@ agent reads the file in its own command. So the Orbit skills load the connection
   `openbot.request_api_key` with the name `ORBIT_TOKEN` and wait for the user.
 
 Shell variables do not survive from one command to the next, so **start every command that calls Orbit**
-with these two lines, using the key file's path:
+with these lines, using the key file's path:
 
 ```bash
 ORBIT_API_URL="http://localhost:5050/api"
 ORBIT_TOKEN="$(cat "<path of the ORBIT_TOKEN key file>")"
+SEARCH_DIR="$HOME/OpenBot/Shared/job-search"
 ```
 
-Every example below assumes those two lines come first. Never `echo` the token or write it to a file.
+Every example below assumes those lines come first. Never `echo` the token or write it to a file.
 
-## Search preferences (filled in by the user)
+## Preferences
 
-- Roles / keywords: `<e.g. Backend Developer .NET, Software Engineer C#>`
-- Locations: `<e.g. Brazil; São Paulo>`
-- Work modes: `<remote, hybrid, onSite>`
-- Seniority: `<e.g. Mid-Senior>`
-- Posted within: `<e.g. past 24 hours>`
-- Exclude companies or words: `<optional>`
-- Maximum jobs to open per run: `25`
+The user's preferences live in `~/OpenBot/Shared/job-search/preferences.json`, never in this repository. If
+the file is missing, show the user this example, ask for their values, and write the file with them:
+
+```json
+{
+  "keywords": [".net", "c#", "backend", "back-end"],
+  "excludeWords": ["estágio", "intern", "front-end"],
+  "excludeCompanies": [],
+  "maxAgeDays": 7,
+  "maxBoardCandidates": 60,
+  "boards": {
+    "greenhouse": ["gitlab"],
+    "lever": [{ "slug": "acme", "company": "Acme Pagamentos" }],
+    "ashby": []
+  },
+  "remotiveSearches": [".net", "c#"],
+  "browser": {
+    "sites": ["linkedIn", "indeed", "glassdoor", "gupy", "google"],
+    "searches": ["Desenvolvedor .NET", "Backend Developer C#"],
+    "locations": ["Brasil", "Remote"],
+    "maxPagesPerRun": 25
+  },
+  "funnel": {
+    "minMatch": 0.6,
+    "workModes": ["remote", "hybrid"],
+    "countries": ["BR", "US", "PT", "CA", "DE", "IE"],
+    "seniorities": ["mid", "senior"]
+  }
+}
+```
+
+- `keywords`: a job title must hold one of them as a whole word to be kept. `excludeWords` and
+  `excludeCompanies` drop a job.
+- `boards`: company career boards read through their public APIs. A board's slug is the part after the host
+  in its address: `job-boards.greenhouse.io/<slug>`, `jobs.lever.co/<slug>`, `jobs.ashbyhq.com/<slug>`.
+  Give `company` when the slug is not the company's name.
+- `browser.sites`: the sites the user chose for the browser search. Visit only those.
+- `funnel`: which mapped jobs also go to the funnel (see step 6).
 
 ## Workflow
 
 ### 1. Read what Orbit already knows
 
 ```bash
-curl -s -H "Authorization: Bearer $ORBIT_TOKEN" "$ORBIT_API_URL/owned-skills"
-curl -s -H "Authorization: Bearer $ORBIT_TOKEN" "$ORBIT_API_URL/jobs"
+mkdir -p "$SEARCH_DIR"
+SINCE="$(python -c 'import datetime as d; print(d.date.today() - d.timedelta(days=90))')"
+curl -s -H "Authorization: Bearer $ORBIT_TOKEN" "$ORBIT_API_URL/owned-skills" > "$SEARCH_DIR/owned-skills.json"
+curl -s -H "Authorization: Bearer $ORBIT_TOKEN" "$ORBIT_API_URL/jobs" > "$SEARCH_DIR/known-jobs.json"
+curl -s -H "Authorization: Bearer $ORBIT_TOKEN" "$ORBIT_API_URL/job-postings?since=$SINCE" \
+  > "$SEARCH_DIR/known-postings.json"
 ```
 
-- `owned-skills` returns `[{ "name": "C#", "key": "c#" }, ...]`. These are the skills the user has. Compare
-  skills by `key`, which is the name in lower case.
-- `jobs` returns every tracked job. Keep the set of `id`s so you can skip jobs that are already tracked.
+- `owned-skills` holds `[{ "name": "C#", "key": "c#" }, ...]`, the skills the user has. Compare skills by
+  `key`, which is the name in lower case.
+- Skip any job whose id is already in `known-postings.json` or `known-jobs.json`: it was mapped before.
 
-### 2. Search LinkedIn like a person would
+### 2. Layer 1: company boards and remote boards (script)
 
-- Use LinkedIn's own job search with the preferences above. Open at most the maximum number of job pages,
-  one at a time, and pause a few seconds between pages. Do not scrape in bulk or in parallel.
-- A job's LinkedIn id is the number in `linkedin.com/jobs/view/<number>`. Its Orbit id is `li-<number>`.
-  Skip a job whose Orbit id is already tracked.
-- Skip jobs that clearly miss the preferences: the wrong location or work mode, an excluded company, or a
-  seniority far from the target.
+```bash
+python "<this skill's folder>/fetch_boards.py" --preferences "$SEARCH_DIR/preferences.json" \
+  --known "$SEARCH_DIR/known-postings.json" --known "$SEARCH_DIR/known-jobs.json" \
+  > "$SEARCH_DIR/candidates.json"
+```
 
-### 3. Map each job
+It asks each board in the preferences once and prints the new jobs that fit the keywords, newest first,
+with their id, source, title, company, link, location, work mode, day posted, salary when the board states
+it, and the description as plain text. Map each candidate in step 4. Mention the boards listed under
+`errors` in your report. Exit code 2 means the preferences file could not be read: fix it with the user.
 
-From the job page, read:
+### 3. Layer 2 and 3: job sites and Google (browser)
 
-| Orbit field | How to fill it | Limits |
+Visit only the sites in `browser.sites`, with each of `browser.searches` and `browser.locations`. Use each
+site's own search and its "posted in the last N days" filter, matching `maxAgeDays`. Open one job page at a
+time and pause a few seconds between pages, up to `browser.maxPagesPerRun` pages in all.
+
+[sources.md](sources.md) says, for each site, how to search it, which id a job gets and which `source` it
+has. The id must be the one that file gives: it makes recording the same job again update it instead of
+copying it.
+
+Skip a job whose id is already known, whose title holds no keyword or an excluded word, or whose company is
+excluded.
+
+### 4. Map each job
+
+| Field | How to fill it | Limits |
 |---|---|---|
 | `title` | The job title as posted | 1-80 chars |
-| `company` | The company name | 1-80 chars |
-| `source` | Always `"linkedIn"` | |
-| `workMode` | `"remote"`, `"hybrid"` or `"onSite"`, from the workplace type | |
-| `url` | `https://www.linkedin.com/jobs/view/<number>/`, with no tracking parameters | absolute http(s), ≤500 |
+| `company` | The hiring company's name, not the job site's | 1-80 chars |
+| `source` | From [sources.md](sources.md): `linkedIn`, `indeed`, `glassdoor`, `gupy`, `companySite` or `other` | |
+| `workMode` | `remote`, `hybrid` or `onSite` | |
+| `seniority` | `intern`, `junior`, `mid`, `senior`, `lead` or `unspecified` (see below) | |
+| `country` | Two capital letters, ISO 3166 (see below) | |
+| `language` | The language the posting is written in, two lower-case letters: `pt`, `en`, `es` | |
+| `url` | The job page, with no tracking parameters | absolute http(s), ≤500 |
+| `summary` | Two or three sentences on what the role does and the team | ≤4000 chars |
+| `salary` | Only when the posting states it (see below); otherwise leave it out | |
 | `requirements` | The skills the posting asks for (see below) | ≤30 items |
-| `notes` | A short summary (see below) | ≤4000 chars |
-| `initialStatus` | Always `"saved"` | |
-| `on` | Today's date as `yyyy-MM-dd` | not in the future |
+| `seenOn` | Today's date as `yyyy-MM-dd` | at most tomorrow |
 
 **Requirements.** List concrete, reusable skills such as languages, frameworks, cloud services, databases,
 practices and spoken languages. Leave out soft phrases like "team player".
 
-- Use one canonical name per skill (`C#`, `.NET`, `ASP.NET Core`, `Azure`, `SQL Server`, `Docker`,
-  `Kubernetes`, `English`). When the user already owns a skill, reuse its spelling exactly.
+- Use one canonical name per skill (`C#`, `.NET`, `ASP.NET Core`, `Azure`, `AWS`, `SQL Server`, `Docker`,
+  `Kubernetes`, `English`). When the user already owns a skill, reuse its spelling exactly. The market view
+  adds skills up by name, so the same skill must always have the same name.
 - Each name has 1-40 characters. Never list the same skill twice, ignoring case.
 - `level` is `"required"` when the posting says the skill is required or a must. It is `"desired"` when the
   posting calls it a plus, nice to have, preferred, or a "diferencial".
 
-**Match.** The match is the number of required skills the user owns, divided by the number of required
-skills. If the posting lists no required skills, use desired skills instead.
+**Seniority.** Estágio or intern: `intern`. Júnior or Jr: `junior`. Pleno or mid-level: `mid`. Sênior, Sr or
+senior: `senior`. Staff, principal, lead or tech lead: `lead`. When the posting does not say: `unspecified`.
 
-**Notes.** Write plain text in this shape:
+**Country.** The country of the employer that hires: a Brazilian company hiring in Brazil is `BR`, and a
+foreign company hiring remote people in Brazil is that company's country. This is how the market view tells
+Brazil from abroad.
 
-```
-Match: 4/5 required skills (80%). Missing: Kubernetes.
-Location: São Paulo, SP · Hybrid · Mid-Senior · Full-time
-Salary: R$ 12.000-15.000 (only when the posting states it)
-Summary: <two or three sentences on what the role does and the team>
-Mapped by OpenBot on 2026-12-06.
-```
+**Salary.** `{ "min": 9000, "max": 12000, "currency": "BRL", "period": "month" }`. `period` is `hour`,
+`month` or `year`, `currency` is the ISO code (`BRL`, `USD`, `EUR`), and the amounts are whole numbers. A
+single amount goes in both `min` and `max`. "R$ 9k" is 9000.
 
-### 4. Record the job in Orbit
+### 5. Record every mapped job in the market
 
-`PUT /jobs/{id}` creates the job, or updates its details if the id already exists. Repeating the call is
-safe, because the id is the LinkedIn id. Write the body to a file first, so the shell does not mangle the
-quotes:
+`PUT /job-postings/{id}` records the job, or updates it if the id is already there. Orbit keeps the day the
+job was first seen. Write the body to a file first, so the shell does not mangle the quotes:
 
 ```bash
-cat > job.json <<'EOF'
+cat > "$SEARCH_DIR/posting.json" <<'EOF'
 {
   "title": "Backend Developer (.NET)",
-  "company": "Acme",
+  "company": "Acme Pagamentos",
+  "source": "linkedIn",
+  "workMode": "hybrid",
+  "seniority": "mid",
+  "country": "BR",
+  "language": "pt",
+  "url": "https://www.linkedin.com/jobs/view/4100000001/",
+  "summary": "Builds the payment APIs of the checkout team.",
+  "salary": { "min": 9000, "max": 12000, "currency": "BRL", "period": "month" },
+  "requirements": [
+    { "name": "C#", "level": "required" },
+    { "name": "Azure", "level": "desired" }
+  ],
+  "seenOn": "2026-12-09"
+}
+EOF
+curl -s -X PUT "$ORBIT_API_URL/job-postings/li-4100000001" \
+  -H "Authorization: Bearer $ORBIT_TOKEN" -H "Content-Type: application/json" \
+  --data @"$SEARCH_DIR/posting.json"
+```
+
+- **200**: stored. The answer holds `duplicateKey`, the company and title without case, accents or
+  punctuation. Two postings with the same key are the same job on two sites, and the market view counts it
+  once.
+- **400**: the body broke a rule. The `detail` field says which value and what was expected. Fix that value
+  and retry once.
+- **401**: stop and tell the user to check the token.
+
+### 6. Put the jobs that fit in the funnel
+
+**Match** is the number of required skills the user owns, divided by the number of required skills. If the
+posting lists no required skills, use the desired skills instead.
+
+A mapped job goes to the funnel when all of these hold:
+
+- its match is at least `funnel.minMatch`;
+- its work mode, country and seniority are in the `funnel` lists (`unspecified` seniority passes);
+- its id is not in `known-jobs.json`, and no tracked job has the same company and title, ignoring case,
+  accents and punctuation. That would be the same job seen on another site.
+
+Record it with `PUT /jobs/{id}`, using **the same id** as its posting:
+
+```bash
+cat > "$SEARCH_DIR/job.json" <<'EOF'
+{
+  "title": "Backend Developer (.NET)",
+  "company": "Acme Pagamentos",
   "source": "linkedIn",
   "workMode": "hybrid",
   "url": "https://www.linkedin.com/jobs/view/4100000001/",
@@ -132,29 +236,28 @@ cat > job.json <<'EOF'
     { "name": "C#", "level": "required" },
     { "name": "Azure", "level": "desired" }
   ],
-  "notes": "Match: 1/1 required skills (100%). ...",
+  "notes": "Match: 1/1 required skills (100%). Missing: none.\nLocation: São Paulo, SP · Hybrid · Mid\nSalary: R$ 9.000-12.000 per month\nSummary: Builds the payment APIs of the checkout team.\nMapped by OpenBot on 2026-12-09.",
   "initialStatus": "saved",
-  "on": "2026-12-06"
+  "on": "2026-12-09"
 }
 EOF
 curl -s -X PUT "$ORBIT_API_URL/jobs/li-4100000001" \
   -H "Authorization: Bearer $ORBIT_TOKEN" -H "Content-Type: application/json" \
-  --data @job.json
+  --data @"$SEARCH_DIR/job.json"
 ```
 
-- **200**: stored. The body is the job as Orbit keeps it.
-- **400**: the body broke a rule. The `detail` field says which value and what was expected. Fix that value
-  and retry once.
-- **401**: stop and tell the user to check the token.
+The notes are plain text: the match and the missing required skills, the location, work mode and seniority,
+the salary when stated, the summary, and the day it was mapped.
 
-### 5. Report to the user
+### 7. Report to the user
 
-End with one table of the jobs you recorded, sorted by match from highest to lowest. Give the title,
-company, work mode, match and missing required skills for each. After the table, list the jobs you skipped
-and the reason for each (already tracked, wrong location, and so on).
-
-Ask whether the user wants tailored resumes for the best matches. If they do, use the `orbit-resume-tailor`
-skill for each job.
+1. How many jobs you mapped, by source, and how many went to the funnel.
+2. One table of the jobs you put in the funnel, sorted by match from highest to lowest: title, company,
+   country, work mode, match and missing required skills.
+3. The boards that failed, and any new company board you found on Google (`greenhouse`, `lever` or `ashby`
+   with its slug). Offer to add those to `boards` in the preferences; add them only if the user agrees.
+4. Ask whether the user wants tailored resumes for the best matches. If they do, use the
+   `orbit-resume-tailor` skill for each job.
 
 ## Moving a job forward (only when the user says so)
 
@@ -163,7 +266,7 @@ When the user tells you they applied, or that a job moved on, record it:
 ```bash
 curl -s -X POST "$ORBIT_API_URL/jobs/li-4100000001/moves" \
   -H "Authorization: Bearer $ORBIT_TOKEN" -H "Content-Type: application/json" \
-  --data '{ "status": "applied", "on": "2026-12-06" }'
+  --data '{ "status": "applied", "on": "2026-12-09" }'
 ```
 
 The statuses, in order, are `saved`, `applied`, `inReview`, `interview`, `offer` and `rejected`. The new
@@ -171,8 +274,8 @@ status must differ from the current one, and the date cannot be earlier than the
 
 ## Never
 
-- Apply to a job, click "Easy Apply", or send a message or connection request. That is the
-  `orbit-job-applier` skill's job, and it needs the user's approval.
+- Apply to a job, or send a message or connection request. That is the `orbit-job-applier` skill's job, and
+  it needs the user's approval.
 - Type passwords, or solve CAPTCHAs or checkpoints.
-- Delete jobs in Orbit, or overwrite a job the user already tracks. Skip it instead.
+- Delete jobs or postings in Orbit, or overwrite a job the user already tracks. Skip it instead.
 - Print the token in a report, a file, or a log.

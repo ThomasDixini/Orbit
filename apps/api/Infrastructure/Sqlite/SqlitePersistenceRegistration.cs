@@ -51,6 +51,7 @@ public static class SqlitePersistenceRegistration
         services.AddSingleton<INoteRepository, SqliteNoteRepository>();
         services.AddSingleton<IJobApplicationRepository, SqliteJobApplicationRepository>();
         services.AddSingleton<IOwnedSkillRepository, SqliteOwnedSkillRepository>();
+        services.AddSingleton<IJobPostingRepository, SqliteJobPostingRepository>();
         services.AddSingleton<IInvestmentRepository, SqliteInvestmentRepository>();
         services.AddSingleton<IInvestmentNoteRepository, SqliteInvestmentNoteRepository>();
         services.AddSingleton<IInvestmentAnalysisRepository, SqliteInvestmentAnalysisRepository>();

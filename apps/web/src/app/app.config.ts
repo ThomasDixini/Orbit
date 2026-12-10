@@ -76,6 +76,9 @@ import { SinkingFundsGateway } from './core/finances/sinking-funds-gateway';
 import { DemoJobsGateway } from './core/jobs/demo-jobs-gateway';
 import { HttpJobsGateway } from './core/jobs/http-jobs-gateway';
 import { JobsGateway } from './core/jobs/jobs-gateway';
+import { DemoJobPostingsGateway } from './core/jobs/demo-job-postings-gateway';
+import { HttpJobPostingsGateway } from './core/jobs/http-job-postings-gateway';
+import { JobPostingsGateway } from './core/jobs/job-postings-gateway';
 import { AccessTokensGateway } from './core/access-tokens/access-tokens-gateway';
 import { HttpAccessTokensGateway } from './core/access-tokens/http-access-tokens-gateway';
 import { BackupGateway } from './core/backups/backup-gateway';
@@ -151,6 +154,10 @@ export const appConfig: ApplicationConfig = {
       useClass: isDemo ? DemoPeriodRatesGateway : HttpPeriodRatesGateway,
     },
     { provide: JobsGateway, useClass: isDemo ? DemoJobsGateway : HttpJobsGateway },
+    {
+      provide: JobPostingsGateway,
+      useClass: isDemo ? DemoJobPostingsGateway : HttpJobPostingsGateway,
+    },
     { provide: BackupGateway, useClass: HttpBackupGateway },
     { provide: AccessTokensGateway, useClass: HttpAccessTokensGateway },
     // No auth backend yet: every request is accepted until one is built.

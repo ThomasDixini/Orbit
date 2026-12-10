@@ -24,6 +24,22 @@
   min-width: 0;
 }
 
+/* Native fieldset holding the basis chips, without the browser's border and padding. */
+.basis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sample {
+  margin: 0;
+  font-size: 13px;
+}
+
 .empty {
   margin: 0;
   padding: 40px 24px;

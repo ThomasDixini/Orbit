@@ -1,4 +1,4 @@
-import { JobApplication, JobStatus, skillKey } from './jobs';
+import { JobApplication, JobStatus, WithRequirements, skillKey } from './jobs';
 
 /** The steps of a hiring process an application can reach, lowest first; rejection is not one. */
 export type JobStage = 'applied' | 'inReview' | 'interview' | 'offer';
@@ -88,7 +88,7 @@ export function latestChangeDay(job: JobApplication): string {
  * @example requirementMatch(job, new Set(['c#'])) // { met: 1, total: 2 }
  */
 export function requirementMatch(
-  job: JobApplication,
+  job: WithRequirements,
   ownedKeys: ReadonlySet<string>,
 ): RequirementMatch {
   const required = job.requirements.filter((requirement) => requirement.level === 'required');

@@ -3,8 +3,22 @@
     eyebrow="Job Search"
     eyebrowIcon="jobs"
     heading="What the market is asking for"
-    description="The requirements of all the jobs you mapped, added up. Mark the skills you already have to see your coverage and what to study first."
+    [description]="description()"
   />
+
+  <fieldset class="basis">
+    <legend class="ui-visually-hidden">{{ 'Which jobs to add up' | t }}</legend>
+    @for (option of basisOptions; track option.value) {
+      <button
+        class="ui-chip"
+        type="button"
+        [attr.aria-pressed]="option.value === basis()"
+        (click)="basis.set(option.value)"
+      >
+        {{ option.label | t }}
+      </button>
+    }
+  </fieldset>
 
   @if (store.hasLoadFailed()) {
     <app-load-failed message="Could not load the jobs." (retry)="store.reload()" />
@@ -14,28 +28,60 @@
     <p class="ui-muted" role="alert">{{ 'Could not update your skills.' | t }}</p>
   }
 
-  @if (store.isLoaded()) {
-    @if (store.jobs().length === 0) {
-      <p class="ui-card empty">{{ 'No jobs yet. Add the first job you are applying to.' | t }}</p>
-    } @else {
-      <app-skills-filters [counts]="counts()" [(scope)]="scope" [(source)]="source" />
-      @if (visibleJobs().length === 0) {
-        <p class="ui-card empty">{{ 'No job matches these filters.' | t }}</p>
+  @if (basis() === 'funnel') {
+    @if (store.isLoaded()) {
+      @if (store.jobs().length === 0) {
+        <p class="ui-card empty">{{ 'No jobs yet. Add the first job you are applying to.' | t }}</p>
       } @else {
-        <app-coverage-tiles [coverage]="view().coverage" [biggestGap]="view().biggestGap" />
-        <div class="grid">
-          <app-skill-ranking [skills]="view().ranking" (ownedChanged)="setSkillOwned($event)" />
-          <div class="side">
-            <app-study-priorities
-              [priorities]="view().priorities"
-              [isCreating]="goals.state() === 'creating'"
-              [isCreated]="goals.state() === 'created'"
-              (turnedIntoGoals)="createStudyGoals()"
-            />
-            <app-skill-pairs [pairs]="view().pairs" />
-          </div>
-        </div>
+        <app-skills-filters [counts]="counts()" [(scope)]="scope" [(source)]="source" />
+        @if (visibleJobs().length === 0) {
+          <p class="ui-card empty">{{ 'No job matches these filters.' | t }}</p>
+        } @else {
+          <ng-container *ngTemplateOutlet="analysis" />
+        }
+      }
+    }
+  } @else {
+    <app-market-filters [(period)]="period" [(region)]="region" />
+    @if (market.hasLoadFailed()) {
+      <app-load-failed message="Could not load the market." (retry)="market.reload()" />
+    }
+    @if (market.isLoaded() && store.isLoaded()) {
+      @if (marketPostings().length === 0) {
+        <p class="ui-card empty">
+          {{
+            'No job seen on the market in this period. The OpenBot scout records here the jobs it finds.'
+              | t
+          }}
+        </p>
+      } @else {
+        <p class="ui-muted sample">
+          @if (marketPostings().length === 1) {
+            {{ 'Based on 1 job seen on the market.' | t }}
+          } @else {
+            {{
+              'Based on {count} jobs seen on the market.' | t: { count: marketPostings().length }
+            }}
+          }
+        </p>
+        <ng-container *ngTemplateOutlet="analysis" />
       }
     }
   }
 </div>
+
+<ng-template #analysis>
+  <app-coverage-tiles [coverage]="view().coverage" [biggestGap]="view().biggestGap" />
+  <div class="grid">
+    <app-skill-ranking [skills]="view().ranking" (ownedChanged)="setSkillOwned($event)" />
+    <div class="side">
+      <app-study-priorities
+        [priorities]="view().priorities"
+        [isCreating]="goals.state() === 'creating'"
+        [isCreated]="goals.state() === 'created'"
+        (turnedIntoGoals)="createStudyGoals()"
+      />
+      <app-skill-pairs [pairs]="view().pairs" />
+    </div>
+  </div>
+</ng-template>

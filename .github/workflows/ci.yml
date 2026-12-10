@@ -115,7 +115,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: integrations/openbot/orbit-resume-tailor
+        working-directory: integrations/openbot
     steps:
       - uses: actions/checkout@v4
 
@@ -127,17 +127,20 @@ jobs:
       - name: Install coverage
         run: "pip install --only-binary=:all: coverage==7.18.0"
 
+      # Each skill folder is its own import root: its tests import its scripts by their bare names.
       - name: Test
-        run: coverage run --omit="test_*.py" -m unittest discover -s .
-
-      - name: Coverage report
-        run: coverage xml -o coverage.xml
+        run: |
+          for skill in orbit-resume-tailor orbit-job-scout orbit-market-analyst; do
+            echo "::group::$skill"
+            (cd "$skill" && coverage run --omit="test_*.py" -m unittest discover -s . && coverage xml -o coverage.xml)
+            echo "::endgroup::"
+          done
 
       - name: Upload coverage
         uses: actions/upload-artifact@v4
         with:
           name: integrations-coverage
-          path: integrations/openbot/orbit-resume-tailor/coverage.xml
+          path: integrations/openbot/*/coverage.xml
           if-no-files-found: ignore
 
   sonar:
@@ -193,7 +196,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: integrations-coverage
-          path: integrations/openbot/orbit-resume-tailor
+          path: integrations/openbot
 
       # The .NET scanner is the only one able to analyze C#; it also covers the
       # Angular sources because they are linked as MSBuild items of the solution.

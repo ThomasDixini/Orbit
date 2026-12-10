@@ -40,6 +40,21 @@ export class JobsPage {
     await this.page.getByRole('region', { name: 'Skill ranking' }).waitFor();
   }
 
+  /**
+   * Opens the Skills page on the jobs seen on the market and waits for them to load; it does not need the
+   * account to track any job.
+   */
+  async gotoMarket(): Promise<void> {
+    await this.open('/jobs/skills');
+    const loaded = this.page.waitForResponse(
+      (response) =>
+        response.request().method() === 'GET' &&
+        new URL(response.url()).pathname === '/api/job-postings',
+    );
+    await this.page.getByRole('button', { name: 'Market', exact: true }).click();
+    await loaded;
+  }
+
   /** Fills and saves the New job form, then waits for the form to close. */
   async addJob(job: JobFormInput): Promise<void> {
     await this.newJobButton.click();
