@@ -366,7 +366,7 @@ describe('TransactionForm links', () => {
     expect([dialog(fixture), saved[0].sinkingFundId, saved[0].investment]).toEqual([
       null,
       undefined,
-      { investmentId: 'petr4', quantityThousandths: 10_000, unitPriceCents: 3_845 },
+      { investmentId: 'petr4', quantityBillionths: 10_000_000_000, unitPriceCents: 3_845 },
     ]);
   });
 
@@ -391,7 +391,11 @@ describe('TransactionForm links', () => {
     const purchase: Transaction = {
       ...GROCERIES,
       categoryId: INVESTMENTS_CATEGORY.id,
-      investment: { investmentId: 'petr4', quantityThousandths: 10_000, unitPriceCents: 3_845 },
+      investment: {
+        investmentId: 'petr4',
+        quantityBillionths: 10_000_000_000,
+        unitPriceCents: 3_845,
+      },
     };
     const { fixture, saved } = createLinkedForm(purchase);
     expect(element(fixture).textContent?.replaceAll(/\s+/g, ' ')).toContain('PETR4 · 10 units');

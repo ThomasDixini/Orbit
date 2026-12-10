@@ -4,9 +4,9 @@ using Orbit.Api.Domain.Finances;
 namespace Orbit.Api.Application.Finances;
 
 /// <summary>The investment a transaction moves: units and unit price for a trade-tracked one, neither otherwise.</summary>
-public sealed record InvestmentLinkCommand(string InvestmentId, long? QuantityThousandths = null, long? UnitPriceCents = null)
+public sealed record InvestmentLinkCommand(string InvestmentId, long? QuantityBillionths = null, long? UnitPriceCents = null)
 {
-    public InvestmentLink ToLink() => InvestmentLink.Create(InvestmentId, QuantityThousandths, UnitPriceCents);
+    public InvestmentLink ToLink() => InvestmentLink.Create(InvestmentId, QuantityBillionths, UnitPriceCents);
 }
 
 public sealed record SaveTransactionCommand(

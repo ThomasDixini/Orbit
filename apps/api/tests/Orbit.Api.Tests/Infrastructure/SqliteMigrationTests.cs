@@ -220,7 +220,7 @@ public sealed class SqliteMigrationTests : IDisposable
                 DROP INDEX ix_transactions_sinking_fund;
                 ALTER TABLE transactions DROP COLUMN sinking_fund_id;
                 ALTER TABLE transactions DROP COLUMN investment_id;
-                ALTER TABLE transactions DROP COLUMN investment_quantity_thousandths;
+                ALTER TABLE transactions DROP COLUMN investment_quantity_billionths;
                 ALTER TABLE transactions DROP COLUMN investment_unit_price_cents;
                 INSERT INTO transactions (user_id, id, date, description, category_id, account_id, amount_cents)
                     VALUES ('u1', 'tx1', '2026-10-05', 'Salary', 'salary', 'checking', 950000);
@@ -234,6 +234,37 @@ public sealed class SqliteMigrationTests : IDisposable
             "SELECT COUNT(*) FROM transactions WHERE id = 'tx1' AND sinking_fund_id IS NULL AND investment_id IS NULL"))
             .ShouldBe(1);
         (await CountAsync("SELECT COUNT(*) FROM sqlite_master WHERE name = 'ix_transactions_sinking_fund'")).ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task QuantitiesKeptInThousandths_AreRenamedAndScaledToBillionths()
+    {
+        await MigrateAsync();
+        await using (var connection = await _connections.OpenAsync(CancellationToken.None))
+        {
+            await SqliteCommands.ExecuteAsync(
+                connection,
+                """
+                PRAGMA foreign_keys = OFF;
+                ALTER TABLE investment_trades RENAME COLUMN quantity_billionths TO quantity_thousandths;
+                ALTER TABLE transactions RENAME COLUMN investment_quantity_billionths TO investment_quantity_thousandths;
+                INSERT INTO investment_trades (user_id, id, investment_id, date, kind, quantity_thousandths, unit_price_cents)
+                    VALUES ('u1', 't1', 'petr4', '2026-10-05', 'Buy', 2500, 3845);
+                INSERT INTO transactions (user_id, id, date, description, category_id, account_id, amount_cents,
+                        investment_id, investment_quantity_thousandths, investment_unit_price_cents)
+                    VALUES ('u1', 'tx1', '2026-10-05', 'Broker', 'food', 'checking', -9613, 'petr4', 2500, 3845),
+                           ('u1', 'tx2', '2026-10-05', 'Salary', 'salary', 'checking', 950000, NULL, NULL, NULL);
+                """,
+                CancellationToken.None);
+        }
+
+        await MigrateAsync();
+        await MigrateAsync();
+
+        (await CountAsync("SELECT quantity_billionths FROM investment_trades WHERE id = 't1'")).ShouldBe(2_500_000_000);
+        (await CountAsync("SELECT investment_quantity_billionths FROM transactions WHERE id = 'tx1'")).ShouldBe(2_500_000_000);
+        (await CountAsync("SELECT COUNT(*) FROM transactions WHERE id = 'tx2' AND investment_quantity_billionths IS NULL"))
+            .ShouldBe(1);
     }
 
     // The shape before history was kept: outcomes cascaded with their routine and goals had no archive day.

@@ -43,7 +43,7 @@ test('a bank account, an investment and a card each show on their own list', asy
       investmentId,
       date: '2031-01-15',
       kind: 'buy',
-      quantityThousandths: 4000,
+      quantityBillionths: 4_000_000_000,
       unitPriceCents: 1500,
     },
   });

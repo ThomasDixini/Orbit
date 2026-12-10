@@ -70,7 +70,7 @@ public sealed class TransactionInvestmentMovements(IInvestmentRepository investm
         }
         var trade = InvestmentTrade.Create(
             transaction.InvestmentMovementId, link.InvestmentId, transaction.Date,
-            transaction.IsIncome ? TradeKind.Sell : TradeKind.Buy, link.QuantityThousandths!.Value, link.UnitPriceCents!.Value);
+            transaction.IsIncome ? TradeKind.Sell : TradeKind.Buy, link.QuantityBillionths!.Value, link.UnitPriceCents!.Value);
         await RequireHistoryAsync(trade.InvestmentId, trade.Id, trade, cancellationToken);
         await investments.SaveTradeAsync(trade, cancellationToken);
     }

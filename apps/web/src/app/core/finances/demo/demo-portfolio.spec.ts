@@ -19,7 +19,7 @@ function trade(
     investmentId,
     date,
     kind,
-    quantityThousandths: units(quantity),
+    quantityBillionths: units(quantity),
     unitPriceCents: priceCents,
   };
 }
@@ -44,7 +44,7 @@ describe('portfolioAt', () => {
   it('keeps units and cost by the average price, taking a sale out at what the units cost on average', () => {
     const [a, b] = build().lines;
 
-    expect([a.quantityThousandths, a.costCents, b.quantityThousandths, b.costCents]).toEqual([
+    expect([a.quantityBillionths, a.costCents, b.quantityBillionths, b.costCents]).toEqual([
       units(15),
       18_000,
       units(4),
@@ -97,7 +97,7 @@ describe('portfolioAt', () => {
     expect([
       portfolio.trades.length,
       portfolio.incomes.length,
-      portfolio.lines[1].quantityThousandths,
+      portfolio.lines[1].quantityBillionths,
     ]).toEqual([2, 0, 0]);
   });
 

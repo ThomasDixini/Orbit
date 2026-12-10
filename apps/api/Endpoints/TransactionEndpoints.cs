@@ -4,12 +4,12 @@ using Orbit.Api.Domain.Finances;
 namespace Orbit.Api.Endpoints;
 
 /// <summary>The investment a transaction moves; units and unit price only for a trade-tracked investment.</summary>
-public sealed record InvestmentLinkBody(string InvestmentId, long? QuantityThousandths = null, long? UnitPriceCents = null)
+public sealed record InvestmentLinkBody(string InvestmentId, long? QuantityBillionths = null, long? UnitPriceCents = null)
 {
-    public InvestmentLinkCommand ToCommand() => new(InvestmentId, QuantityThousandths, UnitPriceCents);
+    public InvestmentLinkCommand ToCommand() => new(InvestmentId, QuantityBillionths, UnitPriceCents);
 
     public static InvestmentLinkBody? From(InvestmentLink? link) =>
-        link is null ? null : new(link.InvestmentId, link.QuantityThousandths, link.UnitPriceCents);
+        link is null ? null : new(link.InvestmentId, link.QuantityBillionths, link.UnitPriceCents);
 }
 
 /// <summary>Body of <c>PUT /transactions/{transactionId}</c>; the id comes from the route.</summary>

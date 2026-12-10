@@ -15,7 +15,7 @@ public sealed class SqliteMoneyTransactionRepository(SqliteConnectionFactory con
     private const string SelectColumns =
         """
         SELECT id, date, description, category_id, account_id, amount_cents, sinking_fund_id,
-            investment_id, investment_quantity_thousandths, investment_unit_price_cents
+            investment_id, investment_quantity_billionths, investment_unit_price_cents
         FROM transactions
         """;
 
@@ -67,14 +67,14 @@ public sealed class SqliteMoneyTransactionRepository(SqliteConnectionFactory con
             lease.Connection,
             """
             INSERT INTO transactions (user_id, id, date, description, category_id, account_id, amount_cents,
-                sinking_fund_id, investment_id, investment_quantity_thousandths, investment_unit_price_cents)
+                sinking_fund_id, investment_id, investment_quantity_billionths, investment_unit_price_cents)
             VALUES ($user, $id, $date, $description, $categoryId, $accountId, $amountCents,
                 $fundId, $investmentId, $quantity, $unitPrice)
             ON CONFLICT (user_id, id) DO UPDATE SET
                 date = excluded.date, description = excluded.description, category_id = excluded.category_id,
                 account_id = excluded.account_id, amount_cents = excluded.amount_cents,
                 sinking_fund_id = excluded.sinking_fund_id, investment_id = excluded.investment_id,
-                investment_quantity_thousandths = excluded.investment_quantity_thousandths,
+                investment_quantity_billionths = excluded.investment_quantity_billionths,
                 investment_unit_price_cents = excluded.investment_unit_price_cents
             """,
             cancellationToken,
@@ -82,7 +82,7 @@ public sealed class SqliteMoneyTransactionRepository(SqliteConnectionFactory con
             ("$categoryId", transaction.CategoryId), ("$accountId", transaction.AccountId),
             ("$amountCents", transaction.AmountCents), ("$fundId", transaction.SinkingFundId),
             ("$investmentId", transaction.Investment?.InvestmentId),
-            ("$quantity", transaction.Investment?.QuantityThousandths),
+            ("$quantity", transaction.Investment?.QuantityBillionths),
             ("$unitPrice", transaction.Investment?.UnitPriceCents));
     }
 
