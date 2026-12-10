@@ -32,7 +32,7 @@ replies and follow-ups.
 - **The user's facts:**
   - `~/OpenBot/Shared/resume/application-answers.json`: the user's contact details, availability and stated
     answers;
-  - `~/OpenBot/Shared/resume/base-resume.json`: the base resume.
+  - `~/OpenBot/Shared/resume/base-resume.json`: the base resume. Its `candidate` field is the user's name.
 - **The rules:** the `followup` section of `~/OpenBot/Shared/job-search/preferences.json`:
 
   ```json
@@ -166,7 +166,7 @@ same command without it:
 python "$SKILL_DIR/send_reply.py" --job-id gh-8955474002 --kind reply --to marina@acme.com.br \
   --subject "Re: Entrevista - Desenvolvedor .NET" --body-file mail/gh-8955474002-1.txt \
   --in-reply-to "<messageId of the company's e-mail>" --references "<references of that e-mail>" \
-  --from-address "<contact.email>" --from-name "<name>" --password-file "<GMAIL_APP_PASSWORD key file>" --dry-run
+  --from-address "<contact.email>" --from-name "<candidate>" --password-file "<GMAIL_APP_PASSWORD key file>" --dry-run
 ```
 
 - A reply uses `--kind reply`, with the `messageId` and `references` that `inbox.py` gave for the company's

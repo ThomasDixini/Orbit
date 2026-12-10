@@ -39,7 +39,8 @@ Never copy into the notes a link with a token, an access code or a password from
 ## Replies
 
 Write as the user, in the language of the message, short and polite: 3 to 6 lines. Greet by first name when
-the message is signed. Sign with the user's name and phone from `application-answers.json`.
+the message is signed. Sign with the user's name (`candidate` in `base-resume.json`) and phone (`contact.phone` in
+`application-answers.json`).
 
 - **Interview:** thank them, and offer the times the user gave you in this run, in the time zone of the
   message. Never offer a time the user did not give. When you do not have the user's availability, ask them
