@@ -130,7 +130,8 @@ jobs:
       # Each skill folder is its own import root: its tests import its scripts by their bare names.
       - name: Test
         run: |
-          skills="orbit-resume-tailor orbit-job-scout orbit-market-analyst orbit-job-applier orbit-linkedin-presence"
+          skills="orbit-resume-tailor orbit-job-scout orbit-market-analyst orbit-job-applier orbit-linkedin-presence
+            orbit-job-followup"
           for skill in $skills; do
             echo "::group::$skill"
             (cd "$skill" && coverage run --omit="test_*.py" -m unittest discover -s . && coverage xml -o coverage.xml)
