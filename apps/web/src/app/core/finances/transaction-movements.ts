@@ -1,4 +1,5 @@
 import {
+  BILLIONTHS_PER_UNIT,
   BalanceEntry,
   BalanceEntryKind,
   Investment,
@@ -52,14 +53,14 @@ export function transactionMovement(
     const amountCents = Math.abs(transaction.amountCents);
     return { kind: 'balance', entry: { ...base, date: transaction.date, kind, amountCents } };
   }
-  const { quantityThousandths, unitPriceCents } = link;
-  if (quantityThousandths === undefined || unitPriceCents === undefined) return undefined;
+  const { quantityBillionths, unitPriceCents } = link;
+  if (quantityBillionths === undefined || unitPriceCents === undefined) return undefined;
   const kind: TradeKind = isIncome ? 'sell' : 'buy';
   const trade: Trade = {
     ...base,
     date: transaction.date,
     kind,
-    quantityThousandths,
+    quantityBillionths,
     unitPriceCents,
   };
   return { kind: 'trade', trade };
@@ -68,12 +69,12 @@ export function transactionMovement(
 /**
  * The price of one unit that makes the units come to the transaction amount, rounded to the cent; 0
  * while either is missing.
- * @example suggestedUnitPriceCents(38450, 10000) // 3845
+ * @example suggestedUnitPriceCents(38450, 10_000_000_000) // 3845
  */
 export function suggestedUnitPriceCents(
   amountCents: number | undefined,
-  quantityThousandths: number | undefined,
+  quantityBillionths: number | undefined,
 ): number {
-  if (!amountCents || !quantityThousandths || quantityThousandths <= 0) return 0;
-  return Math.round((Math.abs(amountCents) * 1000) / quantityThousandths);
+  if (!amountCents || !quantityBillionths || quantityBillionths <= 0) return 0;
+  return Math.round((Math.abs(amountCents) * BILLIONTHS_PER_UNIT) / quantityBillionths);
 }

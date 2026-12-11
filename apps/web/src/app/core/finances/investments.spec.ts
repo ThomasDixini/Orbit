@@ -5,24 +5,26 @@ import {
   investmentKindLabel,
   isValidQuantity,
   movements,
-  parseQuantityThousandths,
+  parseQuantityBillionths,
   quantityText,
   tradeTotalCents,
 } from './investments';
 import { SAMPLE_PORTFOLIO } from './fake-investments-gateway';
 
-describe('parseQuantityThousandths', () => {
+describe('parseQuantityBillionths', () => {
   it.each([
-    ['100', 100000],
-    ['2,5', 2500],
-    ['0.001', 1],
-    [' 12.34 ', 12340],
-  ])('reads "%s" as %s thousandths', (text, expected) => {
-    expect(parseQuantityThousandths(text)).toBe(expected);
+    ['100', 100_000_000_000],
+    ['2,5', 2_500_000_000],
+    ['0.001', 1_000_000],
+    [' 12.34 ', 12_340_000_000],
+    ['0,000031485', 31_485],
+    ['0.000000001', 1],
+  ])('reads "%s" as %s billionths', (text, expected) => {
+    expect(parseQuantityBillionths(text)).toBe(expected);
   });
 
-  it.each(['', 'abc', '1.2345', '-1', '1,2,3'])('does not read "%s"', (text) => {
-    expect(parseQuantityThousandths(text)).toBeUndefined();
+  it.each(['', 'abc', '1.0000000001', '-1', '1,2,3', '10000000'])('does not read "%s"', (text) => {
+    expect(parseQuantityBillionths(text)).toBeUndefined();
   });
 });
 
@@ -32,33 +34,39 @@ describe('isValidQuantity', () => {
       isValidQuantity(undefined),
       isValidQuantity(0),
       isValidQuantity(1),
-      isValidQuantity(1_000_000_000_001),
-    ]).toEqual([false, false, true, false]);
+      isValidQuantity(9_000_000_000_000_000),
+      isValidQuantity(9_000_000_000_000_001),
+    ]).toEqual([false, false, true, true, false]);
   });
 });
 
 describe('quantityText', () => {
   it('drops trailing zeros and keeps what is needed', () => {
     expect([
-      quantityText(100000),
-      quantityText(2500),
-      quantityText(1),
-      quantityText(12340),
-    ]).toEqual(['100', '2.5', '0.001', '12.34']);
+      quantityText(100_000_000_000),
+      quantityText(2_500_000_000),
+      quantityText(1_000_000),
+      quantityText(12_340_000_000),
+      quantityText(31_485),
+    ]).toEqual(['100', '2.5', '0.001', '12.34', '0.000031485']);
   });
 });
 
 describe('tradeTotalCents', () => {
   it('multiplies units by price and rounds to the cent', () => {
-    expect([tradeTotalCents(2500, 1001), tradeTotalCents(100000, 1000)]).toEqual([2503, 100000]);
+    expect([
+      tradeTotalCents(2_500_000_000, 1001),
+      tradeTotalCents(100_000_000_000, 1000),
+      tradeTotalCents(31_485, 50_000_000),
+    ]).toEqual([2503, 100000, 1574]);
   });
 });
 
 describe('averagePriceCents', () => {
   it('is the cost per unit held, and zero when nothing is held', () => {
     expect([
-      averagePriceCents({ quantityThousandths: 100000, costCents: 110000 }),
-      averagePriceCents({ quantityThousandths: 0, costCents: 0 }),
+      averagePriceCents({ quantityBillionths: 100_000_000_000, costCents: 110000 }),
+      averagePriceCents({ quantityBillionths: 0, costCents: 0 }),
     ]).toEqual([1100, 0]);
   });
 });
@@ -107,7 +115,7 @@ describe('movements', () => {
             investmentId: 'petr4',
             date: '2026-11-01',
             kind: 'sell',
-            quantityThousandths: 40000,
+            quantityBillionths: 40_000_000_000,
             unitPriceCents: 1500,
           },
         ],

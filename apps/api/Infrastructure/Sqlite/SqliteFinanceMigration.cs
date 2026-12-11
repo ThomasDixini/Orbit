@@ -48,7 +48,7 @@ internal static class SqliteFinanceMigration
     [
         ("sinking_fund_id", "TEXT NULL"),
         ("investment_id", "TEXT NULL"),
-        ("investment_quantity_thousandths", "INTEGER NULL"),
+        ("investment_quantity_billionths", "INTEGER NULL"),
         ("investment_unit_price_cents", "INTEGER NULL"),
     ];
 

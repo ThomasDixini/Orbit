@@ -55,7 +55,7 @@ public sealed class TransactionEndpointsTests : IDisposable
             categoryId = "food",
             accountId = "checking-account",
             amountCents = -38450,
-            investment = new { investmentId = "petr4", quantityThousandths = 10_000, unitPriceCents = 3845 },
+            investment = new { investmentId = "petr4", quantityBillionths = 10_000_000_000, unitPriceCents = 3845 },
         };
 
         var response = await _client.PutAsJsonAsync("/transactions/tx1", purchase);
@@ -63,7 +63,7 @@ public sealed class TransactionEndpointsTests : IDisposable
 
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         var saved = await response.Content.ReadFromJsonAsync<TransactionResponse>(Json);
-        saved!.Investment.ShouldBe(new InvestmentLinkBody("petr4", 10_000, 3845));
+        saved!.Investment.ShouldBe(new InvestmentLinkBody("petr4", 10_000_000_000, 3845));
         directDelete.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         (await _client.DeleteAsync("/transactions/tx1")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await _client.DeleteAsync("/investments/petr4")).StatusCode.ShouldBe(HttpStatusCode.NoContent);

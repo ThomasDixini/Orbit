@@ -35,7 +35,7 @@ public class TransactionInvestmentUseCaseTests
         long amountCents, InvestmentLinkCommand? investment, string id = "tx1") =>
         new(id, Day, "Broker", "food", "checking", amountCents, Investment: investment);
 
-    private static InvestmentLinkCommand Units(string investmentId = "petr4", long quantity = 10_000, long price = 3845) =>
+    private static InvestmentLinkCommand Units(string investmentId = "petr4", long quantity = 10_000_000_000, long price = 3845) =>
         new(investmentId, quantity, price);
 
     private Task SaveAsync(SaveTransactionCommand command) => SaveTransaction.ExecuteAsync(command, CancellationToken.None);
@@ -52,8 +52,8 @@ public class TransactionInvestmentUseCaseTests
         await SaveAsync(Move(-38450, Units()));
 
         var trade = (await TradeAsync())!;
-        (trade.InvestmentId, trade.Date, trade.Kind, trade.QuantityThousandths, trade.UnitPriceCents)
-            .ShouldBe(("petr4", Day, TradeKind.Buy, 10_000L, 3845L));
+        (trade.InvestmentId, trade.Date, trade.Kind, trade.QuantityBillionths, trade.UnitPriceCents)
+            .ShouldBe(("petr4", Day, TradeKind.Buy, 10_000_000_000L, 3845L));
     }
 
     [Fact]
@@ -61,7 +61,7 @@ public class TransactionInvestmentUseCaseTests
     {
         await SaveAsync(Move(-38450, Units(), id: "buy"));
 
-        await SaveAsync(Move(19225, Units(quantity: 5_000)));
+        await SaveAsync(Move(19225, Units(quantity: 5_000_000_000)));
 
         (await TradeAsync())!.Kind.ShouldBe(TradeKind.Sell);
     }
@@ -109,10 +109,10 @@ public class TransactionInvestmentUseCaseTests
     {
         await SaveAsync(Move(-38450, Units()));
 
-        await SaveAsync(Move(-76900, Units(quantity: 20_000)) with { Date = Day.AddDays(1) });
+        await SaveAsync(Move(-76900, Units(quantity: 20_000_000_000)) with { Date = Day.AddDays(1) });
 
         var trade = (await TradeAsync())!;
-        (trade.QuantityThousandths, trade.Date).ShouldBe((20_000L, Day.AddDays(1)));
+        (trade.QuantityBillionths, trade.Date).ShouldBe((20_000_000_000L, Day.AddDays(1)));
     }
 
     [Fact]
@@ -164,7 +164,7 @@ public class TransactionInvestmentUseCaseTests
 
         await Should.ThrowAsync<ConflictException>(() => new DeleteTrade(_investments).ExecuteAsync("tx-tx1", CancellationToken.None));
         await Should.ThrowAsync<ConflictException>(() => new SaveTrade(_investments).ExecuteAsync(
-            new SaveTradeCommand("tx-tx1", "petr4", Day, TradeKind.Buy, 1_000, 100), CancellationToken.None));
+            new SaveTradeCommand("tx-tx1", "petr4", Day, TradeKind.Buy, 1_000_000_000, 100), CancellationToken.None));
         await Should.ThrowAsync<ConflictException>(() => new DeleteBalanceEntry(_investments).ExecuteAsync("tx-tx1", CancellationToken.None));
         await Should.ThrowAsync<ConflictException>(() => new SaveBalanceEntry(_investments).ExecuteAsync(
             new SaveBalanceEntryCommand("tx-tx1", "rdb", Day, BalanceEntryKind.Deposit, 100), CancellationToken.None));

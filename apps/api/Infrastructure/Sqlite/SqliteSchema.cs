@@ -236,7 +236,7 @@ internal static class SqliteSchema
             amount_cents INTEGER NOT NULL,
             sinking_fund_id TEXT NULL,
             investment_id TEXT NULL,
-            investment_quantity_thousandths INTEGER NULL,
+            investment_quantity_billionths INTEGER NULL,
             investment_unit_price_cents INTEGER NULL,
             PRIMARY KEY (user_id, id),
             FOREIGN KEY (user_id, category_id) REFERENCES finance_categories (user_id, id),
@@ -334,7 +334,7 @@ internal static class SqliteSchema
             investment_id TEXT NOT NULL,
             date TEXT NOT NULL,
             kind TEXT NOT NULL,
-            quantity_thousandths INTEGER NOT NULL,
+            quantity_billionths INTEGER NOT NULL,
             unit_price_cents INTEGER NOT NULL,
             PRIMARY KEY (user_id, id),
             FOREIGN KEY (user_id, investment_id) REFERENCES investments (user_id, id)
@@ -426,8 +426,10 @@ internal static class SqliteSchema
         if (await SqliteMultiUserMigration.IsNeededAsync(connection, cancellationToken))
         {
             await SqliteLegacySchema.EnsureCreatedAsync(connection, cancellationToken);
+            await SqliteQuantityMigration.ScaleToBillionthsAsync(connection, cancellationToken);
             await SqliteMultiUserMigration.ApplyAsync(connection, CreateTables, cancellationToken);
         }
+        await SqliteQuantityMigration.ScaleToBillionthsAsync(connection, cancellationToken);
         await SqliteHistoryMigration.DetachBlockOutcomesAsync(connection, cancellationToken);
         await SqliteFinanceMigration.AllowPaymentsByOthersAsync(connection, cancellationToken);
         await SqliteCommands.ExecuteAsync(connection, CreateTables, cancellationToken);

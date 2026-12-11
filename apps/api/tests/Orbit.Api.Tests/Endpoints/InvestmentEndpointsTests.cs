@@ -31,12 +31,12 @@ public sealed class InvestmentEndpointsTests : IDisposable
         price = priceCents is { } cents ? new { cents, on = "2026-01-06" } : null,
     };
 
-    private static object Trade(string kind = "buy", long quantity = 100_000, string date = "2026-01-02") => new
+    private static object Trade(string kind = "buy", long quantity = 100_000_000_000, string date = "2026-01-02") => new
     {
         investmentId = "petr4",
         date,
         kind,
-        quantityThousandths = quantity,
+        quantityBillionths = quantity,
         unitPriceCents = 1000,
     };
 

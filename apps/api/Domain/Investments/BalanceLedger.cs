@@ -7,8 +7,6 @@ namespace Orbit.Api.Domain.Investments;
 /// </summary>
 public static class BalanceLedger
 {
-    private const long ThousandthsPerUnit = 1000;
-
     /// <summary>
     /// The balance of one investment at the end of a day.
     /// </summary>
@@ -39,7 +37,7 @@ public static class BalanceLedger
             .Select(entry => InvestmentTrade.Create(
                 $"balance-{entry.Id}", entry.InvestmentId, entry.Date,
                 PrincipalEffect(entry) > 0 ? TradeKind.Buy : TradeKind.Sell,
-                ThousandthsPerUnit, entry.AmountCents))
+                InvestmentTrade.BillionthsPerUnit, entry.AmountCents))
             .ToList();
     }
 

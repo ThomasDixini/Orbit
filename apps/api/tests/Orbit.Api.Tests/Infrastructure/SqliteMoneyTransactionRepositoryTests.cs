@@ -52,12 +52,12 @@ public sealed class SqliteMoneyTransactionRepositoryTests : IAsyncLifetime, IDis
     {
         var purchase = MoneyTransaction.Create(
             "tx1", new DateOnly(2026, 10, 5), "Broker", "food", "checking-account", -38450,
-            investment: InvestmentLink.Create("petr4", 10_000, 3845));
+            investment: InvestmentLink.Create("petr4", 10_000_000_000, 3845));
         await _transactions.SaveAsync(purchase, CancellationToken.None);
 
         var stored = (await _transactions.FindAsync("tx1", CancellationToken.None))!;
 
-        (stored.Investment, stored.SinkingFundId).ShouldBe((InvestmentLink.Create("petr4", 10_000, 3845), null));
+        (stored.Investment, stored.SinkingFundId).ShouldBe((InvestmentLink.Create("petr4", 10_000_000_000, 3845), null));
     }
 
     [Fact]
