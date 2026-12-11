@@ -85,11 +85,12 @@ class FakeImapClient:
         self.uid_after_bytes = uid_after_bytes
         self.opened: list[str] = []
 
-    def uid(self, command: str, *args: str | None) -> tuple[str, list[object]]:
-        first, second = args[0] or "", args[1] or ""
+    def uid(
+        self, command: str, first: str | None, second: str, third: str | None = None
+    ) -> tuple[str, list[object]]:
         if command == "SEARCH":
-            return "OK", [" ".join(self.uids_since(args[-1] or "")).encode()]
-        uids, spec = first.split(","), second
+            return "OK", [" ".join(self.uids_since(third or "")).encode()]
+        uids, spec = (first or "").split(","), second
         if spec != HEADER_FIELDS:
             self.opened += uids
         return "OK", [part for uid in uids for part in self.answer(uid, spec)]

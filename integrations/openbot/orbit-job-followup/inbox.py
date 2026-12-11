@@ -70,7 +70,9 @@ DEFAULT_DAYS = 14
 class ImapClient(Protocol):
     """The part of imaplib.IMAP4 the script uses."""
 
-    def uid(self, command: str, *args: str | None) -> tuple[str, list[object]]: ...
+    def uid(
+        self, command: str, first: str | None, second: str, third: str | None = None
+    ) -> tuple[str, list[object]]: ...
 
 
 def fold(text: str) -> str:
