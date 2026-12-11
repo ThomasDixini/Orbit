@@ -87,13 +87,13 @@ class FakeImapClient:
 
     def uid(self, command: str, *args: str | None) -> tuple[str, list[object]]:
         if command == "SEARCH":
-            return "OK", [" ".join(self.since(str(args[-1]))).encode()]
+            return "OK", [" ".join(self.uids_since(str(args[-1]))).encode()]
         uids, spec = str(args[0]).split(","), str(args[1])
         if spec != HEADER_FIELDS:
             self.opened += uids
         return "OK", [part for uid in uids for part in self.answer(uid, spec)]
 
-    def since(self, imap_day: str) -> list[str]:
+    def uids_since(self, imap_day: str) -> list[str]:
         first = datetime.strptime(imap_day, "%d-%b-%Y").date()
         return [uid for uid, raw in self.messages.items() if inbox.parse_header(uid, raw).day >= first.isoformat()]
 
