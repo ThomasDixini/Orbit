@@ -20,11 +20,15 @@ They live in the user's shared OpenBot folder (`~/OpenBot/Shared/resume/`), neve
 | File | What it is |
 |---|---|
 | `template.docx` | The user's resume in Word. The header (name, contacts), fonts, bullets and margins come from it. |
-| `base-resume.json` | Every fact of the resume: summary, jobs with all their bullets, tech stack, projects, education. Only the user edits it. |
+| `base-resume.json` | Every fact of the resume, in Portuguese: summary, jobs with all their bullets, tech stack, projects, education. Only the user edits it. |
+| `base-resume.<language>.json` | The same facts in another language, such as `base-resume.en.json`, reviewed by the user. |
+| `template.<language>.docx` | Optional: the template for that language, when its header has words to translate. |
 | `tailored/<job id>.json` | The tailoring file you write for a job. |
 | `out/` | The finished .docx files. |
 
-Every resume is in **Brazilian Portuguese**, like the base resume.
+Every resume is written in **the posting's language**, from the base resume in that language:
+`base-resume.json` for Portuguese, `base-resume.en.json` for English, and so on. A language with no reviewed
+base resume gets no resume yet (see step 1).
 
 ## Workflow
 
@@ -41,6 +45,17 @@ curl -s -H "Authorization: Bearer $ORBIT_TOKEN" "$ORBIT_API_URL/jobs"
 Find the job by `id`. Its `requirements` (required and desired skills) and `notes` (match, summary) are
 what the resume must answer. If the job has a `url`, open the posting to catch its wording, such as
 "APIs RESTful" versus "APIs REST", or "mensageria" versus "filas".
+
+**The language.** Find the posting with the same `id` in `GET /job-postings?since=<90 days ago>` and read its
+`language` (`pt`, `en`, ...). With no posting, use the language the job page is written in.
+
+- `pt`: use `base-resume.json` and `template.docx`.
+- Any other language: use `base-resume.<language>.json`, and `template.<language>.docx` if it exists, else
+  `template.docx`.
+- If that base resume does not exist, stop for this job and tell the user. Offer to draft it: a faithful
+  translation of `base-resume.json` into `base-resume.<language>.draft.json`, with the same ids, numbers,
+  dates and skill names, and the section titles and `techStackLabel` translated. The user reviews the draft
+  and renames it to `base-resume.<language>.json`; only then can resumes in that language be built.
 
 ### 2. Write the tailoring file
 
@@ -87,6 +102,8 @@ A required skill the user does not have **never** goes into the resume. It goes 
 gap (step 4).
 
 ### 3. Build the .docx
+
+Use the base resume and template of the posting's language (step 1). For a Portuguese posting:
 
 ```bash
 python tailor_resume.py \
@@ -135,7 +152,8 @@ it only applies to a job once that PDF exists.
 ## Never
 
 - Add a job, project, title, date, certification, number or skill that is not in `base-resume.json`.
-- Edit `base-resume.json` or `template.docx`. Tell the user what is missing instead; only they can add facts.
-- Write a resume in another language than Portuguese.
+- Edit `base-resume.json`, a `base-resume.<language>.json` or a template. Tell the user what is missing
+  instead; only they can add facts. A draft translation goes only to a new `.draft.json` file.
+- Write a resume from a base resume the user has not reviewed, or translate one yourself and build from it.
 - Send the resume anywhere, or apply to the job. Applying is the `orbit-job-applier` skill's job, and it
   needs the user's approval.
