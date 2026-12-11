@@ -209,7 +209,7 @@ describe('Investments page', () => {
     const gateway = new FakeInvestmentsGateway();
     const itsa4 = {
       investment: { id: 'itsa4', name: 'ITSA4', kind: 'stock' as const },
-      quantityThousandths: 1000,
+      quantityBillionths: 1_000_000_000,
       costCents: 5000,
       incomeCents: 0,
     };
@@ -417,7 +417,7 @@ describe('Investments page', () => {
           investmentId: 'petr4',
           date: '2026-11-03',
           kind: 'buy',
-          quantityThousandths: 10000,
+          quantityBillionths: 10_000_000_000,
           unitPriceCents: 1200,
         },
       },
@@ -608,7 +608,7 @@ describe('Investments page', () => {
         investmentId,
         date: `2026-10-${String(index + 1).padStart(2, '0')}`,
         kind: 'buy' as const,
-        quantityThousandths: 1000,
+        quantityBillionths: 1_000_000_000,
         unitPriceCents: 1000,
       }));
       gateway.portfolioToServe = { ...gateway.portfolioToServe, trades, incomes: [] };

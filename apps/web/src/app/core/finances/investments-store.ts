@@ -73,7 +73,7 @@ export class InvestmentsStore {
     return this.write(this.gateway.deleteInvestment(investmentId));
   }
 
-  /** @example await store.addTrade({ investmentId: 'petr4', date: '2026-11-03', kind: 'buy', quantityThousandths: 100000, unitPriceCents: 3845 }) */
+  /** @example await store.addTrade({ investmentId: 'petr4', date: '2026-11-03', kind: 'buy', quantityBillionths: 100_000_000_000, unitPriceCents: 3845 }) */
   addTrade(draft: TradeDraft): Promise<boolean> {
     return this.write(this.gateway.saveTrade(this.ids.next(), draft));
   }

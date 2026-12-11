@@ -7,8 +7,8 @@ export type TransactionType = 'income' | 'expense';
  */
 export interface InvestmentLink {
   readonly investmentId: string;
-  /** Units bought or sold, in thousandths of a unit. */
-  readonly quantityThousandths?: number;
+  /** Units bought or sold, in billionths of a unit. */
+  readonly quantityBillionths?: number;
   /** Price of one unit, in cents. */
   readonly unitPriceCents?: number;
 }

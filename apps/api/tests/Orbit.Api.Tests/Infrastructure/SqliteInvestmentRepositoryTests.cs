@@ -35,7 +35,7 @@ public sealed class SqliteInvestmentRepositoryTests : IAsyncLifetime, IDisposabl
         Investment.Create("petr4", "PETR4", InvestmentKind.Stock, price);
 
     private static InvestmentTrade Trade(string id, DateOnly date, TradeKind kind = TradeKind.Buy) =>
-        InvestmentTrade.Create(id, "petr4", date, kind, 100_000, 1000);
+        InvestmentTrade.Create(id, "petr4", date, kind, 100_000_000_000, 1000);
 
     [Fact]
     public async Task Investment_IsReadBackWithItsPriceAndReplacedOnTheNextSaveWithoutMoving()
@@ -58,8 +58,8 @@ public sealed class SqliteInvestmentRepositoryTests : IAsyncLifetime, IDisposabl
 
         var trades = await _investments.ListTradesAsync(CancellationToken.None);
 
-        trades.Select(trade => (trade.Id, trade.Kind, trade.QuantityThousandths, trade.UnitPriceCents))
-            .ShouldBe([("early", TradeKind.Buy, 100_000L, 1000L), ("late", TradeKind.Sell, 100_000L, 1000L)]);
+        trades.Select(trade => (trade.Id, trade.Kind, trade.QuantityBillionths, trade.UnitPriceCents))
+            .ShouldBe([("early", TradeKind.Buy, 100_000_000_000L, 1000L), ("late", TradeKind.Sell, 100_000_000_000L, 1000L)]);
     }
 
     [Fact]

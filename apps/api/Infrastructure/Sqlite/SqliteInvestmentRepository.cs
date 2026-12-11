@@ -12,7 +12,7 @@ namespace Orbit.Api.Infrastructure.Sqlite;
 public sealed class SqliteInvestmentRepository(SqliteConnectionFactory connections) : IInvestmentRepository
 {
     private const string DateFormat = "yyyy-MM-dd";
-    private const string TradeColumns = "id, investment_id, date, kind, quantity_thousandths, unit_price_cents";
+    private const string TradeColumns = "id, investment_id, date, kind, quantity_billionths, unit_price_cents";
     private const string IncomeColumns = "id, investment_id, date, kind, amount_cents";
     private const string BalanceEntryColumns = "id, investment_id, date, kind, amount_cents";
     private const string InvestmentColumns = "id, name, kind, price_cents, priced_on, risk, tracking";
@@ -121,15 +121,15 @@ public sealed class SqliteInvestmentRepository(SqliteConnectionFactory connectio
         await SqliteCommands.ExecuteAsync(
             lease.Connection,
             """
-            INSERT INTO investment_trades (user_id, id, investment_id, date, kind, quantity_thousandths, unit_price_cents)
+            INSERT INTO investment_trades (user_id, id, investment_id, date, kind, quantity_billionths, unit_price_cents)
             VALUES ($user, $id, $investmentId, $date, $kind, $quantity, $unitPrice)
             ON CONFLICT (user_id, id) DO UPDATE SET
                 investment_id = excluded.investment_id, date = excluded.date, kind = excluded.kind,
-                quantity_thousandths = excluded.quantity_thousandths, unit_price_cents = excluded.unit_price_cents
+                quantity_billionths = excluded.quantity_billionths, unit_price_cents = excluded.unit_price_cents
             """,
             cancellationToken,
             ("$user", connections.UserId), ("$id", trade.Id), ("$investmentId", trade.InvestmentId), ("$date", ToText(trade.Date)),
-            ("$kind", trade.Kind.ToString()), ("$quantity", trade.QuantityThousandths), ("$unitPrice", trade.UnitPriceCents));
+            ("$kind", trade.Kind.ToString()), ("$quantity", trade.QuantityBillionths), ("$unitPrice", trade.UnitPriceCents));
     }
 
     public async Task DeleteTradeAsync(string tradeId, CancellationToken cancellationToken)

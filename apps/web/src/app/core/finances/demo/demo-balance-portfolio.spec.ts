@@ -26,8 +26,8 @@ describe('withBalanceEntries', () => {
   it('values a balance-tracked investment at its balance on the day and costs it what was put in', () => {
     const [line] = build([RDB]).lines;
 
-    expect([line.costCents, line.valueCents, line.gainCents, line.quantityThousandths]).toEqual([
-      100_000, 100_850, 850, 1000,
+    expect([line.costCents, line.valueCents, line.gainCents, line.quantityBillionths]).toEqual([
+      100_000, 100_850, 850, 1_000_000_000,
     ]);
   });
 

@@ -79,7 +79,7 @@ public static class PortfolioHistory
     {
         var position = Position.Replay(investment.Id, trades.Where(trade => trade.InvestmentId == investment.Id));
         var price = isCurrentMonth && investment.Price is { } latest ? latest.Cents : PriceAt(investment, prices, month);
-        return price is null ? position.CostCents : InvestmentTrade.ValueOf(position.QuantityThousandths, price.Value);
+        return price is null ? position.CostCents : InvestmentTrade.ValueOf(position.QuantityBillionths, price.Value);
     }
 
     // A month without a close of its own (a ticker that did not trade) keeps the last one before it. Of

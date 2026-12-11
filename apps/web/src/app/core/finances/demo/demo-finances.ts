@@ -103,7 +103,7 @@ export class DemoFinances {
 
   /**
    * Stores a transaction and rebuilds the investment movement it records, as the API does.
-   * @example demo.saveTransaction({ ...purchase, investment: { investmentId: 'petr4', quantityThousandths: 10000, unitPriceCents: 3845 } })
+   * @example demo.saveTransaction({ ...purchase, investment: { investmentId: 'petr4', quantityBillionths: 10_000_000_000, unitPriceCents: 3845 } })
    */
   saveTransaction(transaction: Transaction): void {
     this.dropMovementOf(transaction.id);

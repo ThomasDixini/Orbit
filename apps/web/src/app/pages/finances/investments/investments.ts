@@ -427,7 +427,7 @@ export class Investments {
   }
 
   protected quantity(line: PortfolioLine): string {
-    return quantityText(line.quantityThousandths);
+    return quantityText(line.quantityBillionths);
   }
 
   protected average(line: PortfolioLine): string {

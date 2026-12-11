@@ -167,7 +167,7 @@ export class MovementImport {
   }
 
   protected quantityOf(row: MovementRow): string {
-    return row.action === 'ignored' ? '' : quantityText(row.quantityThousandths);
+    return row.action === 'ignored' ? '' : quantityText(row.quantityBillionths);
   }
 
   protected amountOf(row: MovementRow): string {
