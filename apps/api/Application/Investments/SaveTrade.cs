@@ -4,7 +4,7 @@ using Orbit.Api.Domain.Investments;
 namespace Orbit.Api.Application.Investments;
 
 public sealed record SaveTradeCommand(
-    string Id, string InvestmentId, DateOnly Date, TradeKind Kind, long QuantityThousandths, long UnitPriceCents);
+    string Id, string InvestmentId, DateOnly Date, TradeKind Kind, long QuantityBillionths, long UnitPriceCents);
 
 /// <summary>Records or replaces a purchase or sale; saving the same trade twice leaves the same state.</summary>
 public sealed class SaveTrade(IInvestmentRepository investments)
@@ -17,7 +17,7 @@ public sealed class SaveTrade(IInvestmentRepository investments)
     {
         TransactionInvestmentMovements.RequireNotFromTransaction(command.Id, "trade");
         var trade = InvestmentTrade.Create(
-            command.Id, command.InvestmentId, command.Date, command.Kind, command.QuantityThousandths, command.UnitPriceCents);
+            command.Id, command.InvestmentId, command.Date, command.Kind, command.QuantityBillionths, command.UnitPriceCents);
         if (await investments.FindAsync(trade.InvestmentId, cancellationToken) is null)
         {
             throw ResourceNotFoundException.For("investment", trade.InvestmentId);

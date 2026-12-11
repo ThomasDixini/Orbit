@@ -41,17 +41,17 @@ public sealed record BalanceEntryResponse(
 
 /// <summary>Body of <c>PUT /investment-trades/{tradeId}</c>; the id comes from the route.</summary>
 public sealed record SaveTradeRequest(
-    string InvestmentId, DateOnly Date, TradeKind Kind, long QuantityThousandths, long UnitPriceCents)
+    string InvestmentId, DateOnly Date, TradeKind Kind, long QuantityBillionths, long UnitPriceCents)
 {
     public SaveTradeCommand ToCommand(string tradeId) =>
-        new(tradeId, InvestmentId, Date, Kind, QuantityThousandths, UnitPriceCents);
+        new(tradeId, InvestmentId, Date, Kind, QuantityBillionths, UnitPriceCents);
 }
 
 public sealed record TradeResponse(
-    string Id, string InvestmentId, DateOnly Date, TradeKind Kind, long QuantityThousandths, long UnitPriceCents)
+    string Id, string InvestmentId, DateOnly Date, TradeKind Kind, long QuantityBillionths, long UnitPriceCents)
 {
     public static TradeResponse From(InvestmentTrade trade) =>
-        new(trade.Id, trade.InvestmentId, trade.Date, trade.Kind, trade.QuantityThousandths, trade.UnitPriceCents);
+        new(trade.Id, trade.InvestmentId, trade.Date, trade.Kind, trade.QuantityBillionths, trade.UnitPriceCents);
 }
 
 /// <summary>Body of <c>PUT /investment-incomes/{incomeId}</c>; the id comes from the route.</summary>
@@ -78,10 +78,10 @@ public sealed record MonthPriceResponse(string InvestmentId, string Month, long 
 }
 
 public sealed record PortfolioLineResponse(
-    InvestmentResponse Investment, long QuantityThousandths, long CostCents, long? ValueCents, long? GainCents, long IncomeCents)
+    InvestmentResponse Investment, long QuantityBillionths, long CostCents, long? ValueCents, long? GainCents, long IncomeCents)
 {
     public static PortfolioLineResponse From(PortfolioLine line) =>
-        new(InvestmentResponse.From(line.Investment), line.QuantityThousandths, line.CostCents,
+        new(InvestmentResponse.From(line.Investment), line.QuantityBillionths, line.CostCents,
             line.ValueCents, line.GainCents, line.IncomeCents);
 }
 

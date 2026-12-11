@@ -178,7 +178,7 @@ describe('MovementImport', () => {
       gateway.savedTrades.map((request) => [
         request.draft.date,
         request.draft.kind,
-        request.draft.quantityThousandths,
+        request.draft.quantityBillionths,
         request.draft.unitPriceCents,
       ]),
       gateway.savedIncomes.map((request) => [
@@ -189,7 +189,7 @@ describe('MovementImport', () => {
       results,
     ]).toEqual([
       [['import-inv-vino11', 'VINO11', 'fund']],
-      [['2026-10-10', 'buy', 10000, 500]],
+      [['2026-10-10', 'buy', 10_000_000_000, 500]],
       [['2026-10-15', 'yield', 500]],
       [{ saved: 3, failed: 0 }],
     ]);

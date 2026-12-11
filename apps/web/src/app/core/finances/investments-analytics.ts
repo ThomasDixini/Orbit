@@ -126,7 +126,7 @@ export function distribution(lines: readonly PortfolioLine[]): DistributionSlice
 }
 
 function signedTradeCents(trade: Trade): number {
-  const total = tradeTotalCents(trade.quantityThousandths, trade.unitPriceCents);
+  const total = tradeTotalCents(trade.quantityBillionths, trade.unitPriceCents);
   return trade.kind === 'buy' ? total : -total;
 }
 
@@ -223,7 +223,7 @@ export function closedInvestmentIds(
   ]);
   return new Set(
     portfolio.lines
-      .filter((line) => line.quantityThousandths === 0 && withActivity.has(line.investment.id))
+      .filter((line) => line.quantityBillionths === 0 && withActivity.has(line.investment.id))
       .map((line) => line.investment.id),
   );
 }

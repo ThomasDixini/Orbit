@@ -42,8 +42,8 @@ export type InvestmentDraft = Omit<Investment, 'id'>;
 /** One investment as held today. */
 export interface PortfolioLine {
   readonly investment: Investment;
-  /** Units held, in thousandths of a unit. */
-  readonly quantityThousandths: number;
+  /** Units held, in billionths of a unit. */
+  readonly quantityBillionths: number;
   readonly costCents: number;
   /** Absent when units are held but no price is known. */
   readonly valueCents?: number;
@@ -77,7 +77,7 @@ export interface Trade {
   readonly investmentId: string;
   readonly date: string;
   readonly kind: TradeKind;
-  readonly quantityThousandths: number;
+  readonly quantityBillionths: number;
   readonly unitPriceCents: number;
 }
 
@@ -165,10 +165,13 @@ export interface Movement {
   readonly cents: number;
 }
 
-const THOUSANDTHS = 1000;
-/** Typed quantities: whole units with up to 3 decimals after a comma or a dot. */
-const QUANTITY_PATTERN = /^(\d{1,9})(?:[.,](\d{1,3}))?$/;
-const MAX_QUANTITY_THOUSANDTHS = 1_000_000_000_000;
+/** Quantities are kept in billionths of a unit, fine enough for a slice of a bitcoin (0.000031485). */
+export const BILLIONTHS_PER_UNIT = 1_000_000_000;
+const QUANTITY_DECIMALS = 9;
+/** Typed quantities: whole units with up to 9 decimals after a comma or a dot. */
+const QUANTITY_PATTERN = /^(\d{1,7})(?:[.,](\d{1,9}))?$/;
+// Nine million units, the API's limit: billionths stay exact as JavaScript numbers below 2^53.
+const MAX_QUANTITY_BILLIONTHS = 9_000_000 * BILLIONTHS_PER_UNIT;
 
 export const INVESTMENT_KIND_OPTIONS: readonly { value: InvestmentKind; label: string }[] = [
   { value: 'stock', label: 'Stock' },
@@ -241,54 +244,54 @@ export function incomeKindLabel(kind: IncomeKind): string {
 }
 
 /**
- * Reads a quantity typed by the user as thousandths of a unit; undefined when it is not shaped like
+ * Reads a quantity typed by the user as billionths of a unit; undefined when it is not shaped like
  * `100` or `2,5`.
- * @example parseQuantityThousandths('2,5') // 2500
+ * @example parseQuantityBillionths('2,5') // 2500000000
  */
-export function parseQuantityThousandths(text: string): number | undefined {
+export function parseQuantityBillionths(text: string): number | undefined {
   const match = QUANTITY_PATTERN.exec(text.trim());
   if (match === null) return undefined;
-  const fraction = (match[2] ?? '').padEnd(3, '0');
-  return Number(match[1]) * THOUSANDTHS + Number(fraction);
+  const fraction = (match[2] ?? '').padEnd(QUANTITY_DECIMALS, '0');
+  return Number(match[1]) * BILLIONTHS_PER_UNIT + Number(fraction);
 }
 
 /**
  * Whether a typed quantity can be saved: read, above zero and within the API's limit.
- * @example isValidQuantity(parseQuantityThousandths('0')) // false
+ * @example isValidQuantity(parseQuantityBillionths('0')) // false
  */
-export function isValidQuantity(thousandths: number | undefined): thousandths is number {
-  return thousandths !== undefined && thousandths > 0 && thousandths <= MAX_QUANTITY_THOUSANDTHS;
+export function isValidQuantity(billionths: number | undefined): billionths is number {
+  return billionths !== undefined && billionths > 0 && billionths <= MAX_QUANTITY_BILLIONTHS;
 }
 
 /**
  * A quantity written the way it is read back: no trailing zeros.
- * @example quantityText(2500) // '2.5'
+ * @example quantityText(2500000000) // '2.5'
  */
-export function quantityText(thousandths: number): string {
-  const whole = Math.floor(thousandths / THOUSANDTHS);
-  const fraction = String(thousandths % THOUSANDTHS)
-    .padStart(3, '0')
+export function quantityText(billionths: number): string {
+  const whole = Math.floor(billionths / BILLIONTHS_PER_UNIT);
+  const fraction = String(billionths % BILLIONTHS_PER_UNIT)
+    .padStart(QUANTITY_DECIMALS, '0')
     .replace(/0+$/, '');
   return fraction === '' ? String(whole) : `${whole}.${fraction}`;
 }
 
 /**
  * What a quantity at a unit price comes to, in cents.
- * @example tradeTotalCents(2500, 1001) // 2503
+ * @example tradeTotalCents(2500000000, 1001) // 2503
  */
-export function tradeTotalCents(quantityThousandths: number, unitPriceCents: number): number {
-  return Math.round((quantityThousandths * unitPriceCents) / THOUSANDTHS);
+export function tradeTotalCents(quantityBillionths: number, unitPriceCents: number): number {
+  return Math.round((quantityBillionths * unitPriceCents) / BILLIONTHS_PER_UNIT);
 }
 
 /**
  * The average price of the units held, in cents; 0 when nothing is held.
- * @example averagePriceCents({ ...line, quantityThousandths: 100000, costCents: 100000 }) // 1000
+ * @example averagePriceCents({ ...line, quantityBillionths: 100000000000, costCents: 100000 }) // 1000
  */
 export function averagePriceCents(
-  line: Pick<PortfolioLine, 'quantityThousandths' | 'costCents'>,
+  line: Pick<PortfolioLine, 'quantityBillionths' | 'costCents'>,
 ): number {
-  if (line.quantityThousandths === 0) return 0;
-  return Math.round((line.costCents * THOUSANDTHS) / line.quantityThousandths);
+  if (line.quantityBillionths === 0) return 0;
+  return Math.round((line.costCents * BILLIONTHS_PER_UNIT) / line.quantityBillionths);
 }
 
 /**
@@ -322,7 +325,7 @@ export function movements(
     type: 'trade',
     date: trade.date,
     investmentName: name(trade.investmentId),
-    label: `${trade.kind === 'buy' ? 'Buy' : 'Sell'} ${quantityText(trade.quantityThousandths)}`,
+    label: `${trade.kind === 'buy' ? 'Buy' : 'Sell'} ${quantityText(trade.quantityBillionths)}`,
     cents: signedTradeCents(trade),
   }));
   const incomes = portfolio.incomes.map((income): Movement => ({
@@ -339,6 +342,6 @@ export function movements(
 }
 
 function signedTradeCents(trade: Trade): number {
-  const total = tradeTotalCents(trade.quantityThousandths, trade.unitPriceCents);
+  const total = tradeTotalCents(trade.quantityBillionths, trade.unitPriceCents);
   return trade.kind === 'buy' ? -total : total;
 }

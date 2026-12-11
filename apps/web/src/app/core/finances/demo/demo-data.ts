@@ -2,7 +2,7 @@ import { CardPayment } from '../account-statement';
 import { Bill } from '../bills';
 import { Account, FinanceCategory } from '../finance-references';
 import { IncomeSplit } from '../income-split';
-import { Income, Investment, Trade } from '../investments';
+import { BILLIONTHS_PER_UNIT, Income, Investment, Trade } from '../investments';
 import { Transaction } from '../transaction';
 import { addDays, addMonths, dayOfMonth } from './demo-dates';
 import { units } from './demo-portfolio';
@@ -419,7 +419,7 @@ function investedIn(trades: readonly Trade[], month: string): number {
     .filter((trade) => trade.kind === 'buy' && trade.date.slice(0, 7) === month)
     .reduce(
       (total, trade) =>
-        total + Math.round((trade.quantityThousandths * trade.unitPriceCents) / 1000),
+        total + Math.round((trade.quantityBillionths * trade.unitPriceCents) / BILLIONTHS_PER_UNIT),
       0,
     );
 }
@@ -451,8 +451,10 @@ function buildInvestmentActivity(
           investmentId: investment.id,
           date,
           kind: 'buy',
-          quantityThousandths:
-            investment.kind === 'fixedIncome' ? Math.round(quantity * 1000) : units(quantity),
+          quantityBillionths:
+            investment.kind === 'fixedIncome'
+              ? Math.round(quantity * BILLIONTHS_PER_UNIT)
+              : units(quantity),
           unitPriceCents: price,
         });
       }
@@ -465,7 +467,7 @@ function buildInvestmentActivity(
       id: 'demo-trade-sale',
       date: dayOfMonth(addMonths(today, -3), 12),
       kind: 'sell',
-      quantityThousandths: Math.floor(sale.quantityThousandths / 2),
+      quantityBillionths: Math.floor(sale.quantityBillionths / 2),
     });
   }
   for (const month of months) {
@@ -478,12 +480,12 @@ function buildInvestmentActivity(
         .filter((trade) => trade.investmentId === investment.id && trade.date < day)
         .reduce(
           (total, trade) =>
-            total + (trade.kind === 'buy' ? trade.quantityThousandths : -trade.quantityThousandths),
+            total + (trade.kind === 'buy' ? trade.quantityBillionths : -trade.quantityBillionths),
           0,
         );
       const perUnit =
         priceIn(investment.id, month) * (investment.kind === 'realEstateFund' ? 0.0075 : 0.012);
-      const amount = Math.round((quantity / 1000) * perUnit);
+      const amount = Math.round((quantity / BILLIONTHS_PER_UNIT) * perUnit);
       if (day <= today && amount > 0) {
         incomes.push({
           id: `demo-income-${incomes.length}`,

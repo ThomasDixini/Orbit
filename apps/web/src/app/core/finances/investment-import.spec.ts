@@ -54,7 +54,7 @@ describe('parseMovements', () => {
       name: 'TOTS3',
       investmentKind: 'stock',
       action: 'buy',
-      quantityThousandths: 4000,
+      quantityBillionths: 4_000_000_000,
       unitPriceCents: 3848,
       amountCents: 15392,
     });
@@ -79,13 +79,13 @@ describe('parseMovements', () => {
       rows.map((row) => [
         row.name,
         row.investmentKind,
-        row.quantityThousandths,
+        row.quantityBillionths,
         row.unitPriceCents,
         row.amountCents,
       ]),
     ).toEqual([
-      ['Tesouro Selic 2031', 'fixedIncome', 70, 1765502, 123585],
-      ['CDB - CDB1252ECOP', 'fixedIncome', 15000000, 1, 15000],
+      ['Tesouro Selic 2031', 'fixedIncome', 70_000_000, 1765502, 123585],
+      ['CDB - CDB1252ECOP', 'fixedIncome', 15_000_000_000_000, 1, 15000],
     ]);
   });
 
@@ -273,7 +273,7 @@ describe('planMovements and buildBatch', () => {
           investmentId: 'vino',
           date: buy.date,
           kind: 'buy',
-          quantityThousandths: 10000,
+          quantityBillionths: 10_000_000_000,
           unitPriceCents: 500,
         },
       ],

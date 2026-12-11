@@ -10,7 +10,7 @@ import { InvestmentAnalyses } from './investment-analyses';
 
 const LINE: PortfolioLine = {
   investment: { id: 'totvs3', name: 'TOTS3', kind: 'stock' },
-  quantityThousandths: 1000,
+  quantityBillionths: 1_000_000_000,
   costCents: 1000,
   incomeCents: 0,
 };

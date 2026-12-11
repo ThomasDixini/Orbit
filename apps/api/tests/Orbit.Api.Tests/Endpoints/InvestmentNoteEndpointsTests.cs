@@ -45,7 +45,7 @@ public sealed class InvestmentNoteEndpointsTests : IDisposable
             investmentId = "petr4",
             date = "2026-01-02",
             kind = "buy",
-            quantityThousandths = 1000,
+            quantityBillionths = 1_000_000_000,
             unitPriceCents = 1000,
         })).EnsureSuccessStatusCode();
 

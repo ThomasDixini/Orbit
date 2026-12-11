@@ -20,7 +20,7 @@ function line(
 ): PortfolioLine {
   return {
     investment: { id, name: id.toUpperCase(), kind },
-    quantityThousandths: 1000,
+    quantityBillionths: 1_000_000_000,
     costCents: cost,
     valueCents: value,
     incomeCents: 0,
@@ -77,7 +77,7 @@ describe('investments analytics', () => {
         investmentId: 'a',
         date: '2026-09-05',
         kind: 'buy',
-        quantityThousandths: 10000,
+        quantityBillionths: 10_000_000_000,
         unitPriceCents: 1000,
       },
       {
@@ -85,7 +85,7 @@ describe('investments analytics', () => {
         investmentId: 'a',
         date: '2026-10-05',
         kind: 'sell',
-        quantityThousandths: 5000,
+        quantityBillionths: 5_000_000_000,
         unitPriceCents: 1000,
       },
     ];

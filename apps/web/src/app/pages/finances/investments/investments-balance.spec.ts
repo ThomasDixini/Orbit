@@ -105,7 +105,7 @@ const WITH_SOLD_CDB: Portfolio = {
   ...SAMPLE_PORTFOLIO,
   lines: [
     ...SAMPLE_PORTFOLIO.lines,
-    { investment: CDB, quantityThousandths: 0, costCents: 0, valueCents: 0, incomeCents: 879 },
+    { investment: CDB, quantityBillionths: 0, costCents: 0, valueCents: 0, incomeCents: 879 },
   ],
   trades: [
     ...SAMPLE_PORTFOLIO.trades,
@@ -114,7 +114,7 @@ const WITH_SOLD_CDB: Portfolio = {
       investmentId: 'cdb',
       date: '2025-01-08',
       kind: 'buy',
-      quantityThousandths: 15_000_000,
+      quantityBillionths: 15_000_000_000_000,
       unitPriceCents: 1,
     },
     {
@@ -122,7 +122,7 @@ const WITH_SOLD_CDB: Portfolio = {
       investmentId: 'cdb',
       date: '2026-07-10',
       kind: 'sell',
-      quantityThousandths: 15_000_000,
+      quantityBillionths: 15_000_000_000_000,
       unitPriceCents: 1,
     },
   ],
@@ -134,7 +134,7 @@ const WITH_CAIXINHA: Portfolio = {
     ...SAMPLE_PORTFOLIO.lines,
     {
       investment: CAIXINHA,
-      quantityThousandths: 1000,
+      quantityBillionths: 1_000_000_000,
       costCents: 325_751,
       valueCents: 333_807,
       gainCents: 8_056,

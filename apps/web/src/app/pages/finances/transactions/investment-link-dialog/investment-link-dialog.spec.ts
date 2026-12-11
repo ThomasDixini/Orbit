@@ -101,7 +101,7 @@ describe('InvestmentLinkDialog', () => {
 
     expect(choices).toEqual([
       {
-        link: { investmentId: 'petr4', quantityThousandths: 10_000, unitPriceCents: 3_845 },
+        link: { investmentId: 'petr4', quantityBillionths: 10_000_000_000, unitPriceCents: 3_845 },
         newInvestment: undefined,
       },
     ]);
@@ -142,9 +142,22 @@ describe('InvestmentLinkDialog', () => {
 
     expect(choices).toEqual([
       {
-        link: { investmentId: 'id-1', quantityThousandths: 500, unitPriceCents: 76_900 },
+        link: { investmentId: 'id-1', quantityBillionths: 500_000_000, unitPriceCents: 76_900 },
         newInvestment: { id: 'id-1', name: 'BTC', kind: 'stock', tracking: 'trades' },
       },
+    ]);
+  });
+
+  it('links a slice of a bitcoin down to the billionth of a unit', () => {
+    const fixture = render({ investments: [], amountCents: 1_574 });
+    const choices = chosen(fixture);
+
+    type(fixture, 'name', 'BTC');
+    type(fixture, 'quantity', '0,000031485');
+    submitButton(fixture).click();
+
+    expect(choices.map((choice) => choice.link)).toEqual([
+      { investmentId: 'id-1', quantityBillionths: 31_485, unitPriceCents: 49_992_060 },
     ]);
   });
 
@@ -157,7 +170,11 @@ describe('InvestmentLinkDialog', () => {
   });
 
   it('opens on the link the transaction already has', () => {
-    const link = { investmentId: 'petr4', quantityThousandths: 5_000, unitPriceCents: 4_000 };
+    const link = {
+      investmentId: 'petr4',
+      quantityBillionths: 5_000_000_000,
+      unitPriceCents: 4_000,
+    };
     const fixture = render({ link });
 
     expect(field<HTMLInputElement>(fixture, 'quantity').value).toBe('5');

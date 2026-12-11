@@ -97,7 +97,7 @@ public class MoneyTransactionTests
     }
 
     [Theory]
-    [InlineData(10_000L, null)]
+    [InlineData(10_000_000_000L, null)]
     [InlineData(null, 3845L)]
     [InlineData(0L, 3845L)]
     public void InvestmentLink_RejectsUnitsWithoutAPriceOrBelowOne(long? quantity, long? price)
@@ -110,6 +110,6 @@ public class MoneyTransactionTests
     [Fact]
     public void InvestmentLink_WithUnitsAndPriceIsATrade()
     {
-        InvestmentLink.Create("petr4", 10_000, 3845).IsTrade.ShouldBeTrue();
+        InvestmentLink.Create("petr4", 10_000_000_000, 3845).IsTrade.ShouldBeTrue();
     }
 }

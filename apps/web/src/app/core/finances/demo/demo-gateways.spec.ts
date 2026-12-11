@@ -169,7 +169,7 @@ describe('demo gateways', () => {
         investmentId: 'demo-petr4',
         date: '2026-11-04',
         kind: 'buy',
-        quantityThousandths: 10_000,
+        quantityBillionths: 10_000_000_000,
         unitPriceCents: 3900,
       }),
     );
@@ -192,7 +192,11 @@ describe('demo gateways', () => {
       categoryId: 'investments',
       accountId: 'checking-account',
       amountCents: -39_000,
-      investment: { investmentId: 'demo-petr4', quantityThousandths: 10_000, unitPriceCents: 3900 },
+      investment: {
+        investmentId: 'demo-petr4',
+        quantityBillionths: 10_000_000_000,
+        unitPriceCents: 3900,
+      },
     };
 
     await firstValueFrom(transactions.save(purchase));

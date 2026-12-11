@@ -21,7 +21,7 @@ public class MonthEndPricesTests
     private static Investment Petr4() => Investment.Create("petr4", "PETR4", InvestmentKind.Stock, null);
 
     private static InvestmentTrade Buy(DateOnly date) =>
-        InvestmentTrade.Create("t1", "petr4", date, TradeKind.Buy, 100_000, 1000);
+        InvestmentTrade.Create("t1", "petr4", date, TradeKind.Buy, 100_000_000_000, 1000);
 
     [Fact]
     public async Task Load_AsksFromTheFirstTradeMonthToTheLastFinishedOneAndKeepsOnlyFinishedMonths()
@@ -64,7 +64,7 @@ public class MonthEndPricesTests
     public async Task Load_SkipsInvestmentsWithoutAQuoteSymbol()
     {
         var bond = Investment.Create("cdb", "CDB Bank", InvestmentKind.FixedIncome, null);
-        var buy = InvestmentTrade.Create("t1", "cdb", January2, TradeKind.Buy, 1_000, 100_000);
+        var buy = InvestmentTrade.Create("t1", "cdb", January2, TradeKind.Buy, 1_000_000_000, 100_000);
 
         await Prices.LoadAsync([bond], [buy], March10, CancellationToken.None);
 

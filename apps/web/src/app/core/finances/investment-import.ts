@@ -1,4 +1,5 @@
 import {
+  BILLIONTHS_PER_UNIT,
   Income,
   IncomeDraft,
   IncomeKind,
@@ -22,7 +23,7 @@ export interface MovementRow {
   readonly investmentKind: InvestmentKind;
   readonly action: MovementAction;
   readonly incomeKind?: IncomeKind;
-  readonly quantityThousandths: number;
+  readonly quantityBillionths: number;
   readonly unitPriceCents: number;
   /** What the line moved in cents (an income's amount; what a trade came to). */
   readonly amountCents: number;
@@ -79,7 +80,7 @@ const DATE_PATTERN = /^(\d{2})\/(\d{2})\/(\d{4})$/;
 const TICKER_PATTERN = /^[A-Z]{4}\d{1,2}$/;
 const FIXED_INCOME_PATTERN = /^(tesouro|cdb|lci|lca|cri|cra|deb[eê]nture)\b/i;
 const CENTS = 2;
-const THOUSANDTHS = 3;
+const QUANTITY_DECIMALS = 9;
 const EXCEL_EPOCH = Date.UTC(1899, 11, 30);
 const MS_PER_DAY = 86_400_000;
 const MIN_EXCEL_SERIAL = 20_000;
@@ -267,10 +268,10 @@ function readMovement(
     return `Line ${lineNumber}: expected a date like 31/10/2026, received "${cell('data')}".`;
   const movement = cell('movimentacao');
   const { action, incomeKind } = classify(movement, cell('entrada/saida'));
-  const quantityThousandths = parseDecimal(cell('quantidade'), THOUSANDTHS) ?? 0;
+  const quantityBillionths = parseDecimal(cell('quantidade'), QUANTITY_DECIMALS) ?? 0;
   const unitPriceCents = parseDecimal(cell('preco unitario'), CENTS) ?? 0;
   const amountCents = parseDecimal(cell('valor da operacao'), CENTS) ?? 0;
-  if (!hasWhatItNeeds(action, quantityThousandths, unitPriceCents, amountCents)) {
+  if (!hasWhatItNeeds(action, quantityBillionths, unitPriceCents, amountCents)) {
     return `Line ${lineNumber}: expected a quantity, a unit price and a value above zero for "${movement}", received "${cell('quantidade')}", "${cell('preco unitario')}", "${cell('valor da operacao')}".`;
   }
   const product = cell('produto');
@@ -282,12 +283,12 @@ function readMovement(
     investmentKind: investmentKindOf(name),
     action,
     incomeKind,
-    quantityThousandths,
+    quantityBillionths,
     unitPriceCents,
     amountCents:
       action === 'income'
         ? amountCents
-        : Math.round((quantityThousandths * unitPriceCents) / 10 ** THOUSANDTHS),
+        : Math.round((quantityBillionths * unitPriceCents) / BILLIONTHS_PER_UNIT),
     movement,
     product,
   };
@@ -405,7 +406,7 @@ function isRecorded(
       trade.investmentId === investmentId &&
       trade.date === row.date &&
       trade.kind === row.action &&
-      trade.quantityThousandths === row.quantityThousandths &&
+      trade.quantityBillionths === row.quantityBillionths &&
       trade.unitPriceCents === row.unitPriceCents,
   );
 }
@@ -423,7 +424,7 @@ function toTradeDraft(row: MovementRow, investmentId: string): TradeDraft {
     investmentId,
     date: row.date,
     kind: row.action === 'sell' ? 'sell' : 'buy',
-    quantityThousandths: row.quantityThousandths,
+    quantityBillionths: row.quantityBillionths,
     unitPriceCents: row.unitPriceCents,
   };
 }

@@ -41,7 +41,7 @@ public class BalancePortfolioTests
 
         var line = Portfolio.Build([Rdb()], [], [], January31, NoCdi, closed).Lines.Single();
 
-        (line.QuantityThousandths, line.ValueCents, line.GainCents).ShouldBe((0L, 0L, null));
+        (line.QuantityBillionths, line.ValueCents, line.GainCents).ShouldBe((0L, 0L, null));
     }
 
     [Fact]

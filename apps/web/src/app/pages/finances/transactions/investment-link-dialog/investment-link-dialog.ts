@@ -17,7 +17,7 @@ import {
   InvestmentTracking,
   isBalanceTracked,
   isValidQuantity,
-  parseQuantityThousandths,
+  parseQuantityBillionths,
   quantityText,
   tradeTotalCents,
 } from '../../../../core/finances/investments';
@@ -85,8 +85,8 @@ export class InvestmentLinkDialog {
   protected readonly newKind = signal<InvestmentKind>('stock');
   protected readonly newTracking = signal<InvestmentTracking>('trades');
   protected readonly quantity = linkedSignal(() => {
-    const thousandths = this.link()?.quantityThousandths;
-    return thousandths === undefined ? '' : quantityText(thousandths);
+    const billionths = this.link()?.quantityBillionths;
+    return billionths === undefined ? '' : quantityText(billionths);
   });
 
   protected readonly isNew = computed(() => this.investmentId() === NEW_INVESTMENT);
@@ -96,11 +96,11 @@ export class InvestmentLinkDialog {
   protected readonly isBalance = computed(() =>
     this.isNew() ? this.newTracking() === 'balance' : isBalanceTracked(this.picked() ?? {}),
   );
-  private readonly quantityThousandths = computed(() => parseQuantityThousandths(this.quantity()));
+  private readonly quantityBillionths = computed(() => parseQuantityBillionths(this.quantity()));
   /** Follows the units typed, so the price that matches the amount is offered; it can be changed. */
   protected readonly price = linkedSignal(() => {
     const stored = this.link()?.unitPriceCents;
-    const suggested = suggestedUnitPriceCents(this.amountCents(), this.quantityThousandths());
+    const suggested = suggestedUnitPriceCents(this.amountCents(), this.quantityBillionths());
     if (stored !== undefined && this.quantity() === this.storedQuantity())
       return amountText(stored);
     return suggested > 0 ? amountText(suggested) : '';
@@ -108,7 +108,7 @@ export class InvestmentLinkDialog {
   private readonly priceCents = computed(() => parseAmountCents(this.price()));
 
   protected readonly quantityError = computed(() =>
-    this.quantity().trim() !== '' && !isValidQuantity(this.quantityThousandths())
+    this.quantity().trim() !== '' && !isValidQuantity(this.quantityBillionths())
       ? 'Enter a quantity above zero, like 100 or 2.5.'
       : undefined,
   );
@@ -118,7 +118,7 @@ export class InvestmentLinkDialog {
       : undefined,
   );
   protected readonly total = computed(() => {
-    const quantity = this.quantityThousandths();
+    const quantity = this.quantityBillionths();
     const price = this.priceCents();
     if (!isValidQuantity(quantity) || !isValidAmount(price)) return undefined;
     return formatMoney(tradeTotalCents(quantity, price), this.locale);
@@ -138,12 +138,12 @@ export class InvestmentLinkDialog {
   }
 
   private linkTo(investmentId: string): InvestmentLink {
-    const quantityThousandths = this.quantityThousandths();
+    const quantityBillionths = this.quantityBillionths();
     const unitPriceCents = this.priceCents();
-    if (this.isBalance() || quantityThousandths === undefined || unitPriceCents === undefined) {
+    if (this.isBalance() || quantityBillionths === undefined || unitPriceCents === undefined) {
       return { investmentId };
     }
-    return { investmentId, quantityThousandths, unitPriceCents };
+    return { investmentId, quantityBillionths, unitPriceCents };
   }
 
   private createdInvestment(): Investment {
@@ -156,8 +156,8 @@ export class InvestmentLinkDialog {
   }
 
   private storedQuantity(): string {
-    const thousandths = this.link()?.quantityThousandths;
-    return thousandths === undefined ? '' : quantityText(thousandths);
+    const billionths = this.link()?.quantityBillionths;
+    return billionths === undefined ? '' : quantityText(billionths);
   }
 
   protected readonly valueOf = fieldValue;

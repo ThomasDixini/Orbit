@@ -14,7 +14,7 @@ import {
   TradeDraft,
   TradeKind,
   isValidQuantity,
-  parseQuantityThousandths,
+  parseQuantityBillionths,
   tradeTotalCents,
 } from '../../../../core/finances/investments';
 import {
@@ -70,10 +70,10 @@ export class TradeForm {
   );
   protected readonly date = linkedSignal(() => this.today());
 
-  private readonly quantityThousandths = computed(() => parseQuantityThousandths(this.quantity()));
+  private readonly quantityBillionths = computed(() => parseQuantityBillionths(this.quantity()));
   private readonly priceCents = computed(() => parseAmountCents(this.price()));
   protected readonly quantityError = computed(() =>
-    this.quantity().trim() !== '' && !isValidQuantity(this.quantityThousandths())
+    this.quantity().trim() !== '' && !isValidQuantity(this.quantityBillionths())
       ? 'Enter a quantity above zero, like 100 or 2.5.'
       : undefined,
   );
@@ -83,7 +83,7 @@ export class TradeForm {
       : undefined,
   );
   protected readonly total = computed(() => {
-    const quantity = this.quantityThousandths();
+    const quantity = this.quantityBillionths();
     const price = this.priceCents();
     if (!isValidQuantity(quantity) || !isValidAmount(price)) return undefined;
     return formatMoney(tradeTotalCents(quantity, price), this.locale);
@@ -94,13 +94,13 @@ export class TradeForm {
 
   protected submit(event: SubmitEvent): void {
     event.preventDefault();
-    const quantity = this.quantityThousandths();
+    const quantity = this.quantityBillionths();
     const price = this.priceCents();
     if (!this.canSave() || !isValidQuantity(quantity) || !isValidAmount(price)) return;
     this.save.emit({
       date: this.date(),
       kind: this.kind(),
-      quantityThousandths: quantity,
+      quantityBillionths: quantity,
       unitPriceCents: price,
     });
   }

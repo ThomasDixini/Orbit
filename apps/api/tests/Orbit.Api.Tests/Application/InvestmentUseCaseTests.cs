@@ -52,36 +52,36 @@ public class InvestmentUseCaseTests
     public async Task SaveTrade_RejectsAnUnknownInvestment()
     {
         await Should.ThrowAsync<ResourceNotFoundException>(() =>
-            SaveTrade.ExecuteAsync(Trade("t1", TradeKind.Buy, 1000), CancellationToken.None));
+            SaveTrade.ExecuteAsync(Trade("t1", TradeKind.Buy, 1_000_000_000), CancellationToken.None));
     }
 
     [Fact]
     public async Task SaveTrade_RejectsASaleOfMoreThanWasHeld()
     {
         await SaveInvestment.ExecuteAsync(Petr4(), CancellationToken.None);
-        await SaveTrade.ExecuteAsync(Trade("buy", TradeKind.Buy, 10_000), CancellationToken.None);
+        await SaveTrade.ExecuteAsync(Trade("buy", TradeKind.Buy, 10_000_000_000), CancellationToken.None);
 
         await Should.ThrowAsync<DomainRuleException>(() =>
-            SaveTrade.ExecuteAsync(Trade("sell", TradeKind.Sell, 20_000, January6), CancellationToken.None));
+            SaveTrade.ExecuteAsync(Trade("sell", TradeKind.Sell, 20_000_000_000, January6), CancellationToken.None));
     }
 
     [Fact]
     public async Task SaveTrade_EditingAPurchaseCannotLeaveALaterSaleUncovered()
     {
         await SaveInvestment.ExecuteAsync(Petr4(), CancellationToken.None);
-        await SaveTrade.ExecuteAsync(Trade("buy", TradeKind.Buy, 10_000), CancellationToken.None);
-        await SaveTrade.ExecuteAsync(Trade("sell", TradeKind.Sell, 10_000, January6), CancellationToken.None);
+        await SaveTrade.ExecuteAsync(Trade("buy", TradeKind.Buy, 10_000_000_000), CancellationToken.None);
+        await SaveTrade.ExecuteAsync(Trade("sell", TradeKind.Sell, 10_000_000_000, January6), CancellationToken.None);
 
         await Should.ThrowAsync<DomainRuleException>(() =>
-            SaveTrade.ExecuteAsync(Trade("buy", TradeKind.Buy, 5_000), CancellationToken.None));
+            SaveTrade.ExecuteAsync(Trade("buy", TradeKind.Buy, 5_000_000_000), CancellationToken.None));
     }
 
     [Fact]
     public async Task DeleteTrade_KeepsAPurchaseALaterSaleDependsOn()
     {
         await SaveInvestment.ExecuteAsync(Petr4(), CancellationToken.None);
-        await SaveTrade.ExecuteAsync(Trade("buy", TradeKind.Buy, 10_000), CancellationToken.None);
-        await SaveTrade.ExecuteAsync(Trade("sell", TradeKind.Sell, 10_000, January6), CancellationToken.None);
+        await SaveTrade.ExecuteAsync(Trade("buy", TradeKind.Buy, 10_000_000_000), CancellationToken.None);
+        await SaveTrade.ExecuteAsync(Trade("sell", TradeKind.Sell, 10_000_000_000, January6), CancellationToken.None);
         var deleteTrade = new DeleteTrade(_investments);
 
         await Should.ThrowAsync<ConflictException>(() => deleteTrade.ExecuteAsync("buy", CancellationToken.None));
@@ -96,7 +96,7 @@ public class InvestmentUseCaseTests
     public async Task DeleteInvestment_KeepsOneWithHistoryAndRemovesAnEmptyOne()
     {
         await SaveInvestment.ExecuteAsync(Petr4(), CancellationToken.None);
-        await SaveTrade.ExecuteAsync(Trade("buy", TradeKind.Buy, 10_000), CancellationToken.None);
+        await SaveTrade.ExecuteAsync(Trade("buy", TradeKind.Buy, 10_000_000_000), CancellationToken.None);
         var delete = new DeleteInvestment(_investments);
 
         await Should.ThrowAsync<ConflictException>(() => delete.ExecuteAsync("petr4", CancellationToken.None));
@@ -123,7 +123,7 @@ public class InvestmentUseCaseTests
     public async Task GetPortfolio_FetchesTheCdiOnceFromTheFirstTradeAndKeepsIt()
     {
         await SaveInvestment.ExecuteAsync(Petr4(), CancellationToken.None);
-        await SaveTrade.ExecuteAsync(Trade("buy", TradeKind.Buy, 100_000), CancellationToken.None);
+        await SaveTrade.ExecuteAsync(Trade("buy", TradeKind.Buy, 100_000_000_000), CancellationToken.None);
 
         var first = await GetPortfolio.ExecuteAsync(January6, CancellationToken.None);
         await GetPortfolio.ExecuteAsync(January6, CancellationToken.None);
@@ -136,7 +136,7 @@ public class InvestmentUseCaseTests
     public async Task GetPortfolio_AsksOnlyForTheDaysAfterTheStoredRatesOnceTheyAreOldEnough()
     {
         await SaveInvestment.ExecuteAsync(Petr4(), CancellationToken.None);
-        await SaveTrade.ExecuteAsync(Trade("buy", TradeKind.Buy, 100_000), CancellationToken.None);
+        await SaveTrade.ExecuteAsync(Trade("buy", TradeKind.Buy, 100_000_000_000), CancellationToken.None);
         await GetPortfolio.ExecuteAsync(January6, CancellationToken.None);
 
         await GetPortfolio.ExecuteAsync(January6.AddDays(14), CancellationToken.None);
@@ -149,7 +149,7 @@ public class InvestmentUseCaseTests
     {
         _rateSource.Fails = true;
         await SaveInvestment.ExecuteAsync(Petr4(), CancellationToken.None);
-        await SaveTrade.ExecuteAsync(Trade("buy", TradeKind.Buy, 100_000), CancellationToken.None);
+        await SaveTrade.ExecuteAsync(Trade("buy", TradeKind.Buy, 100_000_000_000), CancellationToken.None);
 
         var snapshot = await GetPortfolio.ExecuteAsync(January6, CancellationToken.None);
 
@@ -171,7 +171,7 @@ public class InvestmentUseCaseTests
     {
         await SaveInvestment.ExecuteAsync(Petr4(), CancellationToken.None);
         await SaveInvestment.ExecuteAsync(new SaveInvestmentCommand("rdb", "RDB", InvestmentKind.FixedIncome, null, null), CancellationToken.None);
-        await SaveTrade.ExecuteAsync(Trade("buy", TradeKind.Buy, 100_000), CancellationToken.None);
+        await SaveTrade.ExecuteAsync(Trade("buy", TradeKind.Buy, 100_000_000_000), CancellationToken.None);
 
         var snapshot = await GetPortfolio.ExecuteAsync(January6, CancellationToken.None);
 
