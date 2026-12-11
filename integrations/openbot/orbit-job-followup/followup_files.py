@@ -15,7 +15,9 @@ FOLDER_VARIABLE = "ORBIT_FOLLOWUP_DIR"
 DEFAULT_FOLDER = Path.home() / "OpenBot" / "Shared" / "job-search" / "followup"
 SENT_LOG = "sent-log.jsonl"
 ACTIVE_STATUSES = ("applied", "inReview", "interview", "offer")
-EMAIL_ADDRESS = re.compile(r"[^@\s<>,;:\"()\[\]]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
+# Bounded on purpose: an address has at most 64 characters before the @ and 63 per domain label, and unbounded
+# runs made the search quadratic on long text without an @.
+EMAIL_ADDRESS = re.compile(r"[^@\s<>,;:\"()\[\]]{1,64}@(?:[A-Za-z0-9-]{1,63}\.){1,10}[A-Za-z]{2,24}")
 
 
 class FollowupError(Exception):
