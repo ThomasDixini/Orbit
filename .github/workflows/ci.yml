@@ -131,7 +131,7 @@ jobs:
       - name: Test
         run: |
           skills="orbit-resume-tailor orbit-job-scout orbit-market-analyst orbit-job-applier orbit-linkedin-presence
-            orbit-job-followup"
+            orbit-job-followup orbit-career-radar"
           for skill in $skills; do
             echo "::group::$skill"
             (cd "$skill" && coverage run --omit="test_*.py" -m unittest discover -s . && coverage xml -o coverage.xml)
