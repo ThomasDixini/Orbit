@@ -320,7 +320,8 @@ def trackers_of(jobs: list[Job]) -> list[Tracker]:
 
 def connect(host: str, address: str, password: str, mailbox: str) -> ImapServer:
     """Signs in over TLS and opens a mailbox read-only."""
-    client = imaplib.IMAP4_SSL(host, 993, ssl_context=ssl.create_default_context(), timeout=30)
+    context = ssl.create_default_context()
+    client = imaplib.IMAP4_SSL(host, 993, ssl_context=context, timeout=30)
     try:
         client.login(address, password)
     except imaplib.IMAP4.error:

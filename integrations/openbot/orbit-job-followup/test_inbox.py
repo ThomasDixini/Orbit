@@ -9,9 +9,8 @@ import json
 import re
 import tempfile
 import unittest
-from datetime import date
+from datetime import date, datetime
 from email.message import EmailMessage
-from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any
 
@@ -95,7 +94,7 @@ class FakeImapClient:
         return "OK", [part for uid in uids for part in self.answer(uid, spec)]
 
     def since(self, imap_day: str) -> list[str]:
-        first = parsedate_to_datetime(f"{imap_day.replace('-', ' ')} 00:00:00 -0300").date()
+        first = datetime.strptime(imap_day, "%d-%b-%Y").date()
         return [uid for uid, raw in self.messages.items() if inbox.parse_header(uid, raw).day >= first.isoformat()]
 
     def answer(self, uid: str, spec: str) -> list[object]:
@@ -282,9 +281,9 @@ class PieceTests(unittest.TestCase):
         self.assertEqual(inbox.day_of("ontem"), "")
 
     def test_asks_the_server_for_the_messages_since_a_day_in_english(self) -> None:
-        client = FakeImapClient(MAILBOX)
+        server = ImapServer(FakeImapClient(MAILBOX))
 
-        uids = ImapServer(client).since(date(2026, 12, 8))
+        uids = server.since(date(2026, 12, 8))
 
         self.assertEqual(sorted(uids, key=int), ["1", "2", "3", "4", "5", "6", "7", "8", "10"])
         self.assertTrue(re.fullmatch(r"\d{2}-[A-Z][a-z]{2}-\d{4}", inbox.imap_day(date(2026, 1, 9))))
