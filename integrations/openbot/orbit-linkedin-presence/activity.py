@@ -8,7 +8,9 @@ Usage:
     python activity.py record --kind reaction --target "<post link>" --reaction insightful
     python activity.py record --kind post --target 2026-12-10-minimal-apis \
         --text-file posts/2026-12-10-minimal-apis.txt --pillar "Backend .NET" --format text \
-        --scheduled-for 2026-12-10T08:30
+        --scheduled-for 2026-12-10T08:30 --topic-source trend
+    python activity.py record --kind trend --target "<trending post link>" --topic "Minimal APIs" \
+        --angle "a mistake and its lesson" --reactions 840 --comments 96
     python activity.py record --kind metrics --target 2026-12-10-minimal-apis --impressions 1200 \
         --reactions 30 --comments 4 --reposts 1
     python activity.py record --kind profile --profile-views 85 --search-appearances 40
@@ -53,6 +55,8 @@ TEXT_MEMORY_DAYS = {"post": 365, "comment": 90, "reply": 90}
 SIMILARITY = 0.9
 FORMATS = ("text", "image", "document", "video", "poll", "article")
 REACTIONS = ("like", "celebrate", "support", "love", "insightful", "funny")
+TOPIC_SOURCES = ("ideas", "trend", "market", "other")
+MAX_TREND_WORDS = 200
 POST_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,79}")
 LINKEDIN_LINK = re.compile(r"https://([a-z]{2,3}\.|www\.)?linkedin\.com/\S+")
 COMMENT_URN = re.compile(r"urn:li:comment:\(([^)]+)\)")
@@ -75,6 +79,9 @@ class Entry(TypedDict, total=False):
     format: str
     language: str
     scheduledFor: str
+    topicSource: str
+    topic: str
+    angle: str
     reaction: str
     url: str
     impressions: int
@@ -206,6 +213,19 @@ def require_choice(value: str, choices: tuple[str, ...], option: str) -> str:
     return value
 
 
+def require_words(value: str | None, option: str, limit: int) -> str:
+    """A short note about a trending post: the topic or the angle."""
+    words = " ".join((value or "").split())
+    if not words or len(words) > limit:
+        raise ActivityError(f"Expected {option} of 1-{limit} characters, received {len(words)}")
+    return words
+
+
+def require_topic_source(value: str) -> str:
+    """Where the topic of a post came from, or nothing for a post that does not say."""
+    return value if not value else require_choice(value, TOPIC_SOURCES, "--topic-source")
+
+
 def require_count(value: int | None, option: str) -> int:
     """A number read on LinkedIn: whole and not negative."""
     if value is None or value < 0:
@@ -246,6 +266,7 @@ def post_entry(arguments: argparse.Namespace, folder: LinkedInFolder, now: datet
         text=read_text(folder, arguments.text_file, "post", arguments.command == "record"), scheduledFor=schedule,
         pillar=arguments.pillar,
         format=require_choice(arguments.format, FORMATS, "--format"), language=arguments.language,
+        topicSource=require_topic_source(arguments.topic_source),
     )
 
 
@@ -262,6 +283,17 @@ def reaction_entry(arguments: argparse.Namespace, folder: LinkedInFolder, now: d
     return Entry(
         kind="reaction", target=require_link(arguments.target), day=now.date().isoformat(), at=stamp(now),
         reaction=require_choice(arguments.reaction, REACTIONS, "--reaction"),
+    )
+
+
+def trend_entry(arguments: argparse.Namespace, folder: LinkedInFolder, now: datetime) -> Entry:
+    """A trending post seen in the user's area: what it was about, why it worked, and how well it did."""
+    return Entry(
+        kind="trend", target=require_link(arguments.target), day=now.date().isoformat(), at=stamp(now),
+        topic=require_words(arguments.topic, "--topic", MAX_TREND_WORDS),
+        angle=require_words(arguments.angle, "--angle", MAX_TREND_WORDS),
+        reactions=require_count(arguments.reactions, "--reactions"),
+        comments=require_count(arguments.comments, "--comments"),
     )
 
 
@@ -289,7 +321,7 @@ def profile_entry(arguments: argparse.Namespace, folder: LinkedInFolder, now: da
 Builder = Callable[[argparse.Namespace, LinkedInFolder, datetime], Entry]
 BUILDERS: dict[str, Builder] = {
     "post": post_entry, "comment": text_entry, "reply": text_entry, "reaction": reaction_entry,
-    "metrics": metrics_entry, "profile": profile_entry,
+    "metrics": metrics_entry, "profile": profile_entry, "trend": trend_entry,
 }
 
 
@@ -338,7 +370,7 @@ def repeated_text(entry: Entry, same_kind: list[Entry]) -> str | None:
 def refusal(entry: Entry, history: list[Entry], limits: dict[str, int]) -> str | None:
     """Why an action must not happen, or None when it may.
 
-    Readings of metrics and of the profile are never refused.
+    Readings of metrics and of the profile, and the trending posts seen, are never refused.
     """
     if entry["kind"] not in LIMITED_KINDS:
         return None
@@ -442,6 +474,9 @@ def parse_arguments(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--format", default="text")
     parser.add_argument("--language", default="")
     parser.add_argument("--reaction", default="like")
+    parser.add_argument("--topic-source", default="", help=f"Where a post's topic came from: {', '.join(TOPIC_SOURCES)}")
+    parser.add_argument("--topic", default="", help="What a trending post is about")
+    parser.add_argument("--angle", default="", help="Why a trending post worked")
     parser.add_argument("--url", default="", help="The link of the user's post, for metrics")
     counts = ("--impressions", "--reactions", "--comments", "--reposts", "--profile-views", "--search-appearances")
     for option in counts:
