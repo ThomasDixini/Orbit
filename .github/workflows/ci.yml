@@ -123,9 +123,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      # The scripts use only the standard library; coverage.py is needed only to measure the tests.
-      - name: Install coverage
-        run: "pip install --only-binary=:all: coverage==7.18.0"
+      # The scripts use the standard library, except post_image.py, which draws with Pillow;
+      # coverage.py is needed only to measure the tests.
+      - name: Install dependencies
+        run: "pip install --only-binary=:all: coverage==7.18.0 pillow==11.3.0"
 
       # Each skill folder is its own import root: its tests import its scripts by their bare names.
       - name: Test
