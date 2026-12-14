@@ -10,8 +10,16 @@ For one job, you write a short **tailoring file**: what the resume says first, w
 what order, and which skills lead the tech stack. Then `tailor_resume.py`, next to this file, builds a .docx
 from the user's own Word template. The user opens the .docx, checks it, and exports the PDF.
 
-You **never invent**. Every job, title, date, company, number and skill comes from the base resume. The
-script enforces the hardest rules and refuses a tailoring that breaks them; the rest is on you.
+**The goal is an interview, not a mirror of the base resume.** The user learns any technology fast and handles
+the interview themselves, so the resume is written to pass the ATS (aim for every keyword of the posting) and
+to make a recruiter call. The posting leads; the base resume supplies the real experience to hang it on.
+
+- **Fixed facts, never changed** (a background check can verify them): companies, job titles, dates, education,
+  certifications and every number/metric. The script refuses a tailoring that touches the jobs, the numbers or
+  the headings.
+- **Flexible, and meant to be bent toward the posting**: the summary, the wording of bullets, and the tech
+  stack. Put in the skills, tools, methodologies and keywords the posting asks for, even when the base resume
+  lacks them, using the posting's exact spelling ("Kubernetes", "CI/CD", "mensageria", "APIs RESTful").
 
 ## Files
 
@@ -82,24 +90,33 @@ Write `~/OpenBot/Shared/resume/tailored/<job id>.json`:
 }
 ```
 
-- **`summary`**: two or three lines in Portuguese that lead with what the job asks for and the user truly
-  has. You may combine facts from anywhere in the base resume, for example SQL Server from the job and
-  PostgreSQL from a project. Leave it out to keep the base summary.
+- **`summary`**: two or three lines in the posting's language that open with the job's title and its top
+  required skills, in the posting's words. Combine real experience with the posting's stack. Any number in it
+  must exist in the base resume. Leave it out to keep the base summary.
 - **`experience`**: every job of the base resume, each with its most relevant bullets first. `from` is the
   bullet's id in `base-resume.json`. Drop a bullet only when it is irrelevant to this job, and keep at least
   three bullets for the current job.
-- **`text`** (optional): a rephrasing of the bullet that uses the posting's words for **the same thing**, such
-  as "APIs REST" becoming "APIs RESTful". It keeps every number of the original bullet, adds no technology the
-  original does not name, and keeps the same claim. Omit `text` to keep the original wording, which is the
-  safer choice.
-- **`techStack`**: skills from the base tech stack only, the job's required skills first. Drop the ones the
-  job does not care about.
+- **`text`** (optional): a rephrasing of the bullet that weaves in the posting's keywords. Keep the original
+  achievement and every number of the original bullet, but you may name the posting's tools and practices
+  where they plausibly fit the same work (e.g. "deploy" becoming "deploy via **CI/CD** em **Kubernetes**",
+  "APIs REST" becoming "**APIs RESTful**" with "mensageria"). Do not add new numbers. Prefer touching the
+  bullets of the most recent and most relevant jobs; keep each bullet believable for its job and seniority.
+- **New bullets**: when the base bullets say little about what the posting asks, add `{ "text": "..." }` with
+  no `from`. It states work the posting's skills would imply (e.g. "Implantação de serviços em **Kubernetes**
+  com pipelines **CI/CD**"), placed in the job or project where it is most believable, under the same
+  seniority and scope. It carries **no numbers**: the script refuses any. The length cap still holds, so a new
+  bullet usually replaces a less relevant one.
+- **`techStack`**: the job's required skills first, then desired ones, all in the posting's spelling, then the
+  base skills still relevant. It may include skills missing from the base resume. Drop what the job ignores.
+  Cover **every** required and desired skill of the posting somewhere (stack, summary or a bullet): that is
+  what takes the ATS match to 100%.
 - **`projects`**: the projects that help this job, with their most relevant bullets. Leave out a project that
   does not help.
 - `**bold**` marks words to stand out: the job's key skills and the results. `[label](url)` makes a link.
 
-A required skill the user does not have **never** goes into the resume. It goes into the Orbit notes as a
-gap (step 4).
+A required skill the user has not used professionally **does** go into the resume (stack, plus summary or a
+bullet when it fits). It also goes into the Orbit notes as a **study list** (step 4), so the user can read up
+before the interview.
 
 ### 3. Build the .docx
 
@@ -121,10 +138,11 @@ It prints one JSON line:
 - `{"output": ".../out/Thomás Dixini - Acme Pagamentos - li-4100000001.docx"}` means the .docx is built.
 - `{"error": "..."}` (exit code 2) means the tailoring broke a rule. The message names the value. Fix the
   tailoring file and run it again. The rules:
-  - Every job of the base resume is present, and every bullet comes from its own job or project.
+  - Every job of the base resume is present, and every bullet with a `from` comes from its own job or project.
+  - A bullet with only `text` is new and may contain no numbers.
   - A bullet keeps the numbers of its original (no "40%" becoming "60%"), and the summary only uses numbers
     found in the base resume.
-  - The tech stack is a subset of the base tech stack.
+  - The tech stack is not empty. Its skills are free.
   - The resume is at most 5% longer than the base resume, so it stays on one page. Shorten or drop bullets.
 
 ### 4. Record it in Orbit
@@ -137,7 +155,7 @@ both for a job that already exists, but requires them.
 ```
 Currículo: ~/OpenBot/Shared/resume/out/Thomás Dixini - Acme Pagamentos - li-4100000001.docx
 Ajustes: resumo focado em performance de banco; bullets de SQL primeiro; stack sem SignalR.
-Lacunas (não estão no currículo): Kubernetes.
+Estudar antes da entrevista (no currículo, mas sem experiência real): Kubernetes, Terraform.
 ```
 
 Keep the notes at 4000 characters or less: shorten older resume lines before cutting anything else.
@@ -145,13 +163,14 @@ Keep the notes at 4000 characters or less: shorten older resume lines before cut
 ### 5. Report to the user
 
 Give the path of the .docx and the changes, in short: what leads the summary, which bullets moved up or
-were dropped, and which required skills are missing. Remind the user to open the file in Word, check it, and
+were dropped, and which skills on the resume the user has not used yet (the study list). Remind the user to open the file in Word, check it, and
 export the PDF **with the same name** into `out/`. That PDF is what the `orbit-job-applier` skill sends, and
 it only applies to a job once that PDF exists.
 
 ## Never
 
-- Add a job, project, title, date, certification, number or skill that is not in `base-resume.json`.
+- Add a job, project, company, title, date, degree, certification or number that is not in `base-resume.json`.
+  Skills and keywords are the exception: they follow the posting.
 - Edit `base-resume.json`, a `base-resume.<language>.json` or a template. Tell the user what is missing
   instead; only they can add facts. A draft translation goes only to a new `.draft.json` file.
 - Write a resume from a base resume the user has not reviewed, or translate one yourself and build from it.

@@ -103,12 +103,12 @@ class MainTests(unittest.TestCase):
         self.assertIn("Built", zipfile.ZipFile(output).read("word/document.xml").decode("utf-8"))
 
     def test_prints_the_broken_rule_and_exits_with_2(self) -> None:
-        self.write_json("li-1.json", {**TAILORING, "techStack": ["Kubernetes"]})
+        self.write_json("li-1.json", {**TAILORING, "techStack": []})
 
         exit_code, printed = self.run_main(ARGUMENTS)
 
         self.assertEqual(exit_code, 2)
-        self.assertIn("Kubernetes", printed["error"])
+        self.assertIn("non-empty", printed["error"])
 
     def test_refuses_a_file_outside_the_resume_folder(self) -> None:
         arguments = [*ARGUMENTS[:5], "../li-1.json", *ARGUMENTS[6:]]

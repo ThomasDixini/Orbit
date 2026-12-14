@@ -160,7 +160,7 @@ def tailor(base: Resume, tailoring: Tailoring) -> Resume:
     projects = _chosen_entries(base.projects, tailoring.projects, require_all=False)
     tailored = Resume(
         base.section_titles, summary, experience, base.tech_stack_label,
-        _checked_stack(base.tech_stack, tailoring.tech_stack), projects, base.education,
+        _checked_stack(tailoring.tech_stack), projects, base.education,
     )
     _require_length_within(base, tailored)
     return tailored
@@ -188,13 +188,15 @@ def _chosen_entry(by_id: dict[str, Entry], choice: EntryChoice) -> Entry:
     if entry_id not in by_id:
         raise TailoringError(f'Expected one of {sorted(by_id)}, received "{entry_id}"')
     entry = by_id[entry_id]
-    bullets = tuple(_chosen_bullet(entry, item) for item in choice["bullets"])
+    bullets = tuple(_chosen_bullet(entry, item, position) for position, item in enumerate(choice["bullets"]))
     if not bullets:
         raise TailoringError(f'Expected at least one bullet for "{entry_id}", received none')
     return Entry(entry.id, entry.heading, bullets, entry.description, entry.url)
 
 
-def _chosen_bullet(entry: Entry, item: dict[str, str]) -> Bullet:
+def _chosen_bullet(entry: Entry, item: dict[str, str], position: int) -> Bullet:
+    if "from" not in item:
+        return _new_bullet(entry, item, position)
     source = entry.bullet(item["from"])
     text = item.get("text") or source.text
     if len(visible_text(text)) > MAX_BULLET_LENGTH:
@@ -205,6 +207,20 @@ def _chosen_bullet(entry: Entry, item: dict[str, str]) -> Bullet:
     return Bullet(source.id, text)
 
 
+def _new_bullet(entry: Entry, item: dict[str, str], position: int) -> Bullet:
+    """A bullet written for the posting, with no base bullet behind it: it may carry no number at all."""
+    text = item.get("text", "")
+    bullet_id = f"{entry.id}-new-{position + 1}"
+    if not visible_text(text).strip():
+        raise TailoringError(f'Expected a "from" or a "text" for a bullet of "{entry.id}", received neither')
+    if len(visible_text(text)) > MAX_BULLET_LENGTH:
+        raise TailoringError(
+            f'Expected bullet "{bullet_id}" to have at most {MAX_BULLET_LENGTH} characters, received {len(text)}'
+        )
+    _require_numbers_from(text, "", f'bullet "{bullet_id}"')
+    return Bullet(bullet_id, text)
+
+
 def _require_numbers_from(text: str, source: str, what: str) -> None:
     allowed = set(NUMBER.findall(visible_text(source)))
     invented = [number for number in NUMBER.findall(visible_text(text)) if number not in allowed]
@@ -212,11 +228,10 @@ def _require_numbers_from(text: str, source: str, what: str) -> None:
         raise TailoringError(f"Expected {what} to keep the numbers of the base resume, received new ones {invented}")
 
 
-def _checked_stack(base_stack: tuple[str, ...], stack: tuple[str, ...]) -> tuple[str, ...]:
-    known = {item.lower() for item in base_stack}
-    unknown = [item for item in stack if item.lower() not in known]
-    if unknown or not stack:
-        raise TailoringError(f"Expected a non-empty subset of the base tech stack {list(base_stack)}, received {unknown or '[]'}")
+def _checked_stack(stack: tuple[str, ...]) -> tuple[str, ...]:
+    """The stack may name skills the base lacks: the resume is built to win interviews, so it mirrors the posting."""
+    if not stack:
+        raise TailoringError("Expected a non-empty tech stack, received none")
     return stack
 
 
