@@ -121,11 +121,19 @@ describe('SinkingFundsStore', () => {
     expect(store.hasLoadFailed()).toBe(false);
   });
 
+  it('tells once the roll went through, even when it created no bill', () => {
+    const { store } = createStore();
+
+    expect(store.rolledBills()).toEqual([]);
+    expect(store.hasRolled()).toBe(true);
+  });
+
   it('still lists the funds when the roll fails, leaving no rolled bills', () => {
     const { store, errors } = createStore(new FailingRollGateway());
 
     expect(store.funds()).toEqual([SAMPLE_SINKING_FUND]);
     expect(store.rolledBills()).toEqual([]);
+    expect(store.hasRolled()).toBe(false);
     expect(store.hasLoadFailed()).toBe(false);
     expect(errors.errors).toHaveLength(1);
   });

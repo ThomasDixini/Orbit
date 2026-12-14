@@ -1,5 +1,5 @@
 import { ErrorHandler, Injectable, inject, signal } from '@angular/core';
-import { Observable, catchError, of, switchMap } from 'rxjs';
+import { Observable, catchError, of, switchMap, tap } from 'rxjs';
 import { Clock } from '../calendar/clock';
 import { isoDate } from '../calendar/date-label';
 import { IdGenerator } from '../ids/id-generator';
@@ -28,6 +28,7 @@ export class SinkingFundsStore {
   private readonly loadFailed = signal(false);
   private readonly actionFailed = signal(false);
   private readonly rolled = signal<readonly Bill[]>([]);
+  private readonly rollAnswered = signal(false);
   private readonly saves = signal(0);
   /** Counts list requests, so an answer overtaken by a newer one is dropped. */
   private listRequest = 0;
@@ -41,6 +42,11 @@ export class SinkingFundsStore {
   readonly hasActionFailed = this.actionFailed.asReadonly();
   /** Bills the roll created on load. */
   readonly rolledBills = this.rolled.asReadonly();
+  /**
+   * Whether the roll on load went through. Its bills can be on the server even when it created none:
+   * another tab or device may have rolled the same funds a moment earlier.
+   */
+  readonly hasRolled = this.rollAnswered.asReadonly();
   /** How many saves the API has accepted; a form waits for it to grow to know its save went through. */
   readonly savedCount = this.saves.asReadonly();
 
@@ -109,6 +115,7 @@ export class SinkingFundsStore {
     this.gateway
       .roll(this.today)
       .pipe(
+        tap(() => this.rollAnswered.set(true)),
         catchError((error: unknown) => {
           this.errorHandler.handleError(error);
           return of<readonly Bill[]>([]);
