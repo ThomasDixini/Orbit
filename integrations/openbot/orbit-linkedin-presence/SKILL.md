@@ -30,7 +30,8 @@ They live in `~/OpenBot/Shared/linkedin/` (or the folder `ORBIT_LINKEDIN_DIR` na
 | `voice.md` | Optional. How the user writes: tone, words they use and avoid, posts they liked. |
 | `posts/<id>.txt` | The exact text of each post, named by its id, such as `2026-12-10-minimal-apis`. |
 | `drafts/` | The exact text of each comment and reply, one file each, such as `drafts/2026-12-09-c1.txt`. |
-| `media/` | Images or PDF carousels the user made for a post. |
+| `media/` | Images or PDF carousels for a post: the user's own, or drawn by `post_image.py`. |
+| `trends.json` | What is trending in the user's area this week: topic, angle and an excerpt of each post. Written by you in step 5, replaced each run. |
 | `activity.jsonl` | Everything done, with the numbers read. Written only by `activity.py`. |
 
 The facts about the user come from `~/OpenBot/Shared/resume/base-resume.json` (the base resume) and
@@ -75,7 +76,7 @@ they agree.
 The user signs in to LinkedIn in this agent's browser. **You never type a password**: if LinkedIn asks for a
 sign-in, a code or a CAPTCHA, stop and hand the browser to the user.
 
-`activity.py`, `post_check.py` and `content_report.py` are next to this file. Run them from the LinkedIn folder,
+`activity.py`, `post_check.py`, `post_image.py` and `content_report.py` are next to this file. Run them from the LinkedIn folder,
 with paths relative to it:
 
 ```bash
@@ -146,23 +147,51 @@ the user can hand it to the scout.
 ### 5. The post, when one is due
 
 Write a post when the week has fewer than `postsPerWeek` posts and a `postDays` day is coming, today included.
-Plan it like this:
+First **find what is trending**, as the playbook says: open the places `engage` names and the searches, filtered
+to **Posts** and the last 7 days, and note the posts with the most reactions and comments. Save up to 8 of them
+to `trends.json` (replace the old file), each with the topic, the angle that made it work, and a short excerpt:
+
+```json
+[
+  { "topic": "Minimal APIs vs controllers", "angle": "a mistake and what it taught",
+    "link": "https://www.linkedin.com/feed/update/urn:li:activity:7401234567890123456/",
+    "author": "Ana Lima", "reactions": 840, "comments": 96,
+    "excerpt": "Parei de usar controllers e ..." }
+]
+```
+
+A trend gives you **the topic and the angle, never the words**. Then plan the post like this:
 
 1. **Pillar:** the one that went longest without a post. Once the report has at least 3 posts in each pillar,
    give one more turn to the pillar with the best median engagement. Still, every pillar gets a post at least
    every two weeks.
-2. **Topic:** first something from `ideas.md` the user has not posted about yet. Otherwise, a skill the user has
-   (in the base resume) that the newest market report ranks high, told through the user's own experience with
-   it.
-3. **Format:** text, unless the user put an image or a PDF in `media/` for this topic. A poll only when the
-   user asks for one.
+2. **Topic**, in this order:
+   1. something from `ideas.md` the user has not posted about yet;
+   2. a trend from `trends.json` that fits a pillar and that the user can speak to from their facts (resume
+      or `ideas.md`), told through the user's own experience;
+   3. a skill the user has (in the base resume) that the newest market report ranks high;
+   4. a trend the user has no experience with, only as a **question or an opinion** to the readers ("Para
+      mim...", "Quem já migrou?"), never as a claim that the user did it. At most one post in three.
+3. **Format:** vary it. If the last two posts were text, make this one an image: a `card` (a title and up to 5
+   points) or `code` (a snippet of up to 12 lines), drawn with `post_image.py` into `media/<post id>.png`.
+   Prefer the user's own image or PDF in `media/` when there is one for the topic. A poll only when the user
+   asks for one. Any format the report shows engaging clearly better gets more turns.
 4. **When:** the next `postDays` day at `postTime`. Once the report has enough posts, prefer the weekday and
    time of day that engage best.
 
-Write it as the playbook says, save it to `posts/<id>.txt`, and check it:
+Write it as the playbook says and save it to `posts/<id>.txt`. For an image post, draw it, writing its points
+from the post and the same facts:
 
 ```bash
-python "$SKILL_DIR/post_check.py" --text-file posts/2026-12-10-minimal-apis.txt
+python "$SKILL_DIR/post_image.py" card --out media/2026-12-10-minimal-apis.png \
+  --title "Minimal APIs: o que mudou" --point "Regras saem do controller" --point "Testes menores" \
+  --footer "Thomás Dixini"
+```
+
+Then check the text, against the trends so no wording is copied:
+
+```bash
+python "$SKILL_DIR/post_check.py" --text-file posts/2026-12-10-minimal-apis.txt --sources-file trends.json
 ```
 
 Fix every error. Change what each warning points at, unless you keep it on purpose and can say why.
@@ -171,7 +200,9 @@ Fix every error. Change what each warning points at, unless you keep it on purpo
 
 Show one numbered list, grouped in this order:
 
-1. **The post:** its full text, pillar, format, the media file if any, and the day and time it will go out.
+1. **The post:** its full text, pillar, format, the media file if any (say the path, so the user can open the
+   image), which trend inspired it and what the user's real basis for it is, and the day and time it will go
+   out.
 2. **Replies:** for each, the comment it answers (author and a short quote), then the full reply.
 3. **Comments:** for each, the post's author, the post's link, one line on what it says, then the full
    comment.
@@ -225,6 +256,7 @@ Tell the user, in short:
 - Publish, schedule, comment, reply or react without the user's approval in this conversation, or past the daily
   limits.
 - Change an approved text after the approval, or send anything but the text in its file.
+- Copy a trending post's wording, or present someone else's idea, story or result as the user's.
 - Write anything about the user that the base resume, `ideas.md`, `voice.md` or the user's own words in this
   conversation do not support: no invented numbers, results, employers, certifications or stories.
 - Share anything confidential about the user's employers or clients, or anything private about other people.
