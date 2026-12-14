@@ -190,6 +190,15 @@ describe('TasksStore', () => {
     expect(gateway.saved).toEqual([task]);
   });
 
+  it('starts a monthly task today when the draft names no day, so it shows today', () => {
+    const { store } = createStore();
+
+    const task = store.addTask({ title: 'Pay rent', repeat: 'monthly', days: [] });
+
+    expect(task.date).toBe('2026-10-26');
+    expect(todayIds(store).at(-1)).toBe(task.id);
+  });
+
   it('keeps a weekly task off today when it repeats on other days', () => {
     const { store } = createStore();
 

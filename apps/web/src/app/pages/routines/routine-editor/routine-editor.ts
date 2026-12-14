@@ -24,6 +24,9 @@ import {
   updateBlock,
 } from '../../../core/routines/routine-edits';
 import { RoutinesStore } from '../../../core/routines/routines-store';
+import { tasksOfCategory } from '../../../core/routines/task';
+import { TasksStore } from '../../../core/routines/tasks-store';
+import { BlockTasks } from './block-tasks/block-tasks';
 import { RoutinePartition } from './routine-partition/routine-partition';
 import { RoutineSummary } from './routine-summary/routine-summary';
 import { RotationPlan } from './rotation-plan/rotation-plan';
@@ -52,13 +55,22 @@ const CLASH_WON =
 /** Lets the user pick a day template, its weekdays and hours, and split the day into blocks. */
 @Component({
   selector: 'app-routine-editor',
-  imports: [TranslatePipe, PageHeading, RoutinePartition, RoutineSummary, RotationPlan, LoadFailed],
+  imports: [
+    TranslatePipe,
+    PageHeading,
+    RoutinePartition,
+    RoutineSummary,
+    RotationPlan,
+    LoadFailed,
+    BlockTasks,
+  ],
   templateUrl: './routine-editor.html',
   styleUrl: './routine-editor.css',
 })
 export class RoutineEditor {
   private readonly store = inject(RoutinesStore);
   private readonly rotationStore = inject(RoutineRotationStore);
+  private readonly tasksStore = inject(TasksStore);
   private readonly ids = inject(IdGenerator);
   private readonly translator = inject(Translator);
   private readonly injector = inject(Injector);
@@ -107,8 +119,20 @@ export class RoutineEditor {
     this.orderedBlocks().map((block) => ({
       block,
       dotColor: findCategory(this.categories(), block.categoryId)?.color ?? UNCATEGORIZED_COLOR,
+      taskCount: this.taskCountOf(block),
     })),
   );
+  /** The block whose tasks are open under its row; one at a time keeps the list readable. */
+  protected readonly tasksBlockId = signal<string | undefined>(undefined);
+
+  protected toggleBlockTasks(blockId: string): void {
+    this.tasksBlockId.update((open) => (open === blockId ? undefined : blockId));
+  }
+
+  private taskCountOf(block: RoutineBlock): number {
+    if (block.categoryId === undefined) return 0;
+    return tasksOfCategory(this.tasksStore.tasks(), block.categoryId).length;
+  }
 
   protected reload(): void {
     this.store.reload();

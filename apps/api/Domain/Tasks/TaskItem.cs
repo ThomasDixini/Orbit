@@ -1,7 +1,8 @@
 namespace Orbit.Api.Domain.Tasks;
 
 /// <summary>
-/// A to-do on the Today list: once on a given date, every day, or on some weekdays. Named
+/// A to-do on the Today list: once on a given date, every day, on some weekdays, or every month or
+/// year from a given date. Named
 /// TaskItem so it never shadows <see cref="System.Threading.Tasks.Task"/>.
 /// </summary>
 public sealed class TaskItem
@@ -17,7 +18,10 @@ public sealed class TaskItem
     /// <summary>Weekday indexes in ascending order, Monday = 0; only for weekly tasks.</summary>
     public IReadOnlyList<int> Days { get; }
 
-    /// <summary>The single day of a task that happens once.</summary>
+    /// <summary>
+    /// The single day of a task that happens once, or the first day of a monthly or yearly one (which
+    /// repeats on that day of the month, or that day of the year).
+    /// </summary>
     public DateOnly? Date { get; }
 
     private TaskItem(
@@ -32,7 +36,8 @@ public sealed class TaskItem
     }
 
     /// <summary>
-    /// Builds a valid task: a date only for one-off tasks, weekdays only (and at least one) for weekly ones.
+    /// Builds a valid task: a date only for one-off, monthly and yearly tasks, weekdays only (and at least
+    /// one) for weekly ones.
     /// </summary>
     /// <example><code>TaskItem.Create("t1", "Read 20 pages", "reading", TaskRepeat.Daily, [], null).Days.Count; // 0</code></example>
     public static TaskItem Create(
@@ -70,8 +75,8 @@ public sealed class TaskItem
 
     private static DateOnly? RequireDate(TaskRepeat repeat, DateOnly? date)
     {
-        if (repeat != TaskRepeat.Once) return null;
+        if (repeat is not (TaskRepeat.Once or TaskRepeat.Monthly or TaskRepeat.Yearly)) return null;
         return date ?? throw new DomainRuleException(
-            "Expected a task that happens once to have a date shaped like YYYY-MM-DD, received none");
+            $"Expected a task that repeats {repeat.ToString().ToLowerInvariant()} to have a date shaped like YYYY-MM-DD, received none");
     }
 }

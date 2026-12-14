@@ -151,6 +151,7 @@
               <span class="col-time">{{ 'Start' | t }}</span>
               <span class="col-time">{{ 'End' | t }}</span>
               <span class="col-category">{{ 'Category' | t }}</span>
+              <span class="col-tasks">{{ 'Tasks' | t }}</span>
               <span class="col-action"></span>
             </div>
             @for (row of rows(); track row.block.id) {
@@ -196,6 +197,28 @@
                   }
                 </select>
                 <button
+                  class="tasks-toggle"
+                  type="button"
+                  [attr.aria-label]="'Tasks for {name}' | t: { name: row.block.name }"
+                  [attr.aria-expanded]="tasksBlockId() === row.block.id"
+                  (click)="toggleBlockTasks(row.block.id)"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"></path>
+                  </svg>
+                  <span class="ui-tabular">{{ row.taskCount }}</span>
+                </button>
+                <button
                   class="remove"
                   type="button"
                   [attr.aria-label]="'Remove block' | t"
@@ -215,6 +238,14 @@
                     <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path>
                   </svg>
                 </button>
+                @if (tasksBlockId() === row.block.id) {
+                  <app-block-tasks
+                    class="block-tasks"
+                    [block]="row.block"
+                    [categories]="categories()"
+                    [routineDays]="draft.days"
+                  />
+                }
               </div>
             }
             <button class="ui-dashed-button add-block" type="button" (click)="addBlock()">

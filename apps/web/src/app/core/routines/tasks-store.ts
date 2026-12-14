@@ -5,7 +5,7 @@ import { Observable } from 'rxjs';
 import { IdGenerator } from '../ids/id-generator';
 import { CategoryCreations } from './category-creations';
 import { Positioned, positionOf, restoredAt, sameId } from '../lists/list-positions';
-import { NotTodayTask, Task, TaskDraft, occursOn, tasksNotToday } from './task';
+import { NotTodayTask, Task, TaskDraft, isDated, occursOn, tasksNotToday } from './task';
 import { DataRefresh } from '../refresh/data-refresh';
 import { TasksGateway } from './tasks-gateway';
 
@@ -89,7 +89,7 @@ export class TasksStore {
   }
 
   /**
-   * Adds a task; one that happens once is set for the day the draft names, or today. The server's
+   * Adds a task; one tied to a date (once, monthly, yearly) is set for the day the draft names, or today. The server's
    * answer is not applied over the list (it only normalizes what the form already sends), so a slow
    * answer cannot overwrite an edit made to the task in the meantime.
    * @example store.addTask({ title: 'Call the bank', repeat: 'once', days: [] })
@@ -184,7 +184,7 @@ export class TasksStore {
   }
 
   private dateFor(draft: TaskDraft): string | undefined {
-    return draft.repeat === 'once' ? (draft.date ?? this.today()) : undefined;
+    return isDated(draft.repeat) ? (draft.date ?? this.today()) : undefined;
   }
 
   private markDone(taskId: string, isDone: boolean): void {

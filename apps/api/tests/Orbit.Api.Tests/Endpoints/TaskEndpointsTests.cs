@@ -29,6 +29,27 @@ public sealed class TaskEndpointsTests : IDisposable
         body.ShouldNotContain("\"date\"");
     }
 
+    [Theory]
+    [InlineData("monthly")]
+    [InlineData("yearly")]
+    public async Task Put_SavesAMonthlyOrYearlyTaskWithItsStartDate(string repeat)
+    {
+        var response = await _client.PutAsJsonAsync("/tasks/t1", new { title = "Pay rent", repeat, date = "2026-10-05" });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var body = await response.Content.ReadAsStringAsync();
+        body.ShouldContain($"\"repeat\":\"{repeat}\"");
+        body.ShouldContain("\"date\":\"2026-10-05\"");
+    }
+
+    [Fact]
+    public async Task Put_MonthlyWithoutDateIsBadRequest()
+    {
+        var response = await _client.PutAsJsonAsync("/tasks/t1", new { title = "Pay rent", repeat = "monthly" });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
     [Fact]
     public async Task Put_OnceWithoutDateIsBadRequest()
     {

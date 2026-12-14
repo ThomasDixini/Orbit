@@ -4,9 +4,12 @@ import { shortDate } from './goal';
 import { WEEKDAY_LABELS, weekdaysLabel } from './routine';
 
 /** How often a task shows up on the Today list. */
-export type TaskRepeat = 'once' | 'daily' | 'weekly';
+export type TaskRepeat = 'once' | 'daily' | 'weekly' | 'monthly' | 'yearly';
 
-/** A to-do for the Today list: once on a date, every day, or on some weekdays. */
+/**
+ * A to-do for the Today list: once on a date, every day, on some weekdays, or every month or year
+ * from a date.
+ */
 export interface Task {
   readonly id: string;
   readonly title: string;
@@ -14,11 +17,25 @@ export interface Task {
   readonly repeat: TaskRepeat;
   /** Weekday indexes (Monday = 0) of a weekly task; empty otherwise. */
   readonly days: readonly number[];
-  /** ISO date (`YYYY-MM-DD`) of a task that happens once. */
+  /**
+   * ISO date (`YYYY-MM-DD`) of a task that happens once, or the first day of a monthly or yearly
+   * task, which then comes back on that day of the month, or that day of the year.
+   */
   readonly date?: string;
 }
 
 export type TaskDraft = Omit<Task, 'id'>;
+
+/** What the task form starts a new task with, e.g. the category of the block it is added from. */
+export type TaskPreset = Partial<Pick<TaskDraft, 'categoryId' | 'repeat' | 'days'>>;
+
+/**
+ * The tasks linked to a category, which is how a routine block and its tasks are tied together.
+ * @example tasksOfCategory(tasks, 'study').map((task) => task.title) // ['Review class notes', …]
+ */
+export function tasksOfCategory(tasks: readonly Task[], categoryId: string): Task[] {
+  return tasks.filter((task) => task.categoryId === categoryId);
+}
 
 /** Choices of the "Repeat" control, in display order. */
 export const TASK_REPEAT_OPTIONS: readonly {
@@ -28,7 +45,18 @@ export const TASK_REPEAT_OPTIONS: readonly {
   { value: 'once', label: 'One time' },
   { value: 'daily', label: 'Every day' },
   { value: 'weekly', label: 'Some days' },
+  { value: 'monthly', label: 'Every month' },
+  { value: 'yearly', label: 'Every year' },
 ];
+
+/**
+ * Whether a repeat is tied to a date: the day of a one-time task, or the first day of a monthly or
+ * yearly one.
+ * @example isDated('monthly') // true
+ */
+export function isDated(repeat: TaskRepeat): boolean {
+  return repeat === 'once' || repeat === 'monthly' || repeat === 'yearly';
+}
 
 /**
  * Whether a task shows up on a day, given that day's ISO date.
@@ -36,14 +64,27 @@ export const TASK_REPEAT_OPTIONS: readonly {
  */
 export function occursOn(task: Task, day: Date, isoDay: string): boolean {
   if (task.repeat === 'daily') return true;
+  if (task.repeat === 'weekly') return task.days.includes(weekdayIndex(day));
   if (task.repeat === 'once') return task.date === isoDay;
-  return task.days.includes(weekdayIndex(day));
+  if (task.date === undefined || isoDay < task.date) return false;
+  return isAnniversary(task.repeat, parseIsoDate(task.date), day);
+}
+
+/**
+ * Whether a day is the monthly (or yearly) return of a start day. A start late in the month comes
+ * back on the last day of shorter months: the 31st falls on Apr 30, and Feb 29 on Feb 28.
+ */
+function isAnniversary(repeat: 'monthly' | 'yearly', start: Date, day: Date): boolean {
+  if (repeat === 'yearly' && day.getMonth() !== start.getMonth()) return false;
+  const lastDayOfMonth = new Date(day.getFullYear(), day.getMonth() + 1, 0).getDate();
+  return day.getDate() === Math.min(start.getDate(), lastDayOfMonth);
 }
 
 /**
  * Short description of how often a task repeats, or on which day a one-off task is.
  * @example repeatLabel({ repeat: 'weekly', days: [0, 2, 4] }) // 'Mon, Wed, Fri'
  * @example repeatLabel({ repeat: 'once', days: [], date: '2026-10-30' }, '2026-10-28') // 'Oct 30'
+ * @example repeatLabel({ repeat: 'monthly', days: [], date: '2026-10-05' }) // 'Every month on day 5'
  */
 export function repeatLabel(
   task: Pick<Task, 'repeat' | 'days' | 'date'>,
@@ -51,7 +92,19 @@ export function repeatLabel(
 ): string {
   if (task.repeat === 'daily') return 'Every day';
   if (task.repeat === 'once') return onceLabel(task.date, todayIso);
+  if (task.repeat === 'monthly') return monthlyLabel(task.date);
+  if (task.repeat === 'yearly') return yearlyLabel(task.date);
   return task.days.length === WEEKDAY_LABELS.length ? 'Every day' : weekdaysLabel(task.days);
+}
+
+function monthlyLabel(date: string | undefined): string {
+  if (date === undefined) return 'Every month';
+  return `Every month on day ${parseIsoDate(date).getDate()}`;
+}
+
+function yearlyLabel(date: string | undefined): string {
+  if (date === undefined) return 'Every year';
+  return `Every year on ${shortDate(parseIsoDate(date))}`;
 }
 
 function onceLabel(date: string | undefined, todayIso: string | undefined): string {
