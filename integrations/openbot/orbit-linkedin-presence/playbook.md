@@ -52,8 +52,9 @@ question to the community.
 **Formats:**
 
 - **Text** is the default.
-- **Image** and **document** (a PDF carousel) only with a file the user put in `media/`. Describe in the post
+- **Image:** drawn with `post_image.py` (see "Images"), or a file the user put in `media/`. Describe in the post
   what the image shows.
+- **Document** (a PDF carousel) only with a file the user put in `media/`.
 - **Poll:** only when the user asks. It has a question and 2 to 4 options, and the question and every option
   are approved like any text.
 
@@ -63,6 +64,36 @@ question to the community.
 - tagging people who are not part of the story;
 - "open to work" posts, unless the user asks for one;
 - the same topic as a post of the last four weeks.
+
+## Finding what is trending
+
+The aim is to write about what people in the user's area are reading now, in the user's own voice.
+
+- **Where:** the places `engage` names (people, searches filtered to **Posts**, funnel companies), the last 7
+  days. Sort by what has the most reactions and comments, not by what is newest.
+- **What to note:** the topic, the **angle** that made it work (a mistake and its lesson, a comparison, a
+  contrarian take, a question), the hook's shape, the format, and a short excerpt. The excerpt is only for
+  `post_check.py` to catch copying.
+- **What to use:** the topic and the angle. Take a trending topic, then say what the user knows about it from
+  the facts. Never the sentences, the story or the numbers of the original author.
+- **No experience, no claim:** when the user has no experience with a trend, the post is an opinion or a
+  question ("O que vocês usam para...?"), never "eu fiz".
+- **Skip** the same trends as in "Choosing posts to engage with": politics, religion, tragedies, engagement bait.
+- **The report decides over time:** when the user's own posts say that trend-based topics engage better or worse
+  than the ones from `ideas.md`, give them more or fewer turns.
+
+## Images
+
+An image post tends to stop the scroll more than text alone. Draw one with `post_image.py` when the idea is a
+list of points (a `card`: a title and up to 5 short points) or a small piece of code (`code`: up to 12 lines of
+at most 52 characters).
+
+- The text of the image says what the post says, shorter. It follows the same facts rules: no numbers or tools
+  the facts do not support.
+- The post text still stands alone, and says what the image shows. The post text is checked with
+  `post_check.py` as usual.
+- The user may replace the image with their own file in `media/`; use that one instead.
+- Do not make an image for every post: alternate with text so the profile does not look automated.
 
 ## Choosing posts to engage with
 

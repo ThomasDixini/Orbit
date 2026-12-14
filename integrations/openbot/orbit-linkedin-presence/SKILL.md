@@ -19,6 +19,10 @@ You have three jobs:
 
 [playbook.md](playbook.md) has the rules for writing, choosing posts, commenting and reading the numbers.
 
+**Analysis only.** When the user asks only to see how things are going ("analise", "o que deu certo", "o que
+melhorou"), do the **Analysis-only run** at the end of this file and nothing else: no drafts, no comments, no
+reactions, no posts. Otherwise do the full workflow.
+
 ## Files and settings
 
 They live in `~/OpenBot/Shared/linkedin/` (or the folder `ORBIT_LINKEDIN_DIR` names), never in the repository:
@@ -30,8 +34,11 @@ They live in `~/OpenBot/Shared/linkedin/` (or the folder `ORBIT_LINKEDIN_DIR` na
 | `voice.md` | Optional. How the user writes: tone, words they use and avoid, posts they liked. |
 | `posts/<id>.txt` | The exact text of each post, named by its id, such as `2026-12-10-minimal-apis`. |
 | `drafts/` | The exact text of each comment and reply, one file each, such as `drafts/2026-12-09-c1.txt`. |
-| `media/` | Images or PDF carousels the user made for a post. |
-| `activity.jsonl` | Everything done, with the numbers read. Written only by `activity.py`. |
+| `media/` | Images or PDF carousels for a post: the user's own, or drawn by `post_image.py`. |
+| `trends.json` | What is trending in the user's area this week: topic, angle and an excerpt of each post. Written by you in step 5, replaced each run. |
+| `activity.jsonl` | Everything done, with the numbers read and the trending posts seen. Written only by `activity.py`. |
+| `learnings.md` | What the agent learned about what works for this user. Read at the start of every run, updated after every report (see "What you remember"). |
+| `report-<date>.md` | Each report `content_report.py` wrote, kept so runs can be compared. |
 
 The facts about the user come from `~/OpenBot/Shared/resume/base-resume.json` (the base resume) and
 `ideas.md`. The market's most wanted skills come from the newest `~/OpenBot/Shared/market/report-*.md`, which
@@ -56,7 +63,8 @@ the `orbit-market-analyst` skill writes.
     "searches": ["\"ASP.NET Core\"", "\"C#\" arquitetura", "vaga .NET"],
     "funnelCompanies": true
   },
-  "dailyLimits": { "posts": 1, "comments": 5, "replies": 20, "reactions": 20 }
+  "dailyLimits": { "posts": 1, "comments": 5, "replies": 20, "reactions": 20 },
+  "improvementsSince": "2026-12-14"
 }
 ```
 
@@ -68,6 +76,8 @@ the `orbit-market-analyst` skill writes.
 - `engage`: where to find posts to engage with. `funnelCompanies` adds the companies of the jobs the user
   applied to in Orbit.
 - `dailyLimits`: the most of each action in a day. `activity.py` enforces them, so do not count by hand.
+- `improvementsSince`: the day the trend search and the images started (yyyy-MM-dd). The report compares the
+  posts before and since this day. Without it, ask the user for the day instead of guessing.
 
 If the file does not exist, ask the user for their pillars and calendar, show them the file, and write it once
 they agree.
@@ -75,7 +85,7 @@ they agree.
 The user signs in to LinkedIn in this agent's browser. **You never type a password**: if LinkedIn asks for a
 sign-in, a code or a CAPTCHA, stop and hand the browser to the user.
 
-`activity.py`, `post_check.py` and `content_report.py` are next to this file. Run them from the LinkedIn folder,
+`activity.py`, `post_check.py`, `post_image.py` and `content_report.py` are next to this file. Run them from the LinkedIn folder,
 with paths relative to it:
 
 ```bash
@@ -86,6 +96,9 @@ SKILL_DIR="<this skill's folder>"
 ## Workflow
 
 ### 1. See where things stand
+
+Read `learnings.md` first, if it exists, and let it shape what you plan: which pillars, formats, hooks and times
+worked for this user, and what to avoid. Then:
 
 ```bash
 python "$SKILL_DIR/activity.py" today
@@ -105,8 +118,11 @@ python "$SKILL_DIR/activity.py" record --kind metrics --target 2026-12-01-filas 
   --impressions 1250 --reactions 31 --comments 6 --reposts 2 \
   --url "https://www.linkedin.com/feed/update/urn:li:activity:7401234567890123456/"
 python "$SKILL_DIR/activity.py" record --kind profile --profile-views 85 --search-appearances 40
-python "$SKILL_DIR/content_report.py" --days 90 > "report-$(date +%F).md"
+python "$SKILL_DIR/content_report.py" --days 90 --since 2026-12-14 > "report-$(date +%F).md"
 ```
+
+`--since` is `improvementsSince` from `preferences.json`. After the report, **update `learnings.md`** (see "What
+you remember").
 
 The report ranks the posts by engagement (reactions, comments and reposts per impression) and compares pillars,
 formats, weekdays and times of day. It also lists posts that never got their numbers read, and the profile's
@@ -146,23 +162,59 @@ the user can hand it to the scout.
 ### 5. The post, when one is due
 
 Write a post when the week has fewer than `postsPerWeek` posts and a `postDays` day is coming, today included.
-Plan it like this:
+First **find what is trending**, as the playbook says: open the places `engage` names and the searches, filtered
+to **Posts** and the last 7 days, and note the posts with the most reactions and comments. Save up to 8 of them
+to `trends.json` (replace the old file), each with the topic, the angle that made it work, and a short excerpt:
+
+```json
+[
+  { "topic": "Minimal APIs vs controllers", "angle": "a mistake and what it taught",
+    "link": "https://www.linkedin.com/feed/update/urn:li:activity:7401234567890123456/",
+    "author": "Ana Lima", "reactions": 840, "comments": 96,
+    "excerpt": "Parei de usar controllers e ..." }
+]
+```
+
+Also record each one in the log, so the history is kept after `trends.json` is replaced and the report can list
+them:
+
+```bash
+python "$SKILL_DIR/activity.py" record --kind trend --target "<trending post link>" \
+  --topic "Minimal APIs vs controllers" --angle "a mistake and what it taught" --reactions 840 --comments 96
+```
+
+A trend gives you **the topic and the angle, never the words**. Then plan the post like this:
 
 1. **Pillar:** the one that went longest without a post. Once the report has at least 3 posts in each pillar,
    give one more turn to the pillar with the best median engagement. Still, every pillar gets a post at least
    every two weeks.
-2. **Topic:** first something from `ideas.md` the user has not posted about yet. Otherwise, a skill the user has
-   (in the base resume) that the newest market report ranks high, told through the user's own experience with
-   it.
-3. **Format:** text, unless the user put an image or a PDF in `media/` for this topic. A poll only when the
-   user asks for one.
+2. **Topic**, in this order:
+   1. something from `ideas.md` the user has not posted about yet;
+   2. a trend from `trends.json` that fits a pillar and that the user can speak to from their facts (resume
+      or `ideas.md`), told through the user's own experience;
+   3. a skill the user has (in the base resume) that the newest market report ranks high;
+   4. a trend the user has no experience with, only as a **question or an opinion** to the readers ("Para
+      mim...", "Quem já migrou?"), never as a claim that the user did it. At most one post in three.
+3. **Format:** vary it. If the last two posts were text, make this one an image: a `card` (a title and up to 5
+   points) or `code` (a snippet of up to 12 lines), drawn with `post_image.py` into `media/<post id>.png`.
+   Prefer the user's own image or PDF in `media/` when there is one for the topic. A poll only when the user
+   asks for one. Any format the report shows engaging clearly better gets more turns.
 4. **When:** the next `postDays` day at `postTime`. Once the report has enough posts, prefer the weekday and
    time of day that engage best.
 
-Write it as the playbook says, save it to `posts/<id>.txt`, and check it:
+Write it as the playbook says and save it to `posts/<id>.txt`. For an image post, draw it, writing its points
+from the post and the same facts:
 
 ```bash
-python "$SKILL_DIR/post_check.py" --text-file posts/2026-12-10-minimal-apis.txt
+python "$SKILL_DIR/post_image.py" card --out media/2026-12-10-minimal-apis.png \
+  --title "Minimal APIs: o que mudou" --point "Regras saem do controller" --point "Testes menores" \
+  --footer "Thomás Dixini"
+```
+
+Then check the text, against the trends so no wording is copied:
+
+```bash
+python "$SKILL_DIR/post_check.py" --text-file posts/2026-12-10-minimal-apis.txt --sources-file trends.json
 ```
 
 Fix every error. Change what each warning points at, unless you keep it on purpose and can say why.
@@ -171,7 +223,9 @@ Fix every error. Change what each warning points at, unless you keep it on purpo
 
 Show one numbered list, grouped in this order:
 
-1. **The post:** its full text, pillar, format, the media file if any, and the day and time it will go out.
+1. **The post:** its full text, pillar, format, the media file if any (say the path, so the user can open the
+   image), which trend inspired it and what the user's real basis for it is, and the day and time it will go
+   out.
 2. **Replies:** for each, the comment it answers (author and a short quote), then the full reply.
 3. **Comments:** for each, the post's author, the post's link, one line on what it says, then the full
    comment.
@@ -199,11 +253,14 @@ Right after LinkedIn shows each one as done (or scheduled), record it:
 ```bash
 python "$SKILL_DIR/activity.py" record --kind post --target 2026-12-10-minimal-apis \
   --text-file posts/2026-12-10-minimal-apis.txt --pillar "Backend .NET na prática" --format text \
-  --language pt --scheduled-for 2026-12-10T08:30
+  --language pt --scheduled-for 2026-12-10T08:30 --topic-source trend
 python "$SKILL_DIR/activity.py" record --kind reply --target "<comment link>" --text-file drafts/2026-12-09-r1.txt
 python "$SKILL_DIR/activity.py" record --kind comment --target "<post link>" --text-file drafts/2026-12-09-c1.txt
 python "$SKILL_DIR/activity.py" record --kind reaction --target "<post link>" --reaction insightful
 ```
+
+`--topic-source` says where the topic came from: `ideas` (the user's `ideas.md`), `trend`, `market` (the market
+report) or `other`. `--format image` for a post with an image. The report uses both to tell what worked.
 
 The link of a comment is the one in its **...** menu, **Copiar link do comentário** / **Copy link to comment**.
 
@@ -220,11 +277,64 @@ Tell the user, in short:
   time that engage best, and the profile's views and search appearances against the last reading;
 - the next post due, with its pillar and topic, so the user can add to `ideas.md`.
 
+## What you remember
+
+You keep no memory between runs except these files, so write down what you learn. `learnings.md` is short
+(at most 40 lines) and has these sections, in this order:
+
+```markdown
+# O que funciona no LinkedIn deste usuário
+
+Atualizado em 2026-12-20 com 8 posts medidos (desde 2026-12-14).
+
+## Funciona
+- Posts com imagem (card) engajam 2x mais que só texto (4 posts). Evidência: report-2026-12-20.md.
+
+## Não funciona
+- Posts publicados à tarde: metade das impressões da manhã (3 posts).
+
+## Indício, ainda sem prova
+- Temas vindos de tendência parecem alcançar mais, mas há só 2 posts.
+
+## Regras para os próximos posts
+- Alternar card e texto; manhã de terça e quinta; começar com uma pergunta concreta.
+```
+
+- Write only what the numbers support, and say how many posts stand behind each line. With fewer than 5 posts
+  measured on a side, a finding goes under "Indício".
+- Move a line between sections when new numbers change it. Replace a rule the numbers disproved; do not keep both.
+- Keep the user's own words when they correct you ("não gosto de posts com emoji") under "Regras", marked as
+  the user's; those never expire by the numbers.
+- Never put facts about the user in it that are not in the base resume or `ideas.md`; it holds what works, not
+  who the user is.
+- Keep each `report-<date>.md`, so the next run can compare against the last one.
+
+## Analysis-only run
+
+Use it when the user only wants to know how things are going. It never writes a post, a comment, a reply or a
+reaction, and it never changes anything on LinkedIn.
+
+1. Run step 1, but only `today` and the reading of `learnings.md`.
+2. Read the numbers (step 2), then `record` them and run `content_report.py` with `--since`.
+3. Look at what is trending (the places of step 4, last 7 days) and record each trending post with
+   `--kind trend`. Do not draft anything from them.
+4. Update `learnings.md`.
+5. Answer the user, in short and in Portuguese:
+   - **Posts do usuário:** the best and the worst post, with impressions, reactions, comments and the engagement
+     rate, and why you think each did that way (hook, format, topic source, day and time).
+   - **Perfil:** the views and the search appearances against the last reading.
+   - **Em alta na área:** the topics and angles that get the most reactions now, and which the user could speak
+     to from their own facts.
+   - **O que melhorou e o que não:** the report's "Antes e depois" table in plain words, saying how many posts
+     stand behind it. Say clearly when it is only a hint.
+   - **O que mudou em learnings.md.**
+
 ## Never
 
 - Publish, schedule, comment, reply or react without the user's approval in this conversation, or past the daily
   limits.
 - Change an approved text after the approval, or send anything but the text in its file.
+- Copy a trending post's wording, or present someone else's idea, story or result as the user's.
 - Write anything about the user that the base resume, `ideas.md`, `voice.md` or the user's own words in this
   conversation do not support: no invented numbers, results, employers, certifications or stories.
 - Share anything confidential about the user's employers or clients, or anything private about other people.

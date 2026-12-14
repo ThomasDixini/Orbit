@@ -70,6 +70,29 @@ class TailorTests(unittest.TestCase):
         with self.assertRaisesRegex(TailoringError, r"\['30'\]"):
             tailor(base, broken)
 
+    def test_adds_a_new_bullet_written_for_the_posting(self) -> None:
+        choice = {"id": "acme", "bullets": [{"from": "acme-apis"}, {"text": "Deployed services with **Kubernetes**."}]}
+
+        resume = tailor(base_resume(), tailoring(experience=(choice,)))
+
+        self.assertEqual(
+            [(b.id, b.text) for b in resume.experience[0].bullets][1],
+            ("acme-new-2", "Deployed services with **Kubernetes**."),
+        )
+
+    def test_rejects_a_new_bullet_with_a_number(self) -> None:
+        choice = {"id": "acme", "bullets": [{"text": "Cut costs by 30% with Kubernetes."}]}
+        base, broken = base_resume(), tailoring(experience=(choice,))
+
+        with self.assertRaisesRegex(TailoringError, r"\['30'\]"):
+            tailor(base, broken)
+
+    def test_rejects_a_bullet_with_neither_from_nor_text(self) -> None:
+        base, broken = base_resume(), tailoring(experience=({"id": "acme", "bullets": [{}]},))
+
+        with self.assertRaisesRegex(TailoringError, "neither"):
+            tailor(base, broken)
+
     def test_rejects_a_bullet_of_another_entry(self) -> None:
         choice = {"id": "acme", "bullets": [{"from": "shop-pay"}]}
         base, broken = base_resume(), tailoring(experience=(choice,))
@@ -95,11 +118,23 @@ class TailorTests(unittest.TestCase):
 
         self.assertEqual(resume.projects, ())
 
-    def test_rejects_a_skill_outside_the_base_stack(self) -> None:
-        base, broken = base_resume(), tailoring(tech_stack=("C#", "Kubernetes"))
+    def test_accepts_a_skill_outside_the_base_stack(self) -> None:
+        resume = tailor(base_resume(), tailoring(tech_stack=("C#", "Kubernetes")))
 
-        with self.assertRaisesRegex(TailoringError, "Kubernetes"):
+        self.assertEqual(resume.tech_stack, ("C#", "Kubernetes"))
+
+    def test_rejects_an_empty_stack(self) -> None:
+        base, broken = base_resume(), tailoring(tech_stack=())
+
+        with self.assertRaisesRegex(TailoringError, "non-empty"):
             tailor(base, broken)
+
+    def test_accepts_a_rephrased_bullet_that_names_a_posting_technology(self) -> None:
+        choice = {"id": "acme", "bullets": [{"from": "acme-apis", "text": "Built **REST APIs** on Kubernetes for billing."}]}
+
+        resume = tailor(base_resume(), tailoring(experience=(choice,)))
+
+        self.assertIn("Kubernetes", resume.experience[0].bullets[0].text)
 
     def test_accepts_the_stack_in_another_case(self) -> None:
         resume = tailor(base_resume(), tailoring(tech_stack=("redis",)))

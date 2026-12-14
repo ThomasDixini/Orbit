@@ -132,6 +132,73 @@ class BuildReportTests(unittest.TestCase):
         self.assertNotIn("## Por pilar", report)
 
 
+def trend(link_id: str, day: str, topic: str, reactions: int, comments: int) -> Entry:
+    """A trending post the agent saw."""
+    return Entry(
+        kind="trend", target=f"https://www.linkedin.com/feed/update/urn:li:activity:{link_id}", day=day,
+        at=f"{day}T09:00:00-03:00", topic=topic, angle="um erro e a lição", reactions=reactions, comments=comments,
+    )
+
+
+def sourced(entry: Entry, source: str) -> Entry:
+    """A post with the origin of its topic."""
+    return Entry(**{**entry, "topicSource": source})  # type: ignore[typeddict-item]
+
+
+BEFORE_AND_AFTER = [
+    post("2026-11-03-a", "2026-11-03T08:30"), reading("2026-11-03-a", "2026-11-06", 1000, 20),
+    post("2026-11-10-b", "2026-11-10T08:30"), reading("2026-11-10-b", "2026-11-13", 1000, 20),
+    sourced(post("2026-12-01-c", "2026-12-01T08:30", format="image"), "trend"),
+    reading("2026-12-01-c", "2026-12-04", 2000, 80),
+    sourced(post("2026-12-03-d", "2026-12-03T08:30"), "ideas"), reading("2026-12-03-d", "2026-12-06", 1000, 10),
+    profile("2026-11-20", 50, 10), profile("2026-12-08", 100, 10),
+    trend("111", "2026-12-02", "Minimal APIs", 300, 20), trend("222", "2026-12-02", "Filas", 900, 100),
+    trend("111", "2026-12-05", "Minimal APIs", 500, 40),
+]
+
+
+class ComparisonTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.report = build_report(BEFORE_AND_AFTER, WINDOW, since="2026-11-30")
+
+    def test_compares_the_posts_before_and_since_the_cut(self) -> None:
+        comparison = section(self.report, "Antes e depois de 30/11/2026")
+
+        self.assertIn("| Engajamento mediano (2 antes, 2 depois) | 2,0% | 2,5% | melhorou |", comparison)
+        self.assertIn("| Impressões medianas | 1.000 | 1.500 | melhorou |", comparison)
+
+    def test_compares_the_profile_as_last_read_on_each_side(self) -> None:
+        comparison = section(self.report, "Antes e depois de 30/11/2026")
+
+        self.assertIn("| Visualizações do perfil | 50 | 100 | melhorou |", comparison)
+        self.assertIn("| Aparições em pesquisas | 10 | 10 | igual |", comparison)
+
+    def test_warns_that_few_posts_make_the_verdict_a_hint(self) -> None:
+        self.assertIn("Com menos de 5 posts de um dos lados", section(self.report, "Antes e depois de 30/11/2026"))
+
+    def test_says_what_is_missing_when_a_side_has_no_posts(self) -> None:
+        report = build_report(BEFORE_AND_AFTER, WINDOW, since="2026-12-20")
+
+        self.assertIn("Faltam posts com métricas dos dois lados: 4 antes, 0 depois.", report)
+
+    def test_has_no_comparison_without_a_cut(self) -> None:
+        self.assertNotIn("Antes e depois", build_report(BEFORE_AND_AFTER, WINDOW))
+
+    def test_compares_the_posts_by_where_their_topic_came_from(self) -> None:
+        origins = section(self.report, "Por origem do tema")
+
+        self.assertIn("| Tendência | 1 | 4,0% | 2.000 |", origins)
+        self.assertIn("| Ideias do usuário | 1 | 1,0% | 1.000 |", origins)
+        self.assertIn("| Sem origem registrada | 2 | 2,0% | 1.000 |", origins)
+
+    def test_lists_the_trending_posts_with_their_last_numbers(self) -> None:
+        trends = section(self.report, "Em alta na sua área").splitlines()
+
+        self.assertEqual(len(trends), 6)
+        self.assertIn("| 02/12/2026 | Filas | um erro e a lição | 900 | 100 |", trends[4])
+        self.assertIn("| 05/12/2026 | Minimal APIs | um erro e a lição | 500 | 40 |", trends[5])
+
+
 class MainTests(unittest.TestCase):
     def setUp(self) -> None:
         self.disk = LinkedInFolderOnDisk()
@@ -146,6 +213,16 @@ class MainTests(unittest.TestCase):
 
         self.assertEqual(code, 0)
         self.assertIn("- Posts: 5 (3 com métricas)", output.getvalue())
+
+    def test_compares_before_and_since_a_day_with_the_since_option(self) -> None:
+        self.disk.write("activity.jsonl", "\n".join(json.dumps(entry) for entry in BEFORE_AND_AFTER) + "\n")
+        output = io.StringIO()
+
+        with contextlib.redirect_stdout(output):
+            code = main(["--today", "2026-12-09", "--since", "2026-11-30"], self.disk.folder)
+
+        self.assertEqual(code, 0)
+        self.assertIn("## Antes e depois de 30/11/2026", output.getvalue())
 
     def test_fails_on_a_broken_log(self) -> None:
         self.disk.write("activity.jsonl", "{not json\n")

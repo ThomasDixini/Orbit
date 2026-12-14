@@ -279,6 +279,56 @@ class PostTests(FolderTestCase):
         self.assertIn("Expected --format to be one of", result["error"])
 
 
+class TopicSourceTests(FolderTestCase):
+    def test_records_where_a_post_topic_came_from(self) -> None:
+        code, result = self.disk.post("2026-12-09-filas", POST_TEXT, "--topic-source", "trend")
+
+        self.assertEqual((code, result["recorded"]["topicSource"]), (0, "trend"))
+
+    def test_refuses_an_unknown_topic_source(self) -> None:
+        code, result = self.disk.post("2026-12-09-filas", POST_TEXT, "--topic-source", "rumor")
+
+        self.assertEqual(code, 2)
+        self.assertIn("Expected --topic-source to be one of", result["error"])
+
+
+class TrendTests(FolderTestCase):
+    def record(self, *extra: str) -> tuple[int, dict[str, Any]]:
+        return self.disk.run(
+            "record", "--kind", "trend", "--target", POST_LINK, "--topic", "Minimal APIs",
+            "--angle", "um erro e a lição", *extra,
+        )
+
+    def test_records_a_trending_post_with_its_numbers(self) -> None:
+        code, result = self.record("--reactions", "840", "--comments", "96")
+
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            (result["recorded"]["topic"], result["recorded"]["reactions"], result["recorded"]["comments"]),
+            ("Minimal APIs", 840, 96),
+        )
+
+    def test_never_limits_how_many_trends_are_recorded(self) -> None:
+        self.disk.limits(reactions=0)
+
+        self.assertEqual(self.record("--reactions", "1", "--comments", "1")[0], 0)
+        self.assertEqual(self.record("--reactions", "2", "--comments", "1")[0], 0)
+
+    def test_refuses_a_trend_without_its_numbers(self) -> None:
+        code, result = self.record()
+
+        self.assertEqual(code, 2)
+        self.assertIn("Expected --reactions", result["error"])
+
+    def test_refuses_a_trend_without_a_topic(self) -> None:
+        code, result = self.disk.run(
+            "record", "--kind", "trend", "--target", POST_LINK, "--angle", "x", "--reactions", "1", "--comments", "1"
+        )
+
+        self.assertEqual(code, 2)
+        self.assertIn("Expected --topic of 1-200 characters", result["error"])
+
+
 class ReadingTests(FolderTestCase):
     def test_records_every_reading_of_a_post(self) -> None:
         self.disk.metrics("2026-12-01-filas", 300)

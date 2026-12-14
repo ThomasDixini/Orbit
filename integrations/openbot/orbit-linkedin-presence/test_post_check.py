@@ -76,6 +76,23 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(warnings, ["A paragraph of 639 characters: break it up"])
 
 
+class CopiedTextTests(unittest.TestCase):
+    TREND = "Parei de usar controllers e meus endpoints ficaram muito mais simples de testar e de manter no time."
+
+    def test_refuses_a_run_of_words_taken_from_a_trending_post(self) -> None:
+        draft = "Abertura minha.\n\nParei de usar controllers e meus endpoints ficaram muito mais simples de testar."
+
+        errors = review(draft, [self.TREND])["errors"]
+
+        self.assertEqual(len(errors), 1)
+        self.assertIn("Text copied from a trending post", errors[0])
+
+    def test_accepts_the_same_topic_in_other_words(self) -> None:
+        draft = "Troquei controllers por Minimal APIs: o código de teste encolheu e o time entendeu o fluxo mais rápido."
+
+        self.assertEqual(review(draft, [self.TREND])["errors"], [])
+
+
 class MainTests(unittest.TestCase):
     def setUp(self) -> None:
         self.disk = LinkedInFolderOnDisk()
@@ -93,6 +110,17 @@ class MainTests(unittest.TestCase):
         code, result = self.run_check(name)
 
         self.assertEqual((code, result["errors"]), (0, []))
+
+    def test_checks_a_draft_against_the_trends_file(self) -> None:
+        name = self.disk.write("posts/copy.txt", CopiedTextTests.TREND + "\n")
+        sources = self.disk.write("trends.json", json.dumps([{"excerpt": CopiedTextTests.TREND}]))
+        output = io.StringIO()
+
+        with contextlib.redirect_stdout(output):
+            code = main(["--text-file", name, "--sources-file", sources], self.disk.folder)
+
+        self.assertEqual(code, 0)
+        self.assertEqual(len(json.loads(output.getvalue())["errors"]), 1)
 
     def test_refuses_a_draft_out_of_the_folder(self) -> None:
         code, result = self.run_check("../draft.txt")
