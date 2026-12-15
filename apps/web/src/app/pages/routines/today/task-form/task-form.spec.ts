@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { SAMPLE_CATEGORIES } from '../../../../core/routines/sample-routines';
-import { Task, TaskDraft } from '../../../../core/routines/task';
+import { Task, TaskDraft, TaskPreset } from '../../../../core/routines/task';
 import { TaskForm } from './task-form';
 
 /** Tuesday, as Monday = 0. */
@@ -22,8 +22,12 @@ const CALL_BANK: Task = {
   date: '2026-11-03',
 };
 
-function createForm(task?: Task): { fixture: ComponentFixture<TaskForm>; saved: TaskDraft[] } {
+function createForm(
+  task?: Task,
+  preset?: TaskPreset,
+): { fixture: ComponentFixture<TaskForm>; saved: TaskDraft[] } {
   const fixture = TestBed.createComponent(TaskForm);
+  if (preset !== undefined) fixture.componentRef.setInput('preset', preset);
   fixture.componentRef.setInput('categories', SAMPLE_CATEGORIES);
   fixture.componentRef.setInput('weekday', TUESDAY);
   fixture.componentRef.setInput('today', TODAY);
@@ -172,6 +176,61 @@ describe('TaskForm', () => {
     submit(fixture);
 
     expect(saved).toEqual([]);
+  });
+
+  it('repeats every month from the picked day', () => {
+    const { fixture, saved } = createForm();
+    type(fixture, 'Pay rent');
+    clickChip(fixture, 'Every month');
+    setDate(fixture, '2026-11-05');
+
+    submit(fixture);
+
+    expect(saved[0]).toMatchObject({ repeat: 'monthly', days: [], date: '2026-11-05' });
+  });
+
+  it('shows how a yearly task will come back', () => {
+    const { fixture, saved } = createForm();
+    type(fixture, 'Renew the passport');
+    clickChip(fixture, 'Every year');
+
+    submit(fixture);
+
+    expect(element(fixture).querySelector('.repeat-hint')?.textContent?.trim()).toBe(
+      'Every year on Oct 27',
+    );
+    expect(saved[0]).toMatchObject({ repeat: 'yearly', date: TODAY });
+  });
+
+  describe('with a preset, as from a routine block', () => {
+    const STUDY_BLOCK: TaskPreset = { categoryId: 'study', repeat: 'daily', days: [0, 1, 2] };
+
+    it('starts a new task in the preset category and repeat', () => {
+      const { fixture, saved } = createForm(undefined, STUDY_BLOCK);
+      type(fixture, 'Drink water');
+
+      submit(fixture);
+
+      expect(saved[0]).toMatchObject({ categoryId: 'study', repeat: 'daily', days: [] });
+    });
+
+    it('starts "Some days" on the preset days instead of today', () => {
+      const { fixture, saved } = createForm(undefined, STUDY_BLOCK);
+      type(fixture, 'Meal prep');
+      clickChip(fixture, 'Some days');
+
+      submit(fixture);
+
+      expect(saved[0]).toMatchObject({ repeat: 'weekly', days: [0, 1, 2] });
+    });
+
+    it('keeps an edited task as it is', () => {
+      const { fixture, saved } = createForm(GYM, STUDY_BLOCK);
+
+      submit(fixture);
+
+      expect(saved[0]).toMatchObject({ categoryId: 'exercise', repeat: 'weekly', days: [0, 4] });
+    });
   });
 
   describe('editing', () => {

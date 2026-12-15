@@ -224,6 +224,41 @@
   width: var(--touch-target);
 }
 
+.col-tasks {
+  width: 64px;
+}
+
+/* Shows how many tasks the block's category has and opens them under the row. */
+.tasks-toggle {
+  width: 64px;
+  height: var(--touch-target);
+  border-radius: var(--radius-control);
+  border: var(--border-hairline) solid var(--color-border-card);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--color-text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.tasks-toggle:hover {
+  color: var(--color-text);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.tasks-toggle[aria-expanded='true'] {
+  color: var(--color-mint);
+  background: rgba(var(--color-mint-rgb), 0.1);
+  border-color: rgba(var(--color-mint-rgb), 0.45);
+}
+
+.block-tasks {
+  flex: 1 1 100%;
+}
+
 .name-cell {
   display: flex;
   align-items: center;

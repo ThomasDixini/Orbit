@@ -34,11 +34,18 @@ public sealed class SqliteTaskRepositoryTests : IAsyncLifetime, IDisposable
     {
         await _tasks.SaveAsync(TaskItem.Create("once", "Call", null, TaskRepeat.Once, [], Today), CancellationToken.None);
         await _tasks.SaveAsync(TaskItem.Create("weekly", "Gym", "study", TaskRepeat.Weekly, [0, 2], null), CancellationToken.None);
+        await _tasks.SaveAsync(TaskItem.Create("monthly", "Rent", null, TaskRepeat.Monthly, [], Today), CancellationToken.None);
+        await _tasks.SaveAsync(TaskItem.Create("yearly", "Taxes", null, TaskRepeat.Yearly, [], Today), CancellationToken.None);
 
         var tasks = await _tasks.ListAsync(CancellationToken.None);
 
         tasks.Select(task => (task.Id, task.Repeat, task.Date, string.Join(",", task.Days), task.CategoryId))
-            .ShouldBe([("once", TaskRepeat.Once, Today, "", null), ("weekly", TaskRepeat.Weekly, null, "0,2", "study")]);
+            .ShouldBe([
+                ("once", TaskRepeat.Once, Today, "", null),
+                ("weekly", TaskRepeat.Weekly, null, "0,2", "study"),
+                ("monthly", TaskRepeat.Monthly, Today, "", null),
+                ("yearly", TaskRepeat.Yearly, Today, "", null),
+            ]);
     }
 
     [Fact]

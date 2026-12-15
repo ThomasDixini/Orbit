@@ -41,9 +41,9 @@
         </button>
       }
     </div>
-    @if (repeat() === 'once') {
+    @if (asksForDate()) {
       <label class="ui-field once-date">
-        {{ 'On' | t }}
+        {{ (repeat() === 'once' ? 'On' : 'Starting on') | t }}
         <input
           class="ui-input"
           type="date"
@@ -52,6 +52,9 @@
           (change)="date.set(valueOf($event))"
         />
       </label>
+      @if (repeatHint()) {
+        <p class="repeat-hint">{{ repeatHint() | t }}</p>
+      }
     }
     @if (repeat() === 'weekly') {
       <div class="chips days" role="group" [attr.aria-label]="'Repeat on' | t">

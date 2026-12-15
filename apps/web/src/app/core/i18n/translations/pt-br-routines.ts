@@ -186,4 +186,16 @@ export const PT_BR_ROUTINES: Readonly<Record<string, string>> = {
   'Week {week} of {total}': 'Semana {week} de {total}',
   'No routine runs today.': 'Nenhuma rotina roda hoje.',
   'Set one up': 'Configurar uma',
+
+  'Starting on': 'A partir de',
+  'Every month on day {number}': 'Todo mês no dia {number}',
+  'Every year on {date}': 'Todo ano em {date}',
+
+  // Routine editor: tasks of a block
+  Tasks: 'Tarefas',
+  'No tasks for this block yet.': 'Nenhuma tarefa para este bloco ainda.',
+  'Pick a category for this block to link tasks to it.':
+    'Escolha uma categoria para este bloco para vincular tarefas a ele.',
+  'Tasks of the category {name}. They show up on Today, and when this block is picked.':
+    'Tarefas da categoria {name}. Elas aparecem em Hoje, e ao escolher este bloco.',
 };

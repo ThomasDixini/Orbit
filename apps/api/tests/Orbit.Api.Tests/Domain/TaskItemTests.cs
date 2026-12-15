@@ -25,6 +25,27 @@ public class TaskItemTests
         exception.Message.ShouldContain("YYYY-MM-DD");
     }
 
+    [Theory]
+    [InlineData(TaskRepeat.Monthly)]
+    [InlineData(TaskRepeat.Yearly)]
+    public void Create_KeepsTheStartDateOfAMonthlyOrYearlyTask(TaskRepeat repeat)
+    {
+        var task = TaskItem.Create("t1", "Pay rent", null, repeat, [2], Today);
+
+        (task.Repeat, task.Date, task.Days.Count).ShouldBe((repeat, Today, 0));
+    }
+
+    [Theory]
+    [InlineData(TaskRepeat.Monthly, "monthly")]
+    [InlineData(TaskRepeat.Yearly, "yearly")]
+    public void Create_RequiresADateForAMonthlyOrYearlyTask(TaskRepeat repeat, string shown)
+    {
+        var exception = Should.Throw<DomainRuleException>(() =>
+            TaskItem.Create("t1", "Pay rent", null, repeat, [], null));
+
+        exception.Message.ShouldContain(shown);
+    }
+
     [Fact]
     public void Create_DropsDaysAndDateFromADailyTask()
     {

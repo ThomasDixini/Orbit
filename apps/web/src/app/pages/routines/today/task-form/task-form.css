@@ -38,3 +38,9 @@
   margin-top: 10px;
   max-width: 220px;
 }
+
+.repeat-hint {
+  margin: 6px 0 0;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-faint);
+}

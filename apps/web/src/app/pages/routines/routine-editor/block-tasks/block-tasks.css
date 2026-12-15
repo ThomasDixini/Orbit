@@ -1,0 +1,99 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 12px 4px 34px;
+}
+
+.link-note,
+.no-category {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-faint);
+}
+
+.tasks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.task-row {
+  min-height: 40px;
+  padding: 4px 4px 4px 10px;
+  border-radius: var(--radius-control);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.task-row:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.task-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.task-title {
+  font-size: 14px;
+}
+
+.task-repeat {
+  font-size: 11px;
+  color: var(--color-text-faint);
+}
+
+.task-action {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-faint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.task-action:hover {
+  color: var(--color-text);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.task-delete:hover {
+  color: var(--color-danger);
+  background: rgba(var(--color-danger-rgb), 0.08);
+}
+
+.no-tasks {
+  padding: 4px 10px;
+  font-size: 14px;
+}
+
+.add-task {
+  align-self: flex-start;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 600px) {
+  :host {
+    padding-left: 0;
+  }
+}

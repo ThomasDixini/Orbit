@@ -11,4 +11,10 @@ public enum TaskRepeat
 
     /// <summary>On the task's weekdays.</summary>
     Weekly,
+
+    /// <summary>Every month on the day of the month of the task's date, from that date on.</summary>
+    Monthly,
+
+    /// <summary>Every year on the month and day of the task's date, from that date on.</summary>
+    Yearly,
 }

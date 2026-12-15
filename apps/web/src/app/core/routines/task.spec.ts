@@ -1,4 +1,4 @@
-import { Task, occursOn, repeatLabel, tasksNotToday } from './task';
+import { Task, isDated, occursOn, repeatLabel, tasksNotToday, tasksOfCategory } from './task';
 
 const MONDAY = new Date(2026, 9, 26);
 const TUESDAY = new Date(2026, 9, 27);
@@ -27,7 +27,72 @@ describe('occursOn', () => {
   });
 });
 
+describe('occursOn monthly and yearly', () => {
+  function on(task: Task, year: number, month: number, day: number): boolean {
+    const date = new Date(year, month - 1, day);
+    const iso = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    return occursOn(task, date, iso);
+  }
+
+  it('shows a monthly task on its day of every month, from its start on', () => {
+    const rent = task({ repeat: 'monthly', date: '2026-10-05' });
+
+    expect([on(rent, 2026, 10, 5), on(rent, 2026, 11, 5), on(rent, 2027, 3, 5)]).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect([on(rent, 2026, 11, 6), on(rent, 2026, 9, 5)]).toEqual([false, false]);
+  });
+
+  it('moves a monthly task on the 31st to the last day of shorter months', () => {
+    const report = task({ repeat: 'monthly', date: '2026-10-31' });
+
+    expect([on(report, 2026, 11, 30), on(report, 2027, 2, 28), on(report, 2026, 12, 31)]).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect(on(report, 2026, 12, 30)).toBe(false);
+  });
+
+  it('shows a yearly task on its month and day only, Feb 29 falling on Feb 28', () => {
+    const taxes = task({ repeat: 'yearly', date: '2026-04-30' });
+    const leap = task({ repeat: 'yearly', date: '2028-02-29' });
+
+    expect([on(taxes, 2027, 4, 30), on(taxes, 2027, 5, 30), on(taxes, 2025, 4, 30)]).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    expect([on(leap, 2029, 2, 28), on(leap, 2032, 2, 29), on(leap, 2032, 2, 28)]).toEqual([
+      true,
+      true,
+      false,
+    ]);
+  });
+});
+
+describe('isDated', () => {
+  it('ties one-time, monthly and yearly tasks to a date', () => {
+    expect(
+      ['once', 'daily', 'weekly', 'monthly', 'yearly'].map((repeat) =>
+        isDated(repeat as Task['repeat']),
+      ),
+    ).toEqual([true, false, false, true, true]);
+  });
+});
+
 describe('repeatLabel', () => {
+  it('names the day a monthly or yearly task comes back on', () => {
+    expect(repeatLabel(task({ repeat: 'monthly', date: '2026-10-05' }))).toBe(
+      'Every month on day 5',
+    );
+    expect(repeatLabel(task({ repeat: 'yearly', date: '2026-10-30' }))).toBe(
+      'Every year on Oct 30',
+    );
+  });
+
   it('names each kind of repeat', () => {
     expect(repeatLabel(task({}))).toBe('Every day');
     expect(repeatLabel(task({ repeat: 'weekly', days: [0, 2, 4] }))).toBe('Mon, Wed, Fri');
@@ -83,5 +148,18 @@ describe('tasksNotToday', () => {
   it('moves a task between groups as the day changes', () => {
     expect(tasksNotToday([passport], MONDAY, '2026-10-26')[0].group).toBe('scheduled');
     expect(tasksNotToday([passport], new Date(2026, 9, 31), '2026-10-31')[0].group).toBe('past');
+  });
+});
+
+describe('tasksOfCategory', () => {
+  it('keeps only the tasks of the category, in their order', () => {
+    const tasks = [
+      task({ id: 'a', categoryId: 'diet' }),
+      task({ id: 'b' }),
+      task({ id: 'c', categoryId: 'study' }),
+      task({ id: 'd', categoryId: 'diet' }),
+    ];
+
+    expect(tasksOfCategory(tasks, 'diet').map((item) => item.id)).toEqual(['a', 'd']);
   });
 });
