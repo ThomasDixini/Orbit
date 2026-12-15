@@ -147,9 +147,11 @@ export class Bills {
     this.store.reload();
   }
 
-  // The roll creates bills on the server after the agenda may already have loaded.
+  // The roll creates bills on the server after the agenda may already have loaded. Its answer alone
+  // cannot tell whether the agenda missed any: when another tab, device or test rolled the same funds
+  // between the agenda read and this roll, the bills exist but this roll created none.
   private refreshAgendaOnceBillsWereRolled(): void {
-    if (this.hasRefreshedAfterRoll || this.sinkingFunds.rolledBills().length === 0) return;
+    if (this.hasRefreshedAfterRoll || !this.sinkingFunds.hasRolled()) return;
     this.hasRefreshedAfterRoll = true;
     this.store.refreshAgenda();
   }

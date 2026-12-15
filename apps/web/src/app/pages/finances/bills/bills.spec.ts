@@ -274,10 +274,25 @@ describe('To pay & receive page sinking fund roll', () => {
     expect(bills.askedDays).toEqual(['2026-11-03', '2026-11-03']);
   });
 
-  it('does not read the bills again when the roll created none', () => {
+  // Regression: the CI run of ThomasDixini/Orbit#118 missed a rolled bill because a parallel test
+  // had rolled it between this page's agenda read and its own roll, which then created none.
+  it('reads the bills again once even when the roll created none, as another client may have', () => {
+    const funds = new FakeSinkingFundsGateway();
     const bills = new FakeBillsGateway();
 
-    render(bills, new FakeSinkingFundsGateway());
+    const { fixture } = render(bills, funds);
+    fixture.detectChanges();
+
+    expect(bills.askedDays).toEqual(['2026-11-03', '2026-11-03']);
+  });
+
+  it('does not read the bills again when the roll fails', () => {
+    const bills = new FakeBillsGateway();
+    const funds = new FakeSinkingFundsGateway();
+    funds.failure = new Error('offline');
+
+    const { fixture } = render(bills, funds);
+    fixture.detectChanges();
 
     expect(bills.askedDays).toEqual(['2026-11-03']);
   });
