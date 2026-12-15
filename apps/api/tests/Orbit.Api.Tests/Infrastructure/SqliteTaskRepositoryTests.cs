@@ -49,6 +49,18 @@ public sealed class SqliteTaskRepositoryTests : IAsyncLifetime, IDisposable
     }
 
     [Fact]
+    public async Task Save_RoundTripsTheBlockOfATask()
+    {
+        await _tasks.SaveAsync(
+            TaskItem.Create("t1", "Drink water", "study", TaskRepeat.Daily, [], null, "breakfast"), CancellationToken.None);
+        await _tasks.SaveAsync(TaskItem.Create("t2", "Read", null, TaskRepeat.Daily, [], null), CancellationToken.None);
+
+        var tasks = await _tasks.ListAsync(CancellationToken.None);
+
+        tasks.Select(task => task.BlockId).ShouldBe(["breakfast", null]);
+    }
+
+    [Fact]
     public async Task Save_ReplacesTheStoredTask()
     {
         await _tasks.SaveAsync(TaskItem.Create("t1", "Read", null, TaskRepeat.Daily, [], null), CancellationToken.None);

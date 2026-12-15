@@ -43,6 +43,16 @@ public sealed class TaskEndpointsTests : IDisposable
     }
 
     [Fact]
+    public async Task Put_KeepsTheBlockOfATask_AndOmitsItWhenThereIsNone()
+    {
+        var linked = await _client.PutAsJsonAsync("/tasks/t1", new { title = "Drink water", repeat = "daily", blockId = "breakfast" });
+        var free = await _client.PutAsJsonAsync("/tasks/t2", new { title = "Read", repeat = "daily" });
+
+        (await linked.Content.ReadAsStringAsync()).ShouldContain("\"blockId\":\"breakfast\"");
+        (await free.Content.ReadAsStringAsync()).ShouldNotContain("blockId");
+    }
+
+    [Fact]
     public async Task Put_MonthlyWithoutDateIsBadRequest()
     {
         var response = await _client.PutAsJsonAsync("/tasks/t1", new { title = "Pay rent", repeat = "monthly" });

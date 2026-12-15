@@ -5,7 +5,11 @@ import { Observable } from 'rxjs';
 import { IdGenerator } from '../ids/id-generator';
 import { CategoryCreations } from './category-creations';
 import { Positioned, positionOf, restoredAt, sameId } from '../lists/list-positions';
-import { NotTodayTask, Task, TaskDraft, isDated, occursOn, tasksNotToday } from './task';
+import { routineForDay } from './routine-schedule';
+import { RoutineRotationStore } from './routine-rotation-store';
+import { RoutinesStore } from './routines-store';
+import { NotTodayTask, Task, TaskDraft, isDated, isDueOn, tasksNotToday } from './task';
+import { dayBlocks } from './task-blocks';
 import { DataRefresh } from '../refresh/data-refresh';
 import { TasksGateway } from './tasks-gateway';
 
@@ -33,20 +37,38 @@ export class TasksStore {
   private readonly now = signal(this.clock.now());
   private readonly today = computed(() => isoDate(this.now()));
   private readonly taskList = signal<readonly Task[]>([]);
+  private readonly routines = inject(RoutinesStore);
+  private readonly rotation = inject(RoutineRotationStore);
+  /** Today's routine blocks: a task of a block shows only on the days that block's routine runs. */
+  private readonly todayBlocks = computed(() => {
+    const routines = this.routines.routines();
+    return dayBlocks(routines, routineForDay(routines, this.rotation.rotation(), this.now()));
+  });
   private readonly doneToday = signal<ReadonlySet<string>>(new Set());
 
   readonly tasks = this.taskList.asReadonly();
   /** Tasks that show up today, in creation order. */
   readonly todayTasks = computed(() =>
     this.taskList()
-      .filter((task) => occursOn(task, this.now(), this.today()))
+      .filter((task) => this.isDueToday(task))
       .map((task): TodayTask => ({ task, isDone: this.doneToday().has(task.id) })),
   );
 
-  /** Tasks that are not due today (scheduled, repeating on other days, past), to edit or delete. */
+  /**
+   * Tasks that are not due today (scheduled, repeating on other days, of another routine, past), to
+   * edit or delete.
+   */
   readonly notToday = computed((): NotTodayTask[] =>
-    tasksNotToday(this.taskList(), this.now(), this.today()),
+    tasksNotToday(this.taskList(), this.now(), this.today(), this.todayBlocks()),
   );
+
+  /**
+   * Whether a task shows up on today's list.
+   * @example store.isDueToday(task) // false for a task of the weekend routine on a Monday
+   */
+  isDueToday(task: Task): boolean {
+    return isDueOn(task, this.now(), this.today(), this.todayBlocks());
+  }
 
   constructor() {
     this.refresh();

@@ -74,6 +74,25 @@ public class TaskItemTests
     }
 
     [Fact]
+    public void Create_KeepsTheBlockTheTaskBelongsTo()
+    {
+        TaskItem.Create("t1", "Drink water", "diet", TaskRepeat.Daily, [], null, "breakfast").BlockId.ShouldBe("breakfast");
+    }
+
+    [Fact]
+    public void Create_LeavesATaskWithoutABlock()
+    {
+        TaskItem.Create("t1", "Read", null, TaskRepeat.Daily, [], null).BlockId.ShouldBeNull();
+    }
+
+    [Fact]
+    public void Create_RejectsABlankBlockId()
+    {
+        Should.Throw<DomainRuleException>(() =>
+            TaskItem.Create("t1", "Read", null, TaskRepeat.Daily, [], null, " "));
+    }
+
+    [Fact]
     public void Create_TrimsTheTitle()
     {
         TaskItem.Create("t1", "  Read ", null, TaskRepeat.Daily, [], null).Title.ShouldBe("Read");

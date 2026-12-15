@@ -163,6 +163,7 @@ internal static class SqliteSchema
             repeat TEXT NOT NULL,
             days TEXT NOT NULL,
             date TEXT NULL,
+            block_id TEXT NULL,
             PRIMARY KEY (user_id, id),
             FOREIGN KEY (user_id, category_id) REFERENCES categories (user_id, id)
         );
@@ -437,6 +438,7 @@ internal static class SqliteSchema
         await SqliteFinanceMigration.AddTransactionLinksAsync(connection, cancellationToken);
         await AddInvestmentRiskColumnAsync(connection, cancellationToken);
         await AddInvestmentTrackingColumnAsync(connection, cancellationToken);
+        await AddTaskBlockColumnAsync(connection, cancellationToken);
         await SqliteHistoryMigration.KeepHistoryAsync(connection, cancellationToken);
         await SqliteCommands.ExecuteAsync(connection, $"PRAGMA application_id = {ApplicationId}", cancellationToken);
         await SqliteCommands.ExecuteAsync(connection, $"PRAGMA user_version = {CurrentVersion}", cancellationToken);
@@ -450,6 +452,14 @@ internal static class SqliteSchema
         if (await SqliteMigrations.HasColumnAsync(connection, "investments", "tracking", cancellationToken)) return;
         await SqliteCommands.ExecuteAsync(
             connection, "ALTER TABLE investments ADD COLUMN tracking TEXT NOT NULL DEFAULT 'Trades'", cancellationToken);
+    }
+
+    private static async Task AddTaskBlockColumnAsync(
+        SqliteConnection connection, CancellationToken cancellationToken)
+    {
+        if (await SqliteMigrations.HasColumnAsync(connection, "tasks", "block_id", cancellationToken)) return;
+        await SqliteCommands.ExecuteAsync(
+            connection, "ALTER TABLE tasks ADD COLUMN block_id TEXT NULL", cancellationToken);
     }
 
     private static async Task AddInvestmentRiskColumnAsync(

@@ -5,16 +5,18 @@ namespace Orbit.Api.Endpoints;
 
 /// <summary>Body of <c>PUT /tasks/{taskId}</c>; the id comes from the route.</summary>
 public sealed record SaveTaskRequest(
-    string Title, TaskRepeat Repeat, string? CategoryId = null, int[]? Days = null, DateOnly? Date = null)
+    string Title, TaskRepeat Repeat, string? CategoryId = null, int[]? Days = null, DateOnly? Date = null,
+    string? BlockId = null)
 {
-    public SaveTaskCommand ToCommand(string taskId) => new(taskId, Title, CategoryId, Repeat, Days ?? [], Date);
+    public SaveTaskCommand ToCommand(string taskId) =>
+        new(taskId, Title, CategoryId, Repeat, Days ?? [], Date, BlockId);
 }
 
 public sealed record TaskResponse(
-    string Id, string Title, string? CategoryId, TaskRepeat Repeat, int[] Days, DateOnly? Date)
+    string Id, string Title, string? CategoryId, TaskRepeat Repeat, int[] Days, DateOnly? Date, string? BlockId)
 {
     public static TaskResponse From(TaskItem task) =>
-        new(task.Id, task.Title, task.CategoryId, task.Repeat, [.. task.Days], task.Date);
+        new(task.Id, task.Title, task.CategoryId, task.Repeat, [.. task.Days], task.Date, task.BlockId);
 }
 
 /// <summary>HTTP routes for tasks and the days they were done.</summary>

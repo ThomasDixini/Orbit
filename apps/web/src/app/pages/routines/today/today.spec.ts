@@ -18,6 +18,8 @@ import {
 } from '../../../core/routines/fake-routines-gateways';
 import { Routine } from '../../../core/routines/routine';
 import { SAMPLE_ROUTINES } from '../../../core/routines/sample-routines';
+import { FakeTasksGateway } from '../../../core/routines/fake-tasks-gateway';
+import { Task } from '../../../core/routines/task';
 
 /** A clock the test moves by hand. */
 class MovableClock extends Clock {
@@ -48,6 +50,7 @@ async function openToday(
   routines: readonly Routine[] = SAMPLE_ROUTINES,
   outcomes = new FakeBlockOutcomesGateway(),
   rotation = new FakeRoutineRotationGateway(),
+  tasks = new FakeTasksGateway(),
 ): Promise<HTMLElement> {
   TestBed.configureTestingModule({
     providers: [
@@ -59,7 +62,7 @@ async function openToday(
         new FakeCategoriesGateway(),
         new FakeGoalsGateway(),
         new FakeRoutinesGateway(routines),
-        undefined,
+        tasks,
         outcomes,
         rotation,
       ),
@@ -295,6 +298,64 @@ describe('Today filtering tasks by block', () => {
 
     expect(taskTitles(element)).toContain('Reply to pending emails');
     expect(element.querySelector('.tasks:not(.not-today) .task-category')).toBeNull();
+  });
+});
+
+describe('Today tasks of routine blocks', () => {
+  // The weekday morning block also counts as study, so two of today's blocks share a category.
+  const routines: readonly Routine[] = SAMPLE_ROUTINES.map((routine) => ({
+    ...routine,
+    blocks: routine.blocks.map((block) =>
+      block.id === 'work' ? { ...block, name: 'Morning study', categoryId: 'study' } : block,
+    ),
+  }));
+  const daily = { repeat: 'daily', days: [] } as const;
+  const tasks: readonly Task[] = [
+    { id: 'm', title: 'Morning flashcards', categoryId: 'study', blockId: 'work', ...daily },
+    { id: 'c', title: 'LINQ kata', categoryId: 'study', blockId: 'csharp', ...daily },
+    { id: 'w', title: 'Weekend book', categoryId: 'reading', blockId: 'read', ...daily },
+    { id: 'l', title: 'Review class notes', categoryId: 'study', ...daily },
+  ];
+
+  function open(): Promise<HTMLElement> {
+    return openToday(
+      // Monday 26 Oct 2026, during the "C# study" block.
+      new FixedClock(new Date(2026, 9, 26, 14, 10)),
+      routines,
+      undefined,
+      undefined,
+      new FakeTasksGateway(tasks),
+    );
+  }
+
+  function titles(element: HTMLElement, list = '.tasks:not(.not-today)'): string[] {
+    return [...element.querySelectorAll(`${list} .task-title`)].map(
+      (title) => title.textContent?.trim() ?? '',
+    );
+  }
+
+  it('leaves out a task of a block whose routine does not run today, a Monday', async () => {
+    const element = await open();
+
+    expect(titles(element)).toEqual(['Morning flashcards', 'LINQ kata', 'Review class notes']);
+  });
+
+  it('keeps it in "Not today" under "Other routine", to edit or delete', async () => {
+    const element = await open();
+
+    element.querySelector<HTMLButtonElement>('.not-today-toggle')!.click();
+    TestBed.tick();
+
+    expect(titles(element, '.not-today')).toEqual(['Weekend book']);
+    expect(text(element, '.not-today .task-repeat')).toBe('Other routine · Every day');
+  });
+
+  it('shows a picked block its own tasks, not those of another block of its category', async () => {
+    const element = await open();
+
+    press(element, 'Show tasks for C# study');
+
+    expect(titles(element)).toEqual(['LINQ kata', 'Review class notes']);
   });
 });
 

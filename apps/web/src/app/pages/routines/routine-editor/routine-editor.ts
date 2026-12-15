@@ -24,7 +24,7 @@ import {
   updateBlock,
 } from '../../../core/routines/routine-edits';
 import { RoutinesStore } from '../../../core/routines/routines-store';
-import { tasksOfCategory } from '../../../core/routines/task';
+import { tasksOfBlock } from '../../../core/routines/task';
 import { TasksStore } from '../../../core/routines/tasks-store';
 import { BlockTasks } from './block-tasks/block-tasks';
 import { RoutinePartition } from './routine-partition/routine-partition';
@@ -130,8 +130,7 @@ export class RoutineEditor {
   }
 
   private taskCountOf(block: RoutineBlock): number {
-    if (block.categoryId === undefined) return 0;
-    return tasksOfCategory(this.tasksStore.tasks(), block.categoryId).length;
+    return tasksOfBlock(this.tasksStore.tasks(), block.id).length;
   }
 
   protected reload(): void {

@@ -2,6 +2,7 @@ import { weekdayIndex } from '../calendar/time-of-day';
 import { parseIsoDate } from '../calendar/date-label';
 import { shortDate } from './goal';
 import { WEEKDAY_LABELS, weekdaysLabel } from './routine';
+import { DayBlocks, NO_DAY_BLOCKS, runsOnDayBlocks } from './task-blocks';
 
 /** How often a task shows up on the Today list. */
 export type TaskRepeat = 'once' | 'daily' | 'weekly' | 'monthly' | 'yearly';
@@ -14,6 +15,11 @@ export interface Task {
   readonly id: string;
   readonly title: string;
   readonly categoryId?: string;
+  /**
+   * The routine block the task belongs to: it then shows only on the days that block's routine runs.
+   * Tasks with none show every day their repeat says.
+   */
+  readonly blockId?: string;
   readonly repeat: TaskRepeat;
   /** Weekday indexes (Monday = 0) of a weekly task; empty otherwise. */
   readonly days: readonly number[];
@@ -26,15 +32,15 @@ export interface Task {
 
 export type TaskDraft = Omit<Task, 'id'>;
 
-/** What the task form starts a new task with, e.g. the category of the block it is added from. */
-export type TaskPreset = Partial<Pick<TaskDraft, 'categoryId' | 'repeat' | 'days'>>;
+/** What the task form starts a new task with, e.g. the block it is added from and its category. */
+export type TaskPreset = Partial<Pick<TaskDraft, 'blockId' | 'categoryId' | 'repeat' | 'days'>>;
 
 /**
- * The tasks linked to a category, which is how a routine block and its tasks are tied together.
- * @example tasksOfCategory(tasks, 'study').map((task) => task.title) // ['Review class notes', …]
+ * The tasks that belong to a routine block.
+ * @example tasksOfBlock(tasks, 'breakfast').map((task) => task.title) // ['Drink water']
  */
-export function tasksOfCategory(tasks: readonly Task[], categoryId: string): Task[] {
-  return tasks.filter((task) => task.categoryId === categoryId);
+export function tasksOfBlock(tasks: readonly Task[], blockId: string): Task[] {
+  return tasks.filter((task) => task.blockId === blockId);
 }
 
 /** Choices of the "Repeat" control, in display order. */
@@ -59,7 +65,8 @@ export function isDated(repeat: TaskRepeat): boolean {
 }
 
 /**
- * Whether a task shows up on a day, given that day's ISO date.
+ * Whether a task's repeat brings it on a day, given that day's ISO date. Its block is not looked
+ * at here: see `isDueOn`.
  * @example occursOn(gymMonWedFri, new Date(2026, 9, 26), '2026-10-26') // true (a Monday)
  */
 export function occursOn(task: Task, day: Date, isoDay: string): boolean {
@@ -68,6 +75,14 @@ export function occursOn(task: Task, day: Date, isoDay: string): boolean {
   if (task.repeat === 'once') return task.date === isoDay;
   if (task.date === undefined || isoDay < task.date) return false;
   return isAnniversary(task.repeat, parseIsoDate(task.date), day);
+}
+
+/**
+ * Whether a task shows up on a day: its repeat brings it, and its block, if it has one, runs that day.
+ * @example isDueOn(breakfastWater, new Date(2026, 9, 31), '2026-10-31', weekdayBlocks) // false (Saturday)
+ */
+export function isDueOn(task: Task, day: Date, isoDay: string, blocks: DayBlocks): boolean {
+  return occursOn(task, day, isoDay) && runsOnDayBlocks(task, blocks);
 }
 
 /**
@@ -112,15 +127,18 @@ function onceLabel(date: string | undefined, todayIso: string | undefined): stri
   return shortDate(parseIsoDate(date));
 }
 
-/** Where a task that is not due today sits in the "Not today" list. */
-export type NotTodayGroup = 'scheduled' | 'repeating' | 'past';
+/**
+ * Where a task that is not due today sits in the "Not today" list; `otherRoutine` is a task whose
+ * repeat brings it today but whose block belongs to a routine that does not run today.
+ */
+export type NotTodayGroup = 'scheduled' | 'repeating' | 'otherRoutine' | 'past';
 
 export interface NotTodayTask {
   readonly task: Task;
   readonly group: NotTodayGroup;
 }
 
-const GROUP_ORDER: readonly NotTodayGroup[] = ['scheduled', 'repeating', 'past'];
+const GROUP_ORDER: readonly NotTodayGroup[] = ['scheduled', 'repeating', 'otherRoutine', 'past'];
 
 /**
  * The tasks that are not due on a day, so they can still be edited or deleted: one-off tasks
@@ -128,14 +146,20 @@ const GROUP_ORDER: readonly NotTodayGroup[] = ['scheduled', 'repeating', 'past']
  * (latest first). Whether a past task was ever done is not known here, so none is marked as missed.
  * @example tasksNotToday(tasks, new Date(2026, 9, 28), '2026-10-28').map((item) => item.group)
  */
-export function tasksNotToday(tasks: readonly Task[], day: Date, isoDay: string): NotTodayTask[] {
+export function tasksNotToday(
+  tasks: readonly Task[],
+  day: Date,
+  isoDay: string,
+  blocks: DayBlocks = NO_DAY_BLOCKS,
+): NotTodayTask[] {
   return tasks
-    .filter((task) => !occursOn(task, day, isoDay))
-    .map((task): NotTodayTask => ({ task, group: groupOf(task, isoDay) }))
+    .filter((task) => !isDueOn(task, day, isoDay, blocks))
+    .map((task): NotTodayTask => ({ task, group: groupOf(task, day, isoDay) }))
     .sort((first, second) => compareNotToday(first, second));
 }
 
-function groupOf(task: Task, isoDay: string): NotTodayGroup {
+function groupOf(task: Task, day: Date, isoDay: string): NotTodayGroup {
+  if (occursOn(task, day, isoDay)) return 'otherRoutine';
   if (task.repeat !== 'once') return 'repeating';
   return (task.date ?? isoDay) < isoDay ? 'past' : 'scheduled';
 }
