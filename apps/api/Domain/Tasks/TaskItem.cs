@@ -13,6 +13,13 @@ public sealed class TaskItem
     public string Id { get; }
     public string Title { get; }
     public string? CategoryId { get; }
+
+    /// <summary>
+    /// The routine block the task belongs to, if any: it then shows on the days that block's routine
+    /// runs. Not checked against the routines, because a block can be given tasks before its routine is
+    /// saved, and a task whose block is gone simply shows like any other.
+    /// </summary>
+    public string? BlockId { get; }
     public TaskRepeat Repeat { get; }
 
     /// <summary>Weekday indexes in ascending order, Monday = 0; only for weekly tasks.</summary>
@@ -25,11 +32,13 @@ public sealed class TaskItem
     public DateOnly? Date { get; }
 
     private TaskItem(
-        string id, string title, string? categoryId, TaskRepeat repeat, IReadOnlyList<int> days, DateOnly? date)
+        string id, string title, string? categoryId, TaskRepeat repeat, IReadOnlyList<int> days, DateOnly? date,
+        string? blockId)
     {
         Id = id;
         Title = title;
         CategoryId = categoryId;
+        BlockId = blockId;
         Repeat = repeat;
         Days = days;
         Date = date;
@@ -41,7 +50,8 @@ public sealed class TaskItem
     /// </summary>
     /// <example><code>TaskItem.Create("t1", "Read 20 pages", "reading", TaskRepeat.Daily, [], null).Days.Count; // 0</code></example>
     public static TaskItem Create(
-        string id, string title, string? categoryId, TaskRepeat repeat, IEnumerable<int> days, DateOnly? date)
+        string id, string title, string? categoryId, TaskRepeat repeat, IEnumerable<int> days, DateOnly? date,
+        string? blockId = null)
     {
         return new TaskItem(
             EntityId.Require(id, "task id"),
@@ -49,7 +59,8 @@ public sealed class TaskItem
             categoryId is null ? null : EntityId.Require(categoryId, "task category id"),
             repeat,
             RequireDays(repeat, days),
-            RequireDate(repeat, date));
+            RequireDate(repeat, date),
+            blockId is null ? null : EntityId.Require(blockId, "task block id"));
     }
 
     /// <summary>
@@ -58,8 +69,9 @@ public sealed class TaskItem
     /// </summary>
     /// <example><code>TaskItem.Restore("t1", "Read 20 pages", "reading", TaskRepeat.Daily, [], null);</code></example>
     internal static TaskItem Restore(
-        string id, string title, string? categoryId, TaskRepeat repeat, IEnumerable<int> days, DateOnly? date) =>
-        new(id, title, categoryId, repeat, days.ToList(), date);
+        string id, string title, string? categoryId, TaskRepeat repeat, IEnumerable<int> days, DateOnly? date,
+        string? blockId = null) =>
+        new(id, title, categoryId, repeat, days.ToList(), date, blockId);
 
     private static List<int> RequireDays(TaskRepeat repeat, IEnumerable<int> days)
     {

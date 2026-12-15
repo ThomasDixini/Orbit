@@ -9,7 +9,7 @@ import {
   TaskDraft,
   TaskPreset,
   repeatLabel,
-  tasksOfCategory,
+  tasksOfBlock,
 } from '../../../../core/routines/task';
 import { TasksStore } from '../../../../core/routines/tasks-store';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
@@ -22,9 +22,9 @@ interface BlockTaskView {
 }
 
 /**
- * The tasks of a routine block, under its row in the routine editor: they are the tasks of the
- * block's category, the same ones the Today page shows when the block is picked. Tasks are saved
- * right away, apart from the routine's own "Save routine".
+ * The tasks of a routine block, under its row in the routine editor. They belong to this block only,
+ * so they show on Today on the days its routine runs, and not in other blocks of the same category.
+ * Tasks are saved right away, apart from the routine's own "Save routine".
  */
 @Component({
   selector: 'app-block-tasks',
@@ -37,6 +37,8 @@ export class BlockTasks {
   private readonly clock = inject(Clock);
 
   readonly block = input.required<RoutineBlock>();
+  /** Name of the block's routine, to say on which days its tasks show. */
+  readonly routineName = input.required<string>();
   readonly categories = input.required<readonly Category[]>();
   /** Weekdays the routine runs on: what a new task repeating on "Some days" starts with. */
   readonly routineDays = input.required<readonly number[]>();
@@ -48,13 +50,20 @@ export class BlockTasks {
   protected readonly category = computed(() =>
     findCategory(this.categories(), this.block().categoryId),
   );
-  protected readonly tasks = computed((): BlockTaskView[] => {
+  protected readonly tasks = computed((): BlockTaskView[] =>
+    tasksOfBlock(this.tasksStore.tasks(), this.block().id).map((task) => this.viewOf(task)),
+  );
+  /**
+   * Tasks of the block's category tied to no block (made before tasks had one), offered to be linked
+   * to this block.
+   */
+  protected readonly unlinkedTasks = computed((): BlockTaskView[] => {
     const categoryId = this.block().categoryId;
     if (categoryId === undefined) return [];
-    return tasksOfCategory(this.tasksStore.tasks(), categoryId).map((task) => ({
-      task,
-      repeat: repeatLabel(task, this.today),
-    }));
+    return this.tasksStore
+      .tasks()
+      .filter((task) => task.blockId === undefined && task.categoryId === categoryId)
+      .map((task) => this.viewOf(task));
   });
   /** The task being edited as a list of at most one, so another task's form is rebuilt. */
   protected readonly editingTasks = computed(() =>
@@ -64,6 +73,7 @@ export class BlockTasks {
   );
   /** Block tasks are usually part of the routine, so a new one repeats every day by default. */
   protected readonly preset = computed((): TaskPreset => ({
+    blockId: this.block().id,
     categoryId: this.block().categoryId,
     repeat: 'daily',
     days: this.routineDays(),
@@ -94,8 +104,18 @@ export class BlockTasks {
     this.closeForm();
   }
 
+  /** Ties a task of the block's category that has no block yet to this block. */
+  protected linkTask(task: Task): void {
+    const { id, ...draft } = task;
+    this.tasksStore.updateTask(id, { ...draft, blockId: this.block().id });
+  }
+
   protected deleteTask(taskId: string): void {
     if (this.editingTaskId() === taskId) this.editingTaskId.set(undefined);
     this.tasksStore.deleteTask(taskId);
+  }
+
+  private viewOf(task: Task): BlockTaskView {
+    return { task, repeat: repeatLabel(task, this.today) };
   }
 }

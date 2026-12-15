@@ -13,7 +13,8 @@ public sealed class SqliteTaskRepository(SqliteConnectionFactory connections) : 
 {
     private const string DateFormat = "yyyy-MM-dd";
     private const char DaySeparator = ',';
-    private const string SelectColumns = "SELECT id, title, category_id, repeat, days, date FROM tasks WHERE user_id = $user";
+    private const string SelectColumns =
+        "SELECT id, title, category_id, repeat, days, date, block_id FROM tasks WHERE user_id = $user";
 
     public async Task<IReadOnlyList<TaskItem>> ListAsync(CancellationToken cancellationToken)
     {
@@ -81,16 +82,16 @@ public sealed class SqliteTaskRepository(SqliteConnectionFactory connections) : 
         return SqliteCommands.ExecuteAsync(
             connection,
             """
-            INSERT INTO tasks (user_id, id, title, category_id, repeat, days, date)
-            VALUES ($user, $id, $title, $categoryId, $repeat, $days, $date)
+            INSERT INTO tasks (user_id, id, title, category_id, repeat, days, date, block_id)
+            VALUES ($user, $id, $title, $categoryId, $repeat, $days, $date, $blockId)
             ON CONFLICT (user_id, id) DO UPDATE SET
                 title = excluded.title, category_id = excluded.category_id, repeat = excluded.repeat,
-                days = excluded.days, date = excluded.date
+                days = excluded.days, date = excluded.date, block_id = excluded.block_id
             """,
             cancellationToken,
             ("$user", userId), ("$id", task.Id), ("$title", task.Title), ("$categoryId", task.CategoryId),
             ("$repeat", task.Repeat.ToString().ToLowerInvariant()), ("$days", string.Join(DaySeparator, task.Days)),
-            ("$date", task.Date is { } date ? ToText(date) : null));
+            ("$date", task.Date is { } date ? ToText(date) : null), ("$blockId", task.BlockId));
     }
 
     private static TaskItem ToTask(SqliteDataReader reader)
@@ -102,7 +103,8 @@ public sealed class SqliteTaskRepository(SqliteConnectionFactory connections) : 
             Enum.Parse<TaskRepeat>(reader.GetString(3), ignoreCase: true),
             reader.GetString(4).Split(DaySeparator, StringSplitOptions.RemoveEmptyEntries)
                 .Select(day => int.Parse(day, CultureInfo.InvariantCulture)),
-            reader.IsDBNull(5) ? null : DateOnly.ParseExact(reader.GetString(5), DateFormat, CultureInfo.InvariantCulture));
+            reader.IsDBNull(5) ? null : DateOnly.ParseExact(reader.GetString(5), DateFormat, CultureInfo.InvariantCulture),
+            reader.IsDBNull(6) ? null : reader.GetString(6));
     }
 
     private static string ToText(DateOnly day) => day.ToString(DateFormat, CultureInfo.InvariantCulture);

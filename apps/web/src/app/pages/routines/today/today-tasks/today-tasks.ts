@@ -14,13 +14,7 @@ import { weekdayIndex } from '../../../../core/calendar/time-of-day';
 import { Category, findCategory } from '../../../../core/routines/category';
 import { RoutineBlock } from '../../../../core/routines/routine';
 import { RoutinesStore } from '../../../../core/routines/routines-store';
-import {
-  NotTodayGroup,
-  Task,
-  TaskDraft,
-  occursOn,
-  repeatLabel,
-} from '../../../../core/routines/task';
+import { NotTodayGroup, Task, TaskDraft, repeatLabel } from '../../../../core/routines/task';
 import { TasksStore } from '../../../../core/routines/tasks-store';
 import { TaskForm } from '../task-form/task-form';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
@@ -36,6 +30,7 @@ interface NotTodayView {
 const NOT_TODAY_GROUP_LABELS: Readonly<Record<NotTodayGroup, string>> = {
   scheduled: 'Scheduled',
   repeating: 'Other days',
+  otherRoutine: 'Other routine',
   past: 'Past',
 };
 
@@ -108,10 +103,15 @@ export class TodayTasks {
   );
   protected readonly doneCount = computed(() => this.tasks().filter((item) => item.isDone).length);
 
-  /** Tasks relate to a block through the category they share; with no block picked all of them do. */
+  /**
+   * With a block picked, its own tasks; a task tied to no block relates to it through the category
+   * they share (or both having none). With no block picked, every task does.
+   */
   private isRelatedToSelectedBlock(task: Task): boolean {
     const block = this.selectedBlock();
-    return block === undefined || task.categoryId === block.categoryId;
+    if (block === undefined) return true;
+    if (task.blockId !== undefined) return task.blockId === block.id;
+    return task.categoryId === block.categoryId;
   }
 
   protected toggleTask(taskId: string): void {
@@ -175,7 +175,7 @@ export class TodayTasks {
    * open "Not today" and mark it so it is easy to find.
    */
   private revealIfNotToday(task: Task): void {
-    const isToday = occursOn(task, this.moment(), this.todayIso());
+    const isToday = this.tasksStore.isDueToday(task);
     this.highlightedTaskId.set(isToday ? undefined : task.id);
     if (!isToday) this.isNotTodayOpen.set(true);
   }

@@ -194,8 +194,12 @@ export const PT_BR_ROUTINES: Readonly<Record<string, string>> = {
   // Routine editor: tasks of a block
   Tasks: 'Tarefas',
   'No tasks for this block yet.': 'Nenhuma tarefa para este bloco ainda.',
-  'Pick a category for this block to link tasks to it.':
-    'Escolha uma categoria para este bloco para vincular tarefas a ele.',
-  'Tasks of the category {name}. They show up on Today, and when this block is picked.':
-    'Tarefas da categoria {name}. Elas aparecem em Hoje, e ao escolher este bloco.',
+  'Tasks of this block only. They show on Today on the days "{name}" runs.':
+    'Tarefas só deste bloco. Elas aparecem em Hoje nos dias em que "{name}" roda.',
+  'Tasks of the category {name} with no block, shown every day. Link one to show it only with this block.':
+    'Tarefas da categoria {name} sem bloco, que aparecem todo dia. Vincule uma para ela aparecer só com este bloco.',
+  'Tasks with no block': 'Tarefas sem bloco',
+  'Link to this block': 'Vincular a este bloco',
+  'Link {title} to this block': 'Vincular {title} a este bloco',
+  'Other routine': 'Outra rotina',
 };

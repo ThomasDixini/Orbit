@@ -1,4 +1,6 @@
-import { Task, isDated, occursOn, repeatLabel, tasksNotToday, tasksOfCategory } from './task';
+import { Task, isDated, occursOn, repeatLabel, tasksNotToday, tasksOfBlock, isDueOn } from './task';
+import { dayBlocks } from './task-blocks';
+import { Routine } from './routine';
 
 const MONDAY = new Date(2026, 9, 26);
 const TUESDAY = new Date(2026, 9, 27);
@@ -151,15 +153,61 @@ describe('tasksNotToday', () => {
   });
 });
 
-describe('tasksOfCategory', () => {
-  it('keeps only the tasks of the category, in their order', () => {
+describe('tasksOfBlock', () => {
+  it('keeps only the tasks of the block, in their order', () => {
     const tasks = [
-      task({ id: 'a', categoryId: 'diet' }),
-      task({ id: 'b' }),
-      task({ id: 'c', categoryId: 'study' }),
-      task({ id: 'd', categoryId: 'diet' }),
+      task({ id: 'a', blockId: 'breakfast' }),
+      task({ id: 'b', categoryId: 'diet' }),
+      task({ id: 'c', blockId: 'lunch' }),
+      task({ id: 'd', blockId: 'breakfast' }),
     ];
 
-    expect(tasksOfCategory(tasks, 'diet').map((item) => item.id)).toEqual(['a', 'd']);
+    expect(tasksOfBlock(tasks, 'breakfast').map((item) => item.id)).toEqual(['a', 'd']);
+  });
+});
+
+describe('isDueOn', () => {
+  const weekdays: Routine = {
+    id: 'weekdays',
+    name: 'Weekdays',
+    days: [0, 1, 2, 3, 4],
+    start: '07:00',
+    end: '18:00',
+    blocks: [{ id: 'breakfast', name: 'Diet', start: '07:30', end: '07:50', categoryId: 'diet' }],
+  };
+  const weekend: Routine = {
+    ...weekdays,
+    id: 'weekend',
+    days: [5, 6],
+    blocks: [{ id: 'brunch', name: 'Diet', start: '10:00', end: '10:30', categoryId: 'diet' }],
+  };
+  const routines = [weekdays, weekend];
+
+  it("shows a block's task only on the days of the block's routine", () => {
+    const water = task({ blockId: 'breakfast' });
+
+    expect(isDueOn(water, MONDAY, '2026-10-26', dayBlocks(routines, weekdays))).toBe(true);
+    expect(isDueOn(water, MONDAY, '2026-10-26', dayBlocks(routines, weekend))).toBe(false);
+  });
+
+  it('still needs its repeat to bring it that day', () => {
+    const tuesdaysOnly = task({ blockId: 'breakfast', repeat: 'weekly', days: [1] });
+
+    expect(isDueOn(tuesdaysOnly, MONDAY, '2026-10-26', dayBlocks(routines, weekdays))).toBe(false);
+  });
+
+  it('shows a task with no block, or whose block is gone, like before', () => {
+    const blocks = dayBlocks(routines, weekend);
+
+    expect(isDueOn(task({}), MONDAY, '2026-10-26', blocks)).toBe(true);
+    expect(isDueOn(task({ blockId: 'removed' }), MONDAY, '2026-10-26', blocks)).toBe(true);
+  });
+
+  it('lists a task of another routine under "Other routine" in "Not today"', () => {
+    const water = task({ id: 'water', blockId: 'breakfast' });
+
+    const notToday = tasksNotToday([water], MONDAY, '2026-10-26', dayBlocks(routines, weekend));
+
+    expect(notToday).toEqual([{ task: water, group: 'otherRoutine' }]);
   });
 });

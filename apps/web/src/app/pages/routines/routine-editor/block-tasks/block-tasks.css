@@ -5,8 +5,7 @@
   padding: 12px 12px 4px 34px;
 }
 
-.link-note,
-.no-category {
+.link-note {
   margin: 0;
   display: flex;
   align-items: center;
@@ -96,4 +95,20 @@
   :host {
     padding-left: 0;
   }
+}
+
+.unlinked {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: var(--border-hairline) dashed var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.link-task {
+  flex: none;
+  height: 32px;
+  padding: 0 12px;
+  font-size: var(--font-size-xs);
 }

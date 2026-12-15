@@ -1,100 +1,124 @@
-@if (category(); as category) {
-  <p class="link-note">
+<p class="link-note">
+  @if (category(); as category) {
     <span class="ui-dot" aria-hidden="true" [style.background]="category.color"></span>
-    {{
-      'Tasks of the category {name}. They show up on Today, and when this block is picked.'
-        | t: { name: (category.name | t) }
-    }}
-  </p>
-  @for (task of editingTasks(); track task.id) {
-    <app-task-form
-      [categories]="categories()"
-      [weekday]="weekday"
-      [today]="today"
-      [task]="task"
-      (save)="saveTask(task.id, $event)"
-      (dismiss)="closeForm()"
-    />
   }
-  <ul class="tasks" [attr.aria-label]="'Tasks for {name}' | t: { name: block().name }">
-    @for (item of tasks(); track item.task.id) {
-      <li class="task-row">
-        <span class="task-text">
-          <span class="task-title">{{ item.task.title | t }}</span>
-          <span class="task-repeat">{{ item.repeat | t }}</span>
-        </span>
-        <button
-          class="task-action"
-          type="button"
-          [attr.aria-label]="'Edit {title}' | t: { title: item.task.title }"
-          (click)="startEditing(item.task.id)"
-        >
-          <svg
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M4 20h4L19 9l-4-4L4 16v4z"></path>
-          </svg>
-        </button>
-        <button
-          class="task-action task-delete"
-          type="button"
-          [attr.aria-label]="'Delete {title}' | t: { title: item.task.title }"
-          (click)="deleteTask(item.task.id)"
-        >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            stroke-linecap="round"
-            aria-hidden="true"
-          >
-            <path d="M6 6l12 12M18 6L6 18"></path>
-          </svg>
-        </button>
-      </li>
-    } @empty {
-      <li class="ui-muted no-tasks">{{ 'No tasks for this block yet.' | t }}</li>
-    }
-  </ul>
-  @if (isAdding()) {
-    <app-task-form
-      [categories]="categories()"
-      [weekday]="weekday"
-      [today]="today"
-      [preset]="preset()"
-      (save)="addTask($event)"
-      (dismiss)="closeForm()"
-    />
-  } @else {
-    <button class="ui-dashed-button add-task" type="button" (click)="startAdding()">
-      <svg
-        width="14"
-        height="14"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="1.8"
-        stroke-linecap="round"
-        aria-hidden="true"
+  {{
+    'Tasks of this block only. They show on Today on the days "{name}" runs.'
+      | t: { name: routineName() || ('Untitled' | t) }
+  }}
+</p>
+@for (task of editingTasks(); track task.id) {
+  <app-task-form
+    [categories]="categories()"
+    [weekday]="weekday"
+    [today]="today"
+    [task]="task"
+    (save)="saveTask(task.id, $event)"
+    (dismiss)="closeForm()"
+  />
+}
+<ul class="tasks" [attr.aria-label]="'Tasks for {name}' | t: { name: block().name }">
+  @for (item of tasks(); track item.task.id) {
+    <li class="task-row">
+      <span class="task-text">
+        <span class="task-title">{{ item.task.title | t }}</span>
+        <span class="task-repeat">{{ item.repeat | t }}</span>
+      </span>
+      <button
+        class="task-action"
+        type="button"
+        [attr.aria-label]="'Edit {title}' | t: { title: item.task.title }"
+        (click)="startEditing(item.task.id)"
       >
-        <path d="M12 5v14M5 12h14"></path>
-      </svg>
-      {{ 'New task' | t }}
-    </button>
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M4 20h4L19 9l-4-4L4 16v4z"></path>
+        </svg>
+      </button>
+      <button
+        class="task-action task-delete"
+        type="button"
+        [attr.aria-label]="'Delete {title}' | t: { title: item.task.title }"
+        (click)="deleteTask(item.task.id)"
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M6 6l12 12M18 6L6 18"></path>
+        </svg>
+      </button>
+    </li>
+  } @empty {
+    <li class="ui-muted no-tasks">{{ 'No tasks for this block yet.' | t }}</li>
   }
+</ul>
+@if (isAdding()) {
+  <app-task-form
+    [categories]="categories()"
+    [weekday]="weekday"
+    [today]="today"
+    [preset]="preset()"
+    (save)="addTask($event)"
+    (dismiss)="closeForm()"
+  />
 } @else {
-  <p class="ui-muted no-category">
-    {{ 'Pick a category for this block to link tasks to it.' | t }}
-  </p>
+  <button class="ui-dashed-button add-task" type="button" (click)="startAdding()">
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      aria-hidden="true"
+    >
+      <path d="M12 5v14M5 12h14"></path>
+    </svg>
+    {{ 'New task' | t }}
+  </button>
+}
+@if (unlinkedTasks().length > 0) {
+  <div class="unlinked">
+    <p class="link-note">
+      {{
+        'Tasks of the category {name} with no block, shown every day. Link one to show it only with this block.'
+          | t: { name: (category()?.name ?? '' | t) }
+      }}
+    </p>
+    <ul class="tasks" [attr.aria-label]="'Tasks with no block' | t">
+      @for (item of unlinkedTasks(); track item.task.id) {
+        <li class="task-row">
+          <span class="task-text">
+            <span class="task-title">{{ item.task.title | t }}</span>
+            <span class="task-repeat">{{ item.repeat | t }}</span>
+          </span>
+          <button
+            class="ui-button-ghost link-task"
+            type="button"
+            [attr.aria-label]="'Link {title} to this block' | t: { title: item.task.title }"
+            (click)="linkTask(item.task)"
+          >
+            {{ 'Link to this block' | t }}
+          </button>
+        </li>
+      }
+    </ul>
+  </div>
 }

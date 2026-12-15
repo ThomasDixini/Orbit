@@ -113,6 +113,8 @@ export class TaskForm {
     if (!this.canSave()) return;
     this.save.emit({
       title: this.title().trim(),
+      // The form has no block field: a task keeps the block it was made in.
+      blockId: this.task()?.blockId ?? this.preset().blockId,
       categoryId: this.categoryId() || undefined,
       repeat: this.repeat(),
       days:
