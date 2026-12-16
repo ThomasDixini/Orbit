@@ -70,6 +70,14 @@ describe('GoalCard', () => {
     expect(text(fixture, '.footer')).toBe('Completed · 2 extra');
   });
 
+  it('draws no progress in a week with no goal', () => {
+    const fixture = createCard({ ...WEEKLY, done: 0, target: 0 });
+    const card = fixture.nativeElement as HTMLElement;
+
+    expect(text(fixture, '.value')).toBe('No goal this week');
+    expect([card.querySelector('.dots'), card.querySelector('.bar')]).toEqual([null, null]);
+  });
+
   it('asks the page to mark an objective achieved', () => {
     const fixture = createCard(OBJECTIVE);
     const toggled: string[] = [];

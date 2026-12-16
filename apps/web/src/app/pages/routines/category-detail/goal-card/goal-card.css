@@ -156,3 +156,8 @@
 .danger-text {
   color: var(--color-danger);
 }
+
+.goal.is-off .title,
+.goal.is-off .value {
+  color: var(--color-text-muted);
+}

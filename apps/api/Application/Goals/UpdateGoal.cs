@@ -9,7 +9,8 @@ public sealed record UpdateGoalCommand(
     int Target,
     string? Unit,
     DateOnly? Deadline,
-    DateOnly Day);
+    DateOnly Day,
+    GoalWeekTargets? WeekTargets = null);
 
 /// <summary>Edits a goal. Its type and category stay as they were; its progress entries are kept.</summary>
 public sealed class UpdateGoal(IGoalRepository goals)
@@ -29,6 +30,7 @@ public sealed class UpdateGoal(IGoalRepository goals)
             Target = command.Target,
             Unit = command.Unit,
             Deadline = command.Deadline,
+            WeekTargets = command.WeekTargets ?? GoalWeekTargets.None,
         });
         await goals.UpdateAsync(edited.Definition, cancellationToken);
         return await goals.FindAsync(edited.Id, command.Day, cancellationToken) ?? edited;

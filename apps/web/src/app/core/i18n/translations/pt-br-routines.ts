@@ -31,6 +31,10 @@ export const PT_BR_ROUTINES: Readonly<Record<string, string>> = {
   'How many times': 'Quantas vezes',
   'Each block of this category you complete counts once. Going past the target is counted too.':
     'Cada bloco desta categoria que você conclui conta uma vez. Passar da meta também conta.',
+  'Times per kind of week': 'Vezes por tipo de semana',
+  'Times in {name} weeks': 'Vezes nas semanas {name}',
+  'Empty uses the usual target; 0 means no goal in those weeks.':
+    'Vazio usa a meta de sempre; 0 significa sem meta nessas semanas.',
   Preview: 'Prévia',
   'of {goalCount} goals met this period': 'de {goalCount} metas cumpridas neste período',
   'In progress': 'Em andamento',

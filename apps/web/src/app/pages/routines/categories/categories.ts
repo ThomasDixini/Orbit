@@ -64,7 +64,7 @@ export class Categories {
   protected readonly valueOf = fieldValue;
 
   private toCard(category: Category): CategoryCardView {
-    const goals = this.store.goals().filter((goal) => goal.categoryId === category.id);
+    const goals = this.store.goalsThisWeek().filter((goal) => goal.categoryId === category.id);
     const blocks = this.store.categoryBlocks(category.id);
     const weekly = formatDuration(this.store.weeklyMinutes(category.id));
     return {

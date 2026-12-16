@@ -9,11 +9,13 @@ import {
   GoalChanges,
   GoalPeriod,
   GoalType,
+  GoalWeekTarget,
   goalPeriodInfo,
   periodFooter,
   usesDots,
 } from '../../../../core/routines/goal';
 import { GoalDraft } from '../../../../core/routines/routines-store';
+import { takesWeekTargets, withWeekTarget } from '../../../../core/routines/goal-week-targets';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 
 const ISO_DATE_FORMAT = 'yyyy-MM-dd';
@@ -37,6 +39,17 @@ const GOAL_TYPE_OPTIONS: readonly {
   },
 ];
 
+/** A kind of week of the rotation, named after the routine that leads it, e.g. "Light". */
+export interface WeekKind {
+  readonly routineId: string;
+  readonly name: string;
+}
+
+/** A kind of week with what its field shows: its own target, or empty for the usual one. */
+interface WeekTargetField extends WeekKind {
+  readonly value: string;
+}
+
 /** Inline form to define a goal for a category, with a live preview of the resulting card. */
 @Component({
   selector: 'app-goal-form',
@@ -50,6 +63,8 @@ export class GoalForm implements OnInit {
   readonly today = input.required<Date>();
   /** The goal being edited; leave unset to set a new one. */
   readonly goal = input<Goal | undefined>(undefined);
+  /** Kinds of week a weekly frequency goal can have its own target in; none while the rotation is off. */
+  readonly weekKinds = input<readonly WeekKind[]>([]);
   readonly create = output<GoalDraft>();
   readonly save = output<GoalChanges>();
   readonly dismiss = output();
@@ -61,7 +76,20 @@ export class GoalForm implements OnInit {
   protected readonly period = signal<GoalPeriod>('weekly');
   protected readonly times = signal(3);
   protected readonly to = signal('');
+  protected readonly weekTargets = signal<readonly GoalWeekTarget[]>([]);
   protected readonly isEditing = computed(() => this.goal() !== undefined);
+  protected readonly showsWeekTargets = computed(
+    () =>
+      takesWeekTargets({ type: this.type(), period: this.period() }) && this.weekKinds().length > 0,
+  );
+  protected readonly weekTargetFields = computed<WeekTargetField[]>(() =>
+    this.weekKinds().map((kind) => ({
+      ...kind,
+      value: String(
+        this.weekTargets().find((target) => target.routineId === kind.routineId)?.target ?? '',
+      ),
+    })),
+  );
 
   protected readonly ring = computed(() => withAlpha(this.color(), 0.4));
   protected readonly selectedTint = computed(() => withAlpha(this.color(), 0.08));
@@ -101,6 +129,7 @@ export class GoalForm implements OnInit {
     this.period.set(goal.period);
     if (goal.type === 'frequency') this.times.set(goal.target);
     this.to.set(goal.deadline ?? '');
+    this.weekTargets.set(goal.weekTargets ?? []);
   }
 
   protected submit(event: SubmitEvent): void {
@@ -118,10 +147,22 @@ export class GoalForm implements OnInit {
       target: draft.target,
       unit: draft.unit,
       deadline: draft.deadline,
+      weekTargets: draft.weekTargets,
     });
   }
 
   protected readonly textOf = fieldValue;
+
+  /**
+   * Sets a kind of week's target from its field: empty goes back to the usual target, zero means no
+   * goal in those weeks, and it never goes below zero, matching the field's `min`.
+   * @example this.setWeekTarget('light', event) // field reads "2"
+   */
+  protected setWeekTarget(routineId: string, event: Event): void {
+    const text = this.textOf(event).trim();
+    const count = text === '' ? undefined : Math.max(0, Number.parseInt(text, 10) || 0);
+    this.weekTargets.update((targets) => withWeekTarget(targets, routineId, count));
+  }
 
   /** Number fields never go below one, matching their `min` attribute. */
   protected countOf(event: Event): number {
@@ -143,6 +184,9 @@ export class GoalForm implements OnInit {
       target: isFrequency ? this.times() : (this.goal()?.target ?? 1),
       unit: isFrequency ? undefined : this.goal()?.unit,
       deadline: this.period() === 'custom' ? this.customTo() : undefined,
+      weekTargets: takesWeekTargets({ type: this.type(), period: this.period() })
+        ? this.weekTargets()
+        : [],
     };
   }
 

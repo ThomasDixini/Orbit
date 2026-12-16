@@ -1,4 +1,4 @@
-<article class="goal">
+<article class="goal" [class.is-off]="isOff()">
   <div class="top">
     <span class="ui-tag">
       @if (goal().type === 'frequency') {
@@ -129,7 +129,7 @@
         <span class="extra ui-tabular" [style.color]="color()">+{{ extra() | t }}</span>
       }
     </div>
-  } @else {
+  } @else if (!isOff()) {
     <div class="ui-track bar" aria-hidden="true">
       <div class="ui-fill" [style.width.%]="percent()" [style.background]="color()"></div>
     </div>

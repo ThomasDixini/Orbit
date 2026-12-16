@@ -17,6 +17,7 @@ internal static class GoalRules
             Title = RequiredText.Require(definition.Title, Goal.MaxTitleLength, "goal title"),
             Unit = NormalizeUnit(definition.Type, definition.Unit),
             Deadline = RequireDeadlineMatchesPeriod(definition.Period, definition.Deadline),
+            WeekTargets = RequireWeekTargetsOnWeeklyFrequency(definition),
         };
     }
 
@@ -50,6 +51,16 @@ internal static class GoalRules
                 $"Expected no unit on a {type} goal (units belong to objectives), received {ReceivedValue.Quote(unit)}");
         }
         return RequiredText.Require(unit, Goal.MaxUnitLength, "goal unit");
+    }
+
+    // A kind of week is a week of the rotation, so only a goal counted week by week can follow it.
+    private static GoalWeekTargets RequireWeekTargetsOnWeeklyFrequency(GoalDefinition definition)
+    {
+        var targets = definition.WeekTargets ?? GoalWeekTargets.None;
+        if (targets.IsEmpty) return GoalWeekTargets.None;
+        if (definition.Type == GoalType.Frequency && definition.Period == GoalPeriod.Weekly) return targets;
+        throw new DomainRuleException(
+            $"Expected targets per kind of week only on a weekly frequency goal, received a {definition.Period} {definition.Type} goal with {ReceivedValue.Quote(targets.ToString())}");
     }
 
     private static DateOnly? RequireDeadlineMatchesPeriod(GoalPeriod period, DateOnly? deadline)

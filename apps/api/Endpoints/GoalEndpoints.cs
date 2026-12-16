@@ -11,9 +11,24 @@ public sealed record CreateGoalRequest(
     GoalPeriod Period,
     int Target,
     string? Unit = null,
-    DateOnly? Deadline = null)
+    DateOnly? Deadline = null,
+    IReadOnlyList<GoalWeekTargetBody>? WeekTargets = null)
 {
-    public GoalDefinition ToDefinition() => new(Id, CategoryId, Title, Type, Period, Target, Unit, Deadline);
+    public GoalDefinition ToDefinition() => new(Id, CategoryId, Title, Type, Period, Target, Unit, Deadline)
+    {
+        WeekTargets = GoalWeekTargetBody.ToTargets(WeekTargets),
+    };
+}
+
+/// <summary>A goal's target in the weeks the rotation follows a routine; zero means no goal those weeks.</summary>
+public sealed record GoalWeekTargetBody(string RoutineId, int Target)
+{
+    public static IReadOnlyList<GoalWeekTargetBody> From(GoalWeekTargets targets) =>
+        targets.Items.Select(item => new GoalWeekTargetBody(item.RoutineId, item.Target)).ToList();
+
+    /// <summary>The domain targets of a body; none when the body leaves them out.</summary>
+    public static GoalWeekTargets ToTargets(IReadOnlyList<GoalWeekTargetBody>? bodies) =>
+        GoalWeekTargets.Create((bodies ?? []).Select(body => new GoalWeekTarget(body.RoutineId, body.Target)));
 }
 
 /// <summary>Body of <c>PUT /goals/{goalId}</c>; the id comes from the route, type and category cannot change.</summary>
@@ -22,10 +37,11 @@ public sealed record UpdateGoalRequest(
     GoalPeriod Period,
     int Target,
     string? Unit = null,
-    DateOnly? Deadline = null)
+    DateOnly? Deadline = null,
+    IReadOnlyList<GoalWeekTargetBody>? WeekTargets = null)
 {
     public UpdateGoalCommand ToCommand(string goalId, DateOnly day) =>
-        new(goalId, Title, Period, Target, Unit, Deadline, day);
+        new(goalId, Title, Period, Target, Unit, Deadline, day, GoalWeekTargetBody.ToTargets(WeekTargets));
 }
 
 /// <summary>Body of <c>PUT /goals/{goalId}/achievement</c>: whether the objective is achieved.</summary>
@@ -43,14 +59,16 @@ public sealed record GoalResponse(
     string? Unit,
     DateOnly? Deadline,
     GoalTracking Tracking,
-    DateOnly? AchievedOn = null)
+    DateOnly? AchievedOn,
+    IReadOnlyList<GoalWeekTargetBody> WeekTargets)
 {
     public static GoalResponse From(Goal goal)
     {
         var definition = goal.Definition;
         return new GoalResponse(
             definition.Id, definition.CategoryId, definition.Title, definition.Type, definition.Period,
-            definition.Target, goal.Done, definition.Unit, definition.Deadline, definition.Tracking, goal.AchievedOn);
+            definition.Target, goal.Done, definition.Unit, definition.Deadline, definition.Tracking, goal.AchievedOn,
+            GoalWeekTargetBody.From(definition.WeekTargets));
     }
 }
 

@@ -10,4 +10,8 @@ public sealed record GoalDefinition(
     int Target,
     string? Unit,
     DateOnly? Deadline,
-    GoalTracking Tracking = GoalTracking.Manual);
+    GoalTracking Tracking = GoalTracking.Manual)
+{
+    /// <summary>Targets that replace <see cref="Target"/> in some kinds of week; only on weekly frequency goals.</summary>
+    public GoalWeekTargets WeekTargets { get; init; } = GoalWeekTargets.None;
+}

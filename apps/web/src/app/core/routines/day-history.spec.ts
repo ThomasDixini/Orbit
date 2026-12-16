@@ -124,6 +124,10 @@ describe('goalsShortOn', () => {
   it('keeps the frequency goals still short of their target', () => {
     expect(goalsShortOn([WEEKLY, SHORT, OBJECTIVE]).map((goal) => goal.id)).toEqual(['g4']);
   });
+
+  it('leaves out a goal with no target that week', () => {
+    expect(goalsShortOn([{ ...SHORT, done: 0, target: 0 }])).toEqual([]);
+  });
 });
 
 describe('historyPeriodLabel', () => {

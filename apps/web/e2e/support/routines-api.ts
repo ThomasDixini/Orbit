@@ -128,6 +128,15 @@ export function localToday(): string {
 }
 
 /**
+ * The Monday of the local week (`YYYY-MM-DD`), where a rotation that starts this week begins.
+ * @example localMonday() // '2026-10-26' on Wednesday 2026-10-28
+ */
+export function localMonday(): string {
+  const daysSinceMonday = (new Date().getDay() + 6) % 7;
+  return localDay(-daysSinceMonday);
+}
+
+/**
  * A local calendar day counted from today (`YYYY-MM-DD`), e.g. -1 for yesterday.
  * @example localDay(-1) // '2026-10-27'
  */

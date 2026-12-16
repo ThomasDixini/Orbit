@@ -19,6 +19,7 @@ import {
 import { Routine, blockMinutesWithin, weekdaysLabel, weeklyMinutesByCategory } from './routine';
 import { RoutineRotationStore } from './routine-rotation-store';
 import { weekShare } from './routine-rotation';
+import { inWeekOf } from './goal-week-targets';
 import { DataRefresh } from '../refresh/data-refresh';
 import { RoutinesGateway } from './routines-gateway';
 
@@ -71,6 +72,13 @@ export class RoutinesStore {
   readonly categories = this.categoryList.asReadonly();
   readonly routines = this.routineList.asReadonly();
   readonly goals = this.goalList.asReadonly();
+  /**
+   * The goals as they stand this week: each with the target of the kind of week the rotation is in,
+   * which may be zero (no goal this week). For showing progress; edit the goals of `goals`.
+   */
+  readonly goalsThisWeek = computed(() =>
+    this.goalList().map((goal) => inWeekOf(goal, this.rotationStore.rotation(), this.goalsDay)),
+  );
   /** Whether everything arrived, so "not found" or "empty" can be told apart from "still loading". */
   readonly isLoaded = computed(
     () => this.categoriesLoaded() && this.goalsLoaded() && this.routinesLoaded(),

@@ -27,6 +27,26 @@ public class UpdateAndDeleteGoalTests
     }
 
     [Fact]
+    public async Task Update_StoresTargetsPerKindOfWeek()
+    {
+        var targets = GoalWeekTargets.Create([new("normal", 3), new("intense", 0)]);
+
+        var goal = await Update(command => command with { WeekTargets = targets });
+
+        goal.Definition.WeekTargets.ShouldBe(targets);
+    }
+
+    [Fact]
+    public async Task Update_WithoutTargetsPerKindOfWeekClearsThem()
+    {
+        await Update(command => command with { WeekTargets = GoalWeekTargets.Create([new("normal", 3)]) });
+
+        var goal = await Update();
+
+        goal.Definition.WeekTargets.IsEmpty.ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task Update_KeepsTheTypeAndCategory()
     {
         var goal = await Update();

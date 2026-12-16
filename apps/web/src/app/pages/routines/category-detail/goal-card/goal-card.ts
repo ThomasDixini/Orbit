@@ -7,6 +7,7 @@ import {
   goalTag,
   goalValueLabel,
   isGoalMet,
+  isGoalOff,
   usesDots,
 } from '../../../../core/routines/goal';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
@@ -33,6 +34,8 @@ export class GoalCard {
   protected readonly isConfirmingDelete = signal(false);
   protected readonly isObjective = computed(() => this.goal().type === 'objective');
   protected readonly isMet = computed(() => isGoalMet(this.goal()));
+  /** A week whose target is zero: nothing to draw, only "No goal this week". */
+  protected readonly isOff = computed(() => isGoalOff(this.goal()));
 
   protected readonly tag = computed(() => goalTag(this.goal()));
   protected readonly value = computed(() => goalValueLabel(this.goal()));

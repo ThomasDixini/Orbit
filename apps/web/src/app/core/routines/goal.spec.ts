@@ -8,6 +8,7 @@ import {
   goalTag,
   goalValueLabel,
   isGoalMet,
+  isGoalOff,
   periodFooter,
   usesDots,
 } from './goal';
@@ -38,10 +39,19 @@ describe('averageProgress', () => {
   it('averages the progress of the goals', () => {
     expect(
       averageProgress([
-        { done: 1, target: 2 },
-        { done: 2, target: 2 },
+        { type: 'frequency', done: 1, target: 2 },
+        { type: 'frequency', done: 2, target: 2 },
       ]),
     ).toBe(75);
+  });
+
+  it('leaves out the goals with no target this week', () => {
+    expect(
+      averageProgress([
+        { type: 'frequency', done: 1, target: 2 },
+        { type: 'frequency', done: 1, target: 0 },
+      ]),
+    ).toBe(50);
   });
 
   it('is zero without goals', () => {
@@ -108,6 +118,26 @@ describe('goalFooter', () => {
     const objective: Goal = { ...weeklyGoal, type: 'objective', achievedOn: '2026-10-20' };
 
     expect(goalFooter(objective, TODAY)).toBe('Completed');
+  });
+});
+
+describe('a week with no goal', () => {
+  const offWeek: Goal = { ...weeklyGoal, done: 1, target: 0 };
+
+  it('is off only for a frequency goal with a target of zero', () => {
+    expect([isGoalOff(offWeek), isGoalOff(weeklyGoal)]).toEqual([true, false]);
+  });
+
+  it('is neither met nor drawn as progress', () => {
+    expect([isGoalMet(offWeek), goalProgress(offWeek), usesDots(offWeek)]).toEqual([
+      false,
+      0,
+      false,
+    ]);
+  });
+
+  it('says there is no goal this week', () => {
+    expect(goalValueLabel(offWeek)).toBe('No goal this week');
   });
 });
 
