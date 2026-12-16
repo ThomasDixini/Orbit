@@ -142,8 +142,19 @@ thead .owned {
   }
 }
 
+/* On a phone the bar gives up width so the "You have it?" button stays on screen. */
 @media (max-width: 479px) {
   .card {
     padding: 16px;
+  }
+
+  .asking {
+    min-width: 72px;
+  }
+
+  thead th,
+  tbody th,
+  tbody td {
+    padding-right: 8px;
   }
 }

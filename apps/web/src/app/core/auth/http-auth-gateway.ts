@@ -36,5 +36,7 @@ function reasonOf(error: unknown): AuthFailureReason {
   if (error.status === 401) return 'invalid-credentials';
   if (error.status === 409) return 'email-taken';
   if (error.status === 400) return 'invalid-input';
+  if (error.status === 403) return 'registration-closed';
+  if (error.status === 429) return 'too-many-attempts';
   return 'unreachable';
 }

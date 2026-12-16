@@ -34,6 +34,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting(CdiRegistration.EnabledKey, "false");
         builder.UseSetting(QuotesRegistration.EnabledKey, "false");
         builder.UseSetting(AuthOptions.SigningKeyKey, SigningKey);
+        // Specs sign many accounts up from one address within a minute; the cap has specs of its own.
+        builder.UseSetting(SignInRateLimit.AttemptsPerMinuteKey, "10000");
     }
 
     /// <summary>

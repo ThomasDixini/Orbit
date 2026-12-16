@@ -46,6 +46,8 @@ export const FAILURE_MESSAGES: Readonly<Record<AuthFailureReason, string>> = {
   'invalid-credentials': 'Wrong e-mail or password.',
   'email-taken': 'There is already an account with this e-mail.',
   'invalid-input': 'Check your details: the server did not accept them.',
+  'registration-closed': 'This Orbit does not take new accounts. Sign in with yours.',
+  'too-many-attempts': 'Too many attempts. Wait a minute and try again.',
   unreachable: "Couldn't reach your account. Try again.",
 };
 

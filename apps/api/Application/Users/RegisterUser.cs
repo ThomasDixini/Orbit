@@ -11,15 +11,17 @@ public sealed record Session(User User, AccessToken Token);
 public sealed class RegisterUser(
     IUserRepository users,
     IPasswordHasher hasher,
-    ITokenIssuer tokens)
+    ITokenIssuer tokens,
+    RegistrationPolicy policy)
 {
     /// <summary>
     /// Validates, stores the account and returns its first session; an e-mail that already has an
-    /// account is a conflict.
+    /// account is a conflict, and a server whose registration is closed refuses before looking at anything.
     /// </summary>
     /// <example><code>var session = await registerUser.ExecuteAsync(new("Ana", "ana@mail.com", "orbit-2026"), ct);</code></example>
     public async Task<Session> ExecuteAsync(RegisterUserCommand command, CancellationToken cancellationToken)
     {
+        policy.RequireOpen();
         var draft = User.Register(command.Email, command.Name);
         var hash = hasher.Hash(PasswordPolicy.Require(command.Password));
         var user = await users.AddAsync(draft, hash, cancellationToken)

@@ -12,7 +12,8 @@ public static class AuthRegistration
 {
     /// <summary>
     /// Registers the options (read lazily from configuration), the hasher, the issuer, the current-user
-    /// accessor, personal access tokens and bearer authentication. Endpoints are closed unless they opt out,
+    /// accessor, whether sign-ups are taken, the cap on sign-in attempts, personal access tokens and bearer
+    /// authentication. Endpoints are closed unless they opt out,
     /// and access tokens only reach the routes that opt in to <see cref="AccessPolicies.JobTracker"/>.
     /// </summary>
     /// <example><code>builder.Services.AddOrbitAuth(isDevelopment, "auth-dev.key");</code></example>
@@ -28,10 +29,17 @@ public static class AuthRegistration
         services.AddSingleton<ITokenIssuer, JwtTokenIssuer>();
         services.AddSingleton<SignIn>();
         services.AddScoped<RegisterUser>();
+        services.AddSingleton(provider => RegistrationPolicyOf(provider.GetRequiredService<IConfiguration>()));
+        services.AddSignInRateLimit();
         AddAccessTokens(services);
         AddBearerAuthentication(services);
         return services;
     }
+
+    public const string RegistrationOpenKey = "Auth:RegistrationOpen";
+
+    private static RegistrationPolicy RegistrationPolicyOf(IConfiguration configuration) =>
+        new(configuration.GetValue(RegistrationOpenKey, true));
 
     private static void AddBearerAuthentication(IServiceCollection services)
     {

@@ -45,6 +45,8 @@ describe('HttpAuthGateway', () => {
     [401, 'invalid-credentials'],
     [409, 'email-taken'],
     [400, 'invalid-input'],
+    [403, 'registration-closed'],
+    [429, 'too-many-attempts'],
     [500, 'unreachable'],
     [0, 'unreachable'],
   ] as [number, AuthFailureReason][])(

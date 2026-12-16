@@ -1,5 +1,6 @@
 using Orbit.Api.Application.Users;
 using Orbit.Api.Domain.Users;
+using Orbit.Api.Infrastructure.Auth;
 
 namespace Orbit.Api.Endpoints;
 
@@ -24,14 +25,15 @@ public sealed record AuthResponse(string Token, DateTimeOffset ExpiresAt, UserRe
 public static class AuthEndpoints
 {
     /// <summary>
-    /// Maps <c>POST /auth/register</c> (201 with the first session, 409 when the e-mail has an account) and
-    /// <c>POST /auth/login</c> (200 with a session, 401 when the credentials do not match).
+    /// Maps <c>POST /auth/register</c> (201 with the first session, 409 when the e-mail has an account, 403
+    /// when this server takes no new accounts) and <c>POST /auth/login</c> (200 with a session, 401 when the
+    /// credentials do not match). Both answer 429 once an address has used up its attempts for the minute.
     /// </summary>
     /// <example><code>app.MapAuthEndpoints();</code></example>
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder routes)
     {
-        routes.MapPost("/auth/register", RegisterAsync).AllowAnonymous();
-        routes.MapPost("/auth/login", LoginAsync).AllowAnonymous();
+        routes.MapPost("/auth/register", RegisterAsync).AllowAnonymous().RequireRateLimiting(SignInRateLimit.PolicyName);
+        routes.MapPost("/auth/login", LoginAsync).AllowAnonymous().RequireRateLimiting(SignInRateLimit.PolicyName);
         return routes;
     }
 

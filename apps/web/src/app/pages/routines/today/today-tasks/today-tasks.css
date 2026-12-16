@@ -187,3 +187,20 @@
   padding: 0;
   cursor: pointer;
 }
+
+/* On a phone the category moves under the title, which then gets the row's whole width instead of a
+   narrow column squeezed between the tag and the buttons. */
+@media (max-width: 479px) {
+  .task {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .task-text {
+    flex-basis: calc(100% - 30px);
+  }
+
+  .task-category {
+    padding-left: 30px;
+  }
+}

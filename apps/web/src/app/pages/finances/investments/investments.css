@@ -10,7 +10,7 @@
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
   gap: 12px;
 }
 
@@ -141,9 +141,15 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  /* Two tiles per row: the figure shrinks with the screen and, at the very narrowest, breaks between
+     "R$" and the number instead of between digits. */
+  .stat {
+    padding: 14px 12px;
+  }
+
   .value {
-    font-size: 18px;
-    overflow-wrap: anywhere;
+    font-size: clamp(16px, 5vw, 20px);
+    overflow-wrap: normal;
   }
 
   .card {
@@ -309,6 +315,60 @@
 .actions-cell .actions {
   justify-content: flex-end;
   flex-wrap: nowrap;
+}
+
+/* A phone shows each holding as a card: the asset on top, then one labelled line per figure, so the
+   value and the return are on screen instead of past the edge of a table scrolled sideways. */
+@media (max-width: 599px) {
+  .assets thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .assets,
+  .assets tbody {
+    display: block;
+  }
+
+  .assets .holding {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px 0;
+    border-top: var(--border-hairline) solid var(--color-border-subtle);
+  }
+
+  .assets th,
+  .assets td {
+    padding: 4px 4px 4px 14px;
+    border-top: 0;
+  }
+
+  .assets td[data-label] {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
+  /* The label takes the free space, so a figure and its date stay together on the right. */
+  .assets td[data-label]::before {
+    content: attr(data-label);
+    margin-right: auto;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-xs);
+  }
+
+  .assets td[colspan] {
+    text-align: left;
+  }
+
+  .actions-cell .actions {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
 }
 
 @media (max-width: 767px) {

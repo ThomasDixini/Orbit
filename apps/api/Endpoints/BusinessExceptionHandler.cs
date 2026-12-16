@@ -1,12 +1,14 @@
 using Orbit.Api.Application;
 using Orbit.Api.Application.Backups;
+using Orbit.Api.Application.Users;
 using Orbit.Api.Domain;
 using Microsoft.AspNetCore.Diagnostics;
 
 namespace Orbit.Api.Endpoints;
 
 /// <summary>
-/// Turns malformed requests and broken business rules into 400, missing records into 404 and creates
+/// Turns malformed requests and broken business rules into 400, a sign-up on a server closed to them into
+/// 403, missing records into 404 and creates
 /// that clash with a stored record into 409 problem
 /// responses (in Development, minimal APIs throw on malformed bodies instead of answering 400 themselves).
 /// </summary>
@@ -43,6 +45,7 @@ internal sealed class BusinessExceptionHandler(
         DomainRuleException => StatusCodes.Status400BadRequest,
         InvalidBackupException => StatusCodes.Status400BadRequest,
         UnauthorizedException => StatusCodes.Status401Unauthorized,
+        RegistrationClosedException => StatusCodes.Status403Forbidden,
         ResourceNotFoundException => StatusCodes.Status404NotFound,
         ConflictException => StatusCodes.Status409Conflict,
         BadHttpRequestException badRequest => badRequest.StatusCode,
