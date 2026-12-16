@@ -6,6 +6,8 @@ Usage:
     python activity.py record --kind comment --target "<post link>" --text-file drafts/2026-12-09-c1.txt
     python activity.py record --kind reply --target "<comment link>" --text-file drafts/2026-12-09-r1.txt
     python activity.py record --kind reaction --target "<post link>" --reaction insightful
+    python activity.py record --kind message --target "<conversation link>" --text-file drafts/2026-12-09-m1.txt
+    python activity.py record --kind invitation --target "<profile link>"
     python activity.py record --kind post --target 2026-12-10-minimal-apis \
         --text-file posts/2026-12-10-minimal-apis.txt --pillar "Backend .NET" --format text \
         --scheduled-for 2026-12-10T08:30 --topic-source trend
@@ -18,9 +20,10 @@ Usage:
 Every path is relative to the LinkedIn folder (`~/OpenBot/Shared/linkedin` unless ORBIT_LINKEDIN_DIR names
 another), and the script refuses a path outside it. The log is `activity.jsonl` there, one action per line, and
 `preferences.json` may set `dailyLimits`. `check` and `record` refuse:
-- more posts, comments, replies or reactions in a day than the limits allow. A post counts on the day it is
-  scheduled for;
-- a second comment, reply or reaction on the same post or comment, whatever shape its link has;
+- more posts, comments, replies, reactions, messages or accepted invitations in a day than the limits allow. A
+  post counts on the day it is scheduled for;
+- a second comment, reply or reaction on the same post or comment, whatever shape its link has, or a second
+  accepted invitation from the same person;
 - a text too close to one already used: a post of the last year, a comment or reply of the last 90 days.
 
 Prints one JSON line. `check` answers {"allowed": true, ...} or {"allowed": false, "reason": "..."}, `record`
@@ -42,29 +45,42 @@ from pathlib import Path
 from typing import TypedDict, cast
 from urllib.parse import unquote, urlsplit
 
+from activity_inputs import (
+    TOPIC_SOURCES,
+    ActivityError,
+    require_choice,
+    require_count,
+    require_link,
+    require_post_id,
+    require_schedule,
+    require_topic_source,
+    require_words,
+)
+
 FOLDER_VARIABLE = "ORBIT_LINKEDIN_DIR"
 DEFAULT_FOLDER = Path.home() / "OpenBot" / "Shared" / "linkedin"
 LOG = "activity.jsonl"
 PREFERENCES = "preferences.json"
-LIMITED_KINDS = ("post", "comment", "reply", "reaction")
-LIMIT_NAMES = {"post": "posts", "comment": "comments", "reply": "replies", "reaction": "reactions"}
-DEFAULT_LIMITS = {"post": 1, "comment": 5, "reply": 20, "reaction": 20}
-DONE = {"post": "recorded the post", "comment": "commented on", "reply": "replied to", "reaction": "reacted to"}
-MAX_TEXT = {"post": 3000, "comment": 1250, "reply": 1250}
+LIMITED_KINDS = ("post", "comment", "reply", "reaction", "message", "invitation")
+LIMIT_NAMES = {
+    "post": "posts", "comment": "comments", "reply": "replies", "reaction": "reactions", "message": "messages",
+    "invitation": "invitations",
+}
+DEFAULT_LIMITS = {"post": 1, "comment": 5, "reply": 20, "reaction": 20, "message": 20, "invitation": 30}
+DONE = {
+    "post": "recorded the post", "comment": "commented on", "reply": "replied to", "reaction": "reacted to",
+    "message": "messaged in", "invitation": "accepted the invitation of",
+}
+# A conversation gets many messages over time, so only messages may share a target.
+REPEATABLE_TARGET_KINDS = ("message",)
+MAX_TEXT = {"post": 3000, "comment": 1250, "reply": 1250, "message": 1250}
 TEXT_MEMORY_DAYS = {"post": 365, "comment": 90, "reply": 90}
 SIMILARITY = 0.9
 FORMATS = ("text", "image", "document", "video", "poll", "article")
 REACTIONS = ("like", "celebrate", "support", "love", "insightful", "funny")
-TOPIC_SOURCES = ("ideas", "trend", "market", "other")
 MAX_TREND_WORDS = 200
-POST_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,79}")
-LINKEDIN_LINK = re.compile(r"https://([a-z]{2,3}\.|www\.)?linkedin\.com/\S+")
 COMMENT_URN = re.compile(r"urn:li:comment:\(([^)]+)\)")
 POST_URN = re.compile(r"(activity|ugcPost|share)[:-](\d{10,})")
-
-
-class ActivityError(Exception):
-    """An action the script refuses, with the value that broke the rule."""
 
 
 class Entry(TypedDict, total=False):
@@ -111,7 +127,7 @@ class LinkedInFolder:
 
         >>> LinkedInFolder(Path("linkedin")).file("../resume/base-resume.json")  # doctest: +ELLIPSIS
         Traceback (most recent call last):
-        activity.ActivityError: Expected a path inside ...
+        activity_inputs.ActivityError: Expected a path inside ...
         """
         path = (self.root / Path(argument).expanduser()).resolve()
         if not path.is_relative_to(self.root):
@@ -185,64 +201,6 @@ def text_key(text: str) -> str:
     return " ".join(text.casefold().split())
 
 
-def require_link(value: str | None) -> str:
-    """A LinkedIn link, the only target a comment, a reply or a reaction can have."""
-    link = (value or "").strip()
-    if not LINKEDIN_LINK.fullmatch(link):
-        raise ActivityError(
-            f'Expected --target to be a LinkedIn link such as https://www.linkedin.com/feed/update/..., '
-            f'received "{value}"'
-        )
-    return link
-
-
-def require_post_id(value: str | None) -> str:
-    """The id of one of the user's posts: the name of its text file, without .txt."""
-    if not value or not POST_ID.fullmatch(value):
-        raise ActivityError(
-            f'Expected --target to be a post id of lowercase letters, digits and dashes like 2026-12-10-minimal-apis, '
-            f'received "{value}"'
-        )
-    return value
-
-
-def require_choice(value: str, choices: tuple[str, ...], option: str) -> str:
-    """One of the values an option takes."""
-    if value not in choices:
-        raise ActivityError(f'Expected {option} to be one of {", ".join(choices)}, received "{value}"')
-    return value
-
-
-def require_words(value: str | None, option: str, limit: int) -> str:
-    """A short note about a trending post: the topic or the angle."""
-    words = " ".join((value or "").split())
-    if not words or len(words) > limit:
-        raise ActivityError(f"Expected {option} of 1-{limit} characters, received {len(words)}")
-    return words
-
-
-def require_topic_source(value: str) -> str:
-    """Where the topic of a post came from, or nothing for a post that does not say."""
-    return value if not value else require_choice(value, TOPIC_SOURCES, "--topic-source")
-
-
-def require_count(value: int | None, option: str) -> int:
-    """A number read on LinkedIn: whole and not negative."""
-    if value is None or value < 0:
-        raise ActivityError(f"Expected {option} as a whole number of at least 0, received {value}")
-    return value
-
-
-def require_schedule(value: str | None, now: datetime) -> str:
-    """When a post goes out, as yyyy-MM-ddTHH:mm: the time given, or now."""
-    if not value:
-        return now.strftime("%Y-%m-%dT%H:%M")
-    try:
-        return datetime.strptime(value, "%Y-%m-%dT%H:%M").strftime("%Y-%m-%dT%H:%M")
-    except ValueError:
-        raise ActivityError(f'Expected --scheduled-for as yyyy-MM-ddTHH:mm, received "{value}"') from None
-
-
 def read_text(folder: LinkedInFolder, argument: str | None, kind: str, required: bool) -> str:
     """The exact text of a post, comment or reply, from a UTF-8 file in the LinkedIn folder.
 
@@ -271,7 +229,7 @@ def post_entry(arguments: argparse.Namespace, folder: LinkedInFolder, now: datet
 
 
 def text_entry(arguments: argparse.Namespace, folder: LinkedInFolder, now: datetime) -> Entry:
-    """A comment on someone's post, or a reply to a comment on the user's post."""
+    """A comment on someone's post, a reply to a comment on the user's post, or a reply in a conversation."""
     return Entry(
         kind=arguments.kind, target=require_link(arguments.target), day=now.date().isoformat(), at=stamp(now),
         text=read_text(folder, arguments.text_file, arguments.kind, arguments.command == "record"),
@@ -284,6 +242,11 @@ def reaction_entry(arguments: argparse.Namespace, folder: LinkedInFolder, now: d
         kind="reaction", target=require_link(arguments.target), day=now.date().isoformat(), at=stamp(now),
         reaction=require_choice(arguments.reaction, REACTIONS, "--reaction"),
     )
+
+
+def invitation_entry(arguments: argparse.Namespace, folder: LinkedInFolder, now: datetime) -> Entry:
+    """A connection request someone sent the user, accepted: its target is that person's profile link."""
+    return Entry(kind="invitation", target=require_link(arguments.target), day=now.date().isoformat(), at=stamp(now))
 
 
 def trend_entry(arguments: argparse.Namespace, folder: LinkedInFolder, now: datetime) -> Entry:
@@ -321,7 +284,8 @@ def profile_entry(arguments: argparse.Namespace, folder: LinkedInFolder, now: da
 Builder = Callable[[argparse.Namespace, LinkedInFolder, datetime], Entry]
 BUILDERS: dict[str, Builder] = {
     "post": post_entry, "comment": text_entry, "reply": text_entry, "reaction": reaction_entry,
-    "metrics": metrics_entry, "profile": profile_entry, "trend": trend_entry,
+    "message": text_entry, "invitation": invitation_entry, "metrics": metrics_entry, "profile": profile_entry,
+    "trend": trend_entry,
 }
 
 
@@ -334,7 +298,9 @@ def over_limit(entry: Entry, same_kind: list[Entry], limit: int) -> str | None:
 
 
 def repeated_target(entry: Entry, same_kind: list[Entry]) -> str | None:
-    """Why this post or comment was already acted on, if it was."""
+    """Why this post, comment or person was already acted on, if it was."""
+    if entry["kind"] in REPEATABLE_TARGET_KINDS:
+        return None
     key = target_key(entry["target"])
     previous = next((done for done in same_kind if target_key(done["target"]) == key), None)
     if previous is None:
@@ -467,14 +433,18 @@ def parse_arguments(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Log the agent's LinkedIn actions and enforce their limits.")
     parser.add_argument("command", choices=tuple(COMMANDS))
     parser.add_argument("--kind", choices=tuple(BUILDERS))
-    parser.add_argument("--target", help="Post link, comment link, or the id of one of the user's posts")
+    parser.add_argument(
+        "--target", help="Post, comment, conversation or profile link, or the id of one of the user's posts"
+    )
     parser.add_argument("--text-file", help="The exact text, in a UTF-8 file inside the LinkedIn folder")
     parser.add_argument("--scheduled-for", help="When a post goes out, as yyyy-MM-ddTHH:mm")
     parser.add_argument("--pillar", default="")
     parser.add_argument("--format", default="text")
     parser.add_argument("--language", default="")
     parser.add_argument("--reaction", default="like")
-    parser.add_argument("--topic-source", default="", help=f"Where a post's topic came from: {', '.join(TOPIC_SOURCES)}")
+    parser.add_argument(
+        "--topic-source", default="", help=f"Where a post's topic came from: {', '.join(TOPIC_SOURCES)}"
+    )
     parser.add_argument("--topic", default="", help="What a trending post is about")
     parser.add_argument("--angle", default="", help="Why a trending post worked")
     parser.add_argument("--url", default="", help="The link of the user's post, for metrics")

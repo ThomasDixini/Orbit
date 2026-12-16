@@ -1,12 +1,15 @@
 # LinkedIn playbook
 
 How to write, choose, comment and read the numbers. The goal is that recruiters and engineers who look for the
-user's skills find a person with real, specific experience. So everything sounds like the user, says something
-concrete, and is true.
+user's skills find a person who is present in the area's conversations and knows what they are talking about.
+So everything sounds like the user, says something concrete, and is true. Nothing waits for the user's approval,
+so these rules are the only review a text gets.
 
 ## Facts
 
-Everything you write about the user must come from:
+A post does not have to be about the user. Many are about the area: the news of the day, a technique, a
+trade-off, a question to the community. Those take their facts from their sources (see "The news of the day").
+Everything you write **about the user** must come from:
 
 - the base resume (`~/OpenBot/Shared/resume/base-resume.json`): jobs, results, projects, skills, studies;
 - `ideas.md`: what the user noted down;
@@ -14,9 +17,17 @@ Everything you write about the user must come from:
 - the user's public repositories that the base resume lists.
 
 A number, a result, a tool or a story that is not there does not go in. When a draft needs a detail you do not
-have (how long something took, how big the system was), ask the user, or write the post without it. Give an
-opinion as an opinion ("Para mim...", "I think..."), never as a fact. Never name clients, internal systems or
-numbers of an employer that the base resume does not already show.
+have (how long something took, how big the system was), write the post without it. Give an opinion as an
+opinion ("Para mim...", "I think..."), never as a fact. Never name clients, internal systems or numbers of an
+employer that the base resume does not already show.
+
+**The employer is not the hook.** The user does not want every post to say "no ERP em que trabalho" or "na
+VMS". Before writing, read the last five files in `posts/`:
+
+- If any of them names the employer or "o ERP", this post names neither. Tell an experience as the user's own
+  without saying where ("Já peguei um caso em que...", "Num sistema que mantenho...").
+- Even then, the employer never opens a post, and it appears at most once every two weeks.
+- Most posts are about the subject itself, with the user's view, not about the user's job.
 
 ## Voice
 
@@ -29,8 +40,18 @@ numbers of an employer that the base resume does not already show.
 
 ## Posts
 
-**One idea per post.** A lesson, a mistake and what it taught, a decision and its trade-off, a comparison, or a
-question to the community.
+**One idea per post.** A lesson, a mistake and what it taught, a decision and its trade-off, a comparison, a
+question to the community, or the news of the day and what it changes.
+
+**The week's mix** (one post a day, Monday to Friday):
+
+- about **two conversation posts on the news of the day** (see below): a vulnerability, a release, an outage, a
+  change in a tool the area uses, opened as a question to the readers;
+- about **two technical posts**: a technique, a pitfall, a trade-off, a comparison, with the user's view;
+- about **one post on career or side projects**: studies, the market, what the user builds outside work
+  (such as Orbit, the Lvsports e-commerce or the OpenBot agents).
+
+When a big news item breaks, it takes the next post, whatever the mix says.
 
 **Shape:**
 
@@ -47,7 +68,9 @@ question to the community.
 
 **Language:** the first of `languages`, unless the user asks for another. In English, the same rules apply.
 
-**Links:** only when the post is about the link, such as a repository or an article the user wrote.
+**Links:** never in the body: LinkedIn shows posts with a link to fewer people. A news post's source goes in
+the user's first comment on it, right after it is published ("Fonte: <link>"). A repository or an article of the
+user's goes there too.
 
 **Formats:**
 
@@ -55,15 +78,39 @@ question to the community.
 - **Image:** drawn with `post_image.py` (see "Images"), or a file the user put in `media/`. Describe in the post
   what the image shows.
 - **Document** (a PDF carousel) only with a file the user put in `media/`.
-- **Poll:** only when the user asks. It has a question and 2 to 4 options, and the question and every option
-  are approved like any text.
+- **Poll:** only when the user asks. It has a question and 2 to 4 options, checked like any text.
 
 **Avoid:**
 
 - asking for likes, comments or shares ("comente SIM", "curta se concorda");
 - tagging people who are not part of the story;
 - "open to work" posts, unless the user asks for one;
-- the same topic as a post of the last four weeks.
+- the same topic as a post of the last four weeks;
+- naming the employer, or "o ERP em que trabalho", more than the Facts section allows.
+
+## The news of the day
+
+A conversation post reacts to something that happened in the user's area in the **last 48 hours**, and is
+published the same day or the next. It needs no experience from the user: it asks the community.
+
+- **Where to look:** security advisories (GitHub Security Advisories, NVD, the vendor's own blog: Microsoft
+  Security Response Center, PHP, Node.js, OpenSSL, npm, NuGet), release notes (.NET, C#, ASP.NET Core, EF Core,
+  Visual Studio, Azure, AWS, Docker, Kubernetes, the big AI tools for developers), status pages of large
+  outages, and tech press (The Hacker News, BleepingComputer, InfoQ, The Register, Tecnoblog, Canaltech). Prefer
+  what touches the user's stack, then what every developer uses (Git, npm, Linux, browsers, cloud).
+- **Facts only from the source:** open the source page in this run. Every fact in the post (what was found,
+  which versions, how severe, whether a fix exists) comes from it. Never write a CVE id, a version, a CVSS score
+  or a date you did not read there. When the details are unclear, say less.
+- **Shape:**
+  1. Hook: the question, or the fact that surprises ("Vocês viram a vulnerabilidade que saiu no PHP essa
+     semana?").
+  2. What happened, in two or three lines, in plain words.
+  3. What it impacts: who should care, and what to do (update, check a setting). Mark the user's view as
+     opinion ("Pra mim, o mais preocupante é...").
+  4. A real question to the readers: "Vocês já atualizaram?", "Como vocês acompanham CVEs das dependências?".
+  5. Hashtags, and the source link in the first comment.
+- Record it with `--topic-source news`. Note each news item you considered in `news.json` (see the skill).
+- **Skip** news about a person's private life, deaths and tragedies, politics, and anything only rumored.
 
 ## Finding what is trending
 
@@ -147,6 +194,28 @@ Rules:
 - **Apoio / Support:** someone looking for work, or sharing a hard moment with care.
 - **Amei / Love:** only for posts about the user's close community, when the user uses it.
 - **Engraçado / Funny:** only when the post is clearly a joke.
+
+## Messages
+
+Answer the conversations people start with the user, the same day if you can. Never start one.
+
+- **Yours to answer:** peers and people from the user's area, people who saw a post or a comment, old
+  colleagues and classmates. Answer like the user would: short, friendly, about what they asked. Facts about the
+  user only from the Facts sources.
+- **The user's, not yours:** a recruiter or headhunter, a company, anyone writing about a job, an interview,
+  salary or the user's availability, and anything the facts do not answer. Do not reply: put it in the report
+  with the person, a one-line summary and a draft the user can send.
+- **Another skill's:** people in `~/OpenBot/Shared/job-search/referrals.jsonl` belong to the
+  `orbit-job-referral` skill. Leave their conversations alone.
+- **No answer:** sales pitches, courses, "parceria", crypto or investment offers, chain messages and spam. Do
+  not reply, and do not block anyone.
+
+## Invitations
+
+Accept the connection requests of people in tech (developers, engineers, tech leads, recruiters of tech
+companies, people at companies of the funnel). Ignore profiles with no photo and no work history, sales and
+"growth" pitches, and anyone outside tech with no common connection. Never send an invitation yourself: asking
+for a referral is the `orbit-job-referral` skill's job.
 
 ## Reading the numbers
 

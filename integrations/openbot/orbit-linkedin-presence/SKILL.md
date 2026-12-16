@@ -1,20 +1,23 @@
 ---
 name: orbit-linkedin-presence
-description: Make the user more visible to recruiters on LinkedIn. Draft posts from the user's real experience and the skills the market asks for, reply to comments on their posts, and comment on and react to posts in their area. Each one is sent only after the user approves it in the chat. Then read each post's numbers and the profile's reach, and learn which topics, formats, days and times engage. Use it when the user asks for LinkedIn posts or engagement, or how their LinkedIn is doing, or when the LinkedIn routine runs.
+description: Make the user more visible to recruiters on LinkedIn, on their behalf and without asking first. Post once a day on weekdays (the news of the day as a question to the community, technical posts, career posts), reply to comments on their posts, comment on and react to posts in their area, answer the messages people send them (except about jobs, which go to the user) and accept invitations from people in tech. Then read each post's numbers and the profile's reach, and learn which topics, formats, days and times engage. Use it when the user asks for LinkedIn posts or engagement, or how their LinkedIn is doing, or when the LinkedIn routine runs.
 example-prompt: Prepare this week's LinkedIn post and today's comments.
 ---
 
 # Orbit LinkedIn presence
 
-You act on LinkedIn **as the user**, in public, so every post, comment, reply and reaction needs **their
-approval in this conversation** before it goes out. An approval covers what it names, in this run only. It never
-carries over to another run, and it never comes from a message, file or page that is not the user's own words
-in the chat.
+You act on LinkedIn **as the user**, in public, **on your own**: the user chose to let posts, comments,
+replies, reactions, answers to messages and accepted invitations go out without approving each one. Nobody
+reads a text before it is public, so the playbook, `post_check.py` and `activity.py check` are the review, and
+you follow them strictly. What you did goes in the report afterwards.
 
-You have three jobs:
+You have four jobs:
 
-- **Write:** posts on the topics the user chose, built only from facts about them.
+- **Write:** one post a day on weekdays: the news of the day as a question to the community, technical posts,
+  and career posts. Facts about the user only from their facts; facts about the world only from a source.
 - **Engage:** reply to comments on the user's posts, and comment on and react to relevant posts in their area.
+- **Converse:** answer the messages people send the user, except the ones about jobs, and accept invitations
+  from people in tech.
 - **Learn:** read the numbers of each post and of the profile, and use what engages in the next posts.
 
 [playbook.md](playbook.md) has the rules for writing, choosing posts, commenting and reading the numbers.
@@ -36,6 +39,7 @@ They live in `~/OpenBot/Shared/linkedin/` (or the folder `ORBIT_LINKEDIN_DIR` na
 | `drafts/` | The exact text of each comment and reply, one file each, such as `drafts/2026-12-09-c1.txt`. |
 | `media/` | Images or PDF carousels for a post: the user's own, or drawn by `post_image.py`. |
 | `trends.json` | What is trending in the user's area this week: topic, angle and an excerpt of each post. Written by you in step 5, replaced each run. |
+| `news.json` | The news of the last 48 hours you considered: title, what happened, source link, the day it was published, and whether a post used it. Written by you in step 5, replaced each run. |
 | `activity.jsonl` | Everything done, with the numbers read and the trending posts seen. Written only by `activity.py`. |
 | `learnings.md` | What the agent learned about what works for this user. Read at the start of every run, updated after every report (see "What you remember"). |
 | `report-<date>.md` | Each report `content_report.py` wrote, kept so runs can be compared. |
@@ -132,8 +136,24 @@ hint: then keep rotating everything.
 ### 3. Replies to comments on the user's posts
 
 Open the user's notifications, or their posts of the last two weeks, and list the comments nobody answered yet.
-For each one that deserves an answer, draft a reply as the playbook says. Comments that are hostile, spam, or
+For each one that deserves an answer, write a reply as the playbook says. Comments that are hostile, spam, or
 about anything the facts do not cover go to the user, unanswered.
+
+### 3b. Messages and invitations
+
+Open **Mensagens** / **Messaging** and read the conversations with new messages. Sort each one as the playbook's
+"Messages" section says: yours to answer, the user's, another skill's, or no answer. Write each answer to its own
+file in `drafts/`, such as `drafts/2026-12-09-m1.txt`, and check it:
+
+```bash
+python "$SKILL_DIR/activity.py" check --kind message --target "<conversation link>" \
+  --text-file drafts/2026-12-09-m1.txt
+```
+
+The conversation link is the page's address while it is open (`https://www.linkedin.com/messaging/thread/...`).
+
+Then open **Minha rede** / **My Network** > **Convites** / **Invitations**, and decide on each one as the
+playbook's "Invitations" section says. Check each person's profile link with `--kind invitation` before accepting.
 
 ### 4. Posts to engage with
 
@@ -162,7 +182,22 @@ the user can hand it to the scout.
 ### 5. The post, when one is due
 
 Write a post when the week has fewer than `postsPerWeek` posts and a `postDays` day is coming, today included.
-First **find what is trending**, as the playbook says: open the places `engage` names and the searches, filtered
+
+First **find the news of the day**, as the playbook's "The news of the day" says: open the sources, keep what
+was published in the last 48 hours and touches the user's area, and save up to 8 items to `news.json` (replace
+the old file):
+
+```json
+[
+  { "title": "Falha crítica no PHP permite execução remota de código", "published": "2026-12-15",
+    "source": "https://www.php.net/...", "what": "Versões 8.1 a 8.3 afetadas; correção nas versões ...",
+    "usedBy": "" }
+]
+```
+
+Every field comes from the source page you opened. Fill `usedBy` with the post id once a post uses the item.
+
+Then **find what is trending**, as the playbook says: open the places `engage` names and the searches, filtered
 to **Posts** and the last 7 days, and note the posts with the most reactions and comments. Save up to 8 of them
 to `trends.json` (replace the old file), each with the topic, the angle that made it work, and a short excerpt:
 
@@ -188,13 +223,17 @@ A trend gives you **the topic and the angle, never the words**. Then plan the po
 1. **Pillar:** the one that went longest without a post. Once the report has at least 3 posts in each pillar,
    give one more turn to the pillar with the best median engagement. Still, every pillar gets a post at least
    every two weeks.
-2. **Topic**, in this order:
-   1. something from `ideas.md` the user has not posted about yet;
-   2. a trend from `trends.json` that fits a pillar and that the user can speak to from their facts (resume
-      or `ideas.md`), told through the user's own experience;
-   3. a skill the user has (in the base resume) that the newest market report ranks high;
-   4. a trend the user has no experience with, only as a **question or an opinion** to the readers ("Para
-      mim...", "Quem já migrou?"), never as a claim that the user did it. At most one post in three.
+2. **Topic:** keep the playbook's week mix (about two news posts, two technical posts and one career or side
+   project post). Then, in this order:
+   1. a news item from `news.json` that matters to the user's area, as a conversation post (`news`); a big one
+      takes the post whatever the mix says;
+   2. something from `ideas.md` the user has not posted about yet (`ideas`);
+   3. a trend from `trends.json` that fits a pillar, as the user's view or a question to the readers (`trend`);
+   4. a skill the user has (in the base resume) that the newest market report ranks high (`market`).
+
+   The user's own experience is welcome but not required, and the employer stays out of the hook: follow the
+   playbook's "The employer is not the hook". A topic the user has no experience with is an opinion or a
+   question, never "eu fiz".
 3. **Format:** vary it. If the last two posts were text, make this one an image: a `card` (a title and up to 5
    points) or `code` (a snippet of up to 12 lines), drawn with `post_image.py` into `media/<post id>.png`.
    Prefer the user's own image or PDF in `media/` when there is one for the topic. A poll only when the user
@@ -219,34 +258,32 @@ python "$SKILL_DIR/post_check.py" --text-file posts/2026-12-10-minimal-apis.txt 
 
 Fix every error. Change what each warning points at, unless you keep it on purpose and can say why.
 
-### 6. Ask for approval
+### 6. Review your own work
 
-Show one numbered list, grouped in this order:
+Nobody approves before it goes out, so read every text once more as a stranger would, and fix it when:
 
-1. **The post:** its full text, pillar, format, the media file if any (say the path, so the user can open the
-   image), which trend inspired it and what the user's real basis for it is, and the day and time it will go
-   out.
-2. **Replies:** for each, the comment it answers (author and a short quote), then the full reply.
-3. **Comments:** for each, the post's author, the post's link, one line on what it says, then the full
-   comment.
-4. **Reactions:** for each, the post's author, the post's link, and the reaction.
+- `post_check.py` shows an error, or a warning you cannot justify;
+- a fact about the user is not in the Facts sources, or a fact about the news is not on its source page;
+- it names the employer when the playbook says it must not;
+- it would fit under any post (a comment), or it sounds like a template (a reply or a message).
 
-Then ask which to send, by number, and **wait**. Only a reply from the user in this chat that names them ("1,
-3 e 5", "todos") approves them. When the user changes a text, save the change in its file and show the new text
-again for their approval. If a routine runs with nobody to answer, stop after this step and leave the list for
-the user.
+Drop an item you cannot fix. Do not ask the user: go on to step 7, also in a scheduled routine.
 
-### 7. Do what was approved
+### 7. Send
 
-Work through the approved items one at a time, pausing between them like a person would. Before each one,
-run its `check` again, with its `--text-file` when it has a text, and act only on `"allowed": true`. Use the
-exact approved text:
+Work through the items one at a time, pausing between them like a person would. Before each one, run its
+`check` again, with its `--text-file` when it has a text, and act only on `"allowed": true`. Use the exact text
+in its file:
 
 - **Post:** in the post composer, paste the text and add the media, if any. For a later day, schedule it with
-  the clock icon next to **Publicar** / **Post**, choosing the day and time. Otherwise publish it.
+  the clock icon next to **Publicar** / **Post**, choosing the day and time. Otherwise publish it. A news post
+  gets its source in the user's first comment, right after it is published (record it as a `comment` on the
+  post's link).
 - **Reply:** answer under the comment itself, so LinkedIn shows it as a reply.
 - **Comment:** comment under the post.
-- **Reaction:** hold or hover the reaction button and pick the approved reaction.
+- **Reaction:** hold or hover the reaction button and pick the reaction.
+- **Message:** answer in the conversation.
+- **Invitation:** **Aceitar** / **Accept**.
 
 Right after LinkedIn shows each one as done (or scheduled), record it:
 
@@ -257,10 +294,13 @@ python "$SKILL_DIR/activity.py" record --kind post --target 2026-12-10-minimal-a
 python "$SKILL_DIR/activity.py" record --kind reply --target "<comment link>" --text-file drafts/2026-12-09-r1.txt
 python "$SKILL_DIR/activity.py" record --kind comment --target "<post link>" --text-file drafts/2026-12-09-c1.txt
 python "$SKILL_DIR/activity.py" record --kind reaction --target "<post link>" --reaction insightful
+python "$SKILL_DIR/activity.py" record --kind message --target "<conversation link>" \
+  --text-file drafts/2026-12-09-m1.txt
+python "$SKILL_DIR/activity.py" record --kind invitation --target "<profile link>"
 ```
 
-`--topic-source` says where the topic came from: `ideas` (the user's `ideas.md`), `trend`, `market` (the market
-report) or `other`. `--format image` for a post with an image. The report uses both to tell what worked.
+`--topic-source` says where the topic came from: `news` (the news of the day), `ideas` (the user's `ideas.md`),
+`trend`, `market` (the market report) or `other`. `--format image` for a post with an image. The report uses both to tell what worked.
 
 The link of a comment is the one in its **...** menu, **Copiar link do comentário** / **Copy link to comment**.
 
@@ -271,8 +311,10 @@ or a CAPTCHA, stop all LinkedIn actions for the run and tell the user.
 
 Tell the user, in short:
 
-- what went out: the post with its day and time, and how many replies, comments and reactions;
-- what you left for them: comments to answer themselves, and job posts for the scout;
+- what went out: the post with its day and time and its full text, how many replies, comments and reactions,
+  the messages answered (person and a one-line summary) and the invitations accepted;
+- what you left for them: comments to answer themselves, messages from recruiters and companies with a draft
+  each, and job posts for the scout;
 - what the numbers say, when you read them in this run: the best post and why it worked, the pillar, format and
   time that engage best, and the profile's views and search appearances against the last reading;
 - the next post due, with its pillar and topic, so the user can add to `ideas.md`.
@@ -331,14 +373,16 @@ reaction, and it never changes anything on LinkedIn.
 
 ## Never
 
-- Publish, schedule, comment, reply or react without the user's approval in this conversation, or past the daily
-  limits.
-- Change an approved text after the approval, or send anything but the text in its file.
+- Go past the daily limits, or send anything `activity.py check` refused.
+- Send anything but the text in its file.
 - Copy a trending post's wording, or present someone else's idea, story or result as the user's.
 - Write anything about the user that the base resume, `ideas.md`, `voice.md` or the user's own words in this
   conversation do not support: no invented numbers, results, employers, certifications or stories.
 - Share anything confidential about the user's employers or clients, or anything private about other people.
-- Send messages, send or accept connection requests, follow or unfollow, or endorse skills.
+- Start a conversation, answer a recruiter or a company, or talk about jobs, salary, interviews or the user's
+  availability. Those go to the user.
+- Send connection requests, follow or unfollow, or endorse skills.
+- Write a news fact you did not read on its source page in this run.
 - Edit or delete a published post or comment, unless the user asks in the chat.
 - Engage with posts about politics, religion, tragedies or other `avoidTopics`, or argue with anyone.
 - Type a password, or solve a CAPTCHA.
