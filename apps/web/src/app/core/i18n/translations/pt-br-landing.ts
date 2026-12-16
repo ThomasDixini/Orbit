@@ -51,6 +51,10 @@ export const PT_BR_LANDING: Readonly<Record<string, string>> = {
   'Type your password.': 'Digite sua senha.',
   'Stay signed in on this device': 'Manter conectado neste aparelho',
   "Couldn't reach your account. Try again.": 'Não foi possível acessar sua conta. Tente de novo.',
+  'This Orbit does not take new accounts. Sign in with yours.':
+    'Este Orbit não aceita novas contas. Entre com a sua.',
+  'Too many attempts. Wait a minute and try again.':
+    'Muitas tentativas. Espere um minuto e tente de novo.',
   'By creating the account, you agree to the Terms of use and the Privacy policy.':
     'Ao criar a conta, você concorda com os Termos de uso e a Política de privacidade.',
 

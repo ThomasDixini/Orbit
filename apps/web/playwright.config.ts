@@ -50,6 +50,8 @@ export default defineConfig({
         Cdi__Enabled: 'false',
         // Stock quotes come from brapi.dev, which the suite never reaches either.
         Quotes__Enabled: 'false',
+        // Every worker signs in from this computer, far past the cap a person gets per minute.
+        Auth__SignInAttemptsPerMinute: '10000',
       },
     },
     {

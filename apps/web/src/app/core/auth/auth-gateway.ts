@@ -30,7 +30,12 @@ export interface AuthSession {
 
 /** Why a sign-in or sign-up did not go through. */
 export type AuthFailureReason =
-  'invalid-credentials' | 'email-taken' | 'invalid-input' | 'unreachable';
+  | 'invalid-credentials'
+  | 'email-taken'
+  | 'invalid-input'
+  | 'registration-closed'
+  | 'too-many-attempts'
+  | 'unreachable';
 
 /** Error a gateway fails with; the reason says what to tell the person. */
 export class AuthFailure extends Error {

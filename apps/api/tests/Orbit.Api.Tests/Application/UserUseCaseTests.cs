@@ -16,7 +16,7 @@ public sealed class UserUseCaseTests
     {
         var hasher = new FakePasswordHasher();
         var tokens = new FakeTokenIssuer();
-        _register = new RegisterUser(_users, hasher, tokens);
+        _register = new RegisterUser(_users, hasher, tokens, RegistrationPolicy.Open);
         _signIn = new SignIn(_users, hasher, tokens);
     }
 
@@ -59,6 +59,17 @@ public sealed class UserUseCaseTests
         var error = await Should.ThrowAsync<DomainRuleException>(() => RegisterAnaAsync(password));
 
         error.Message.ShouldContain("8-128 characters");
+        _users.Users.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Register_AServerClosedToSignUpsStoresNothing()
+    {
+        var closed = new RegisterUser(_users, new FakePasswordHasher(), new FakeTokenIssuer(), RegistrationPolicy.Closed);
+
+        await Should.ThrowAsync<RegistrationClosedException>(() => closed.ExecuteAsync(
+            new RegisterUserCommand("Ana", "ana@mail.com", "orbit-2026"), CancellationToken.None));
+
         _users.Users.ShouldBeEmpty();
     }
 

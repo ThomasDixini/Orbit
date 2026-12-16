@@ -117,6 +117,8 @@ describe('Login', () => {
   it.each([
     ['invalid-credentials', 'Wrong e-mail or password.'],
     ['email-taken', 'There is already an account with this e-mail.'],
+    ['registration-closed', 'This Orbit does not take new accounts. Sign in with yours.'],
+    ['too-many-attempts', 'Too many attempts. Wait a minute and try again.'],
     ['unreachable', "Couldn't reach your account. Try again."],
   ] as const)('tells what went wrong when the API answers %s', (reason, message) => {
     gateway.failure = reason;

@@ -148,9 +148,12 @@ builder.Services.AddScoped<RestoreBackup>();
 
 var app = builder.Build();
 
+// First, so everything after it (the sign-in rate limit) sees the caller's address, not the tunnel's.
+app.UseForwardedHeaders();
 app.UseExceptionHandler();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 // Answers once the database is ready (the initializer runs before the server listens), for whatever
 // waits on the API to start: the E2E runner today, a serverless platform later.
 app.MapGet("/health", () => Results.NoContent()).AllowAnonymous();

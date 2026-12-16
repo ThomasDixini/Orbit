@@ -31,6 +31,8 @@ $env:ASPNETCORE_ENVIRONMENT = 'Production'
 $env:ASPNETCORE_URLS = $url
 $env:ConnectionStrings__Orbit = "Data Source=$(Join-Path $dataDir 'orbit.db')"
 $env:Auth__SigningKey = (Get-Content -LiteralPath (Join-Path $dataDir 'auth.key') -Raw).Trim()
+# This is the Orbit start-tunnel.ps1 opens to the internet, so it only serves the accounts it already has.
+$env:Auth__RegistrationOpen = 'false'
 
 # Started through cmd, which writes the logs, instead of Start-Process -RedirectStandardOutput: that
 # option makes Windows hand the API every handle this script holds, including the pipe of whoever ran it
