@@ -109,6 +109,21 @@
   background: rgba(255, 255, 255, 0.06);
 }
 
+/* A phone keeps the links on one line and scrolls them sideways, like the app's section tabs. */
+@media (max-width: 599px) {
+  .sections {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .sections a {
+    flex: none;
+    padding: 10px 12px;
+  }
+}
+
 .end {
   display: flex;
   align-items: center;

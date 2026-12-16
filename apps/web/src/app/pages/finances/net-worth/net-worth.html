@@ -49,30 +49,40 @@
     <section class="ui-card card" [attr.aria-label]="'Month by month' | t">
       <h2 class="card-title">{{ 'Month by month' | t }}</h2>
       @if (rows().length > 0) {
-        <table class="months">
-          <thead>
-            <tr>
-              <th scope="col">{{ 'Month' | t }}</th>
-              <th scope="col" class="number">{{ 'Net worth' | t }}</th>
-              <th scope="col" class="number">{{ 'Change' | t }}</th>
-              <th scope="col" class="number">%</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of rows(); track row.month) {
+        <div class="months-wrap">
+          <table class="months">
+            <thead>
               <tr>
-                <th scope="row">{{ row.month }}</th>
-                <td class="number ui-tabular">{{ row.worth }}</td>
-                <td class="number ui-tabular" [class.loss]="row.isLoss" [class.gain]="!row.isLoss">
-                  {{ row.change }}
-                </td>
-                <td class="number ui-tabular" [class.loss]="row.isLoss" [class.gain]="!row.isLoss">
-                  {{ row.percent }}
-                </td>
+                <th scope="col">{{ 'Month' | t }}</th>
+                <th scope="col" class="number">{{ 'Net worth' | t }}</th>
+                <th scope="col" class="number">{{ 'Change' | t }}</th>
+                <th scope="col" class="number">%</th>
               </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (row of rows(); track row.month) {
+                <tr>
+                  <th scope="row">{{ row.month }}</th>
+                  <td class="number ui-tabular">{{ row.worth }}</td>
+                  <td
+                    class="number ui-tabular"
+                    [class.loss]="row.isLoss"
+                    [class.gain]="!row.isLoss"
+                  >
+                    {{ row.change }}
+                  </td>
+                  <td
+                    class="number ui-tabular"
+                    [class.loss]="row.isLoss"
+                    [class.gain]="!row.isLoss"
+                  >
+                    {{ row.percent }}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       } @else {
         <p class="ui-muted history-empty">{{ 'No history yet.' | t }}</p>
       }

@@ -10,7 +10,7 @@
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
   gap: 12px;
 }
 
@@ -93,7 +93,7 @@
 
 .columns {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   gap: 24px;
 }
 
@@ -133,9 +133,15 @@
     grid-column: 1 / -1;
   }
 
+  /* Two tiles per row: the figure shrinks with the screen and, at the very narrowest, breaks between
+     "R$" and the number instead of between digits. */
+  .stat {
+    padding: 14px 12px;
+  }
+
   .value {
-    font-size: 20px;
-    overflow-wrap: anywhere;
+    font-size: clamp(16px, 5vw, 20px);
+    overflow-wrap: normal;
   }
 
   .stat.main .value {
@@ -161,6 +167,11 @@
   padding-top: 12px;
   border-top: var(--border-hairline) solid var(--color-border-subtle);
   font-weight: var(--font-weight-medium);
+}
+
+/* A narrow phone scrolls the table sideways inside the card instead of cutting off its last column. */
+.months-wrap {
+  overflow-x: auto;
 }
 
 .months {
@@ -204,5 +215,17 @@
 @media (max-width: 767px) {
   .pair {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* After the table's own rules, so these win on a narrow phone. */
+@media (max-width: 479px) {
+  .months th,
+  .months td {
+    padding: 8px 4px;
+  }
+
+  .months tbody th {
+    white-space: normal;
   }
 }

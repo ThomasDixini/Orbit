@@ -51,3 +51,16 @@
   gap: 8px;
   min-height: 48px;
 }
+
+/* On a phone one column fills most of the screen, with the next one peeking in, and a swipe stops on a
+   column instead of halfway between two. */
+@media (max-width: 599px) {
+  .board {
+    grid-auto-columns: 85%;
+    scroll-snap-type: x mandatory;
+  }
+
+  .column {
+    scroll-snap-align: start;
+  }
+}

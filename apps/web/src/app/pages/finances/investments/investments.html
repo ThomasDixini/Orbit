@@ -343,17 +343,29 @@
                       {{ 'Followed by balance' | t }}
                     </td>
                   } @else {
-                    <td class="number ui-tabular">{{ quantity(line) }}</td>
-                    <td class="number ui-tabular">{{ average(line) }}</td>
-                    <td class="number ui-tabular">
+                    <td class="number ui-tabular" [attr.data-label]="'Units' | t">
+                      {{ quantity(line) }}
+                    </td>
+                    <td class="number ui-tabular" [attr.data-label]="'Average price' | t">
+                      {{ average(line) }}
+                    </td>
+                    <td class="number ui-tabular" [attr.data-label]="'Current price' | t">
                       {{ priceText(line.investment) | t }}
                       <span class="detail">{{ priceDay(line.investment) }}</span>
                     </td>
                   }
-                  <td class="number ui-tabular">{{ costText(line) }}</td>
-                  <td class="number ui-tabular strong value-text">{{ valueText(line) | t }}</td>
+                  <td class="number ui-tabular" [attr.data-label]="'Invested' | t">
+                    {{ costText(line) }}
+                  </td>
+                  <td
+                    class="number ui-tabular strong value-text"
+                    [attr.data-label]="'Current value' | t"
+                  >
+                    {{ valueText(line) | t }}
+                  </td>
                   <td
                     class="number ui-tabular"
+                    [attr.data-label]="'Return' | t"
                     [class.gain]="(line.gainCents ?? 0) > 0"
                     [class.loss]="(line.gainCents ?? 0) < 0"
                   >
