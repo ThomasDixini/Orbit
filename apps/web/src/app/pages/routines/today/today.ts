@@ -59,10 +59,11 @@ export class Today {
   private readonly active = computed(() =>
     activeRoutine(this.store.routines(), this.rotationStore.rotation(), this.moment()),
   );
-  /** Where this week falls in the rotation, shown while the running routine is one of its routines. */
+  /** Where this week falls in the rotation, shown while the running routine is one of this week's. */
   protected readonly rotationWeek = computed(() => {
     const week = rotationWeek(this.rotationStore.rotation(), this.routineDay());
-    return week?.routineId === this.active()?.routine.id ? week : undefined;
+    const activeId = this.active()?.routine.id;
+    return activeId !== undefined && week?.routineIds.includes(activeId) ? week : undefined;
   });
   /** The running routine's version of the day, with advanced, extended and ended blocks applied. */
   protected readonly plan = computed(() => {

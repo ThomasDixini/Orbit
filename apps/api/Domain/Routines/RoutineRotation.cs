@@ -1,7 +1,7 @@
 namespace Orbit.Api.Domain.Routines;
 
 /// <summary>
-/// Which routine is followed week by week, as a cycle that repeats: e.g. "Normal" for two weeks,
+/// Which routines are followed week by week, as a cycle that repeats: e.g. "Normal" for two weeks,
 /// "Intense" for one, "Light" for one, then "Normal" again. The cycle's first week starts on
 /// <see cref="StartsOn"/>, always a Monday. Routines outside the rotation apply every week; one inside
 /// it applies only in its own weeks. A rotation with no steps is turned off.
@@ -15,7 +15,7 @@ public sealed class RoutineRotation
     public IReadOnlyList<RotationStep> Steps { get; }
 
     /// <summary>Ids of the routines the rotation alternates, without repeats.</summary>
-    public IEnumerable<string> RoutineIds => Steps.Select(step => step.RoutineId).Distinct();
+    public IEnumerable<string> RoutineIds => Steps.SelectMany(step => step.RoutineIds).Distinct();
 
     private RoutineRotation(DateOnly startsOn, IReadOnlyList<RotationStep> steps)
     {
@@ -30,7 +30,7 @@ public sealed class RoutineRotation
     /// Builds a valid rotation: at most 12 steps, starting on the Monday of the week of
     /// <paramref name="startsOn"/> (any day of that week is accepted).
     /// </summary>
-    /// <example><code>RoutineRotation.Create(new DateOnly(2026, 11, 4), [RotationStep.Create("normal", 2)]).StartsOn; // 2026-11-02</code></example>
+    /// <example><code>RoutineRotation.Create(new DateOnly(2026, 11, 4), [RotationStep.Create(["normal"], 2)]).StartsOn; // 2026-11-02</code></example>
     public static RoutineRotation Create(DateOnly startsOn, IReadOnlyList<RotationStep> steps)
     {
         if (steps.Count > MaxSteps)

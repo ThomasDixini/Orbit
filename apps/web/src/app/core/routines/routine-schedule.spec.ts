@@ -12,19 +12,57 @@ const ROUTINES = [NORMAL, INTENSE, LIGHT, WEEKEND];
 const STUDY_PLAN: RoutineRotation = {
   startsOn: '2026-11-02',
   steps: [
-    { routineId: 'normal', weeks: 2 },
-    { routineId: 'intense', weeks: 1 },
-    { routineId: 'light', weeks: 1 },
+    { routineIds: ['normal'], weeks: 2 },
+    { routineIds: ['intense'], weeks: 1 },
+    { routineIds: ['light'], weeks: 1 },
+  ],
+};
+
+const NORMAL_WEEKEND: Routine = { ...WEEKEND, id: 'normal-weekend', name: 'Normal weekend' };
+const INTENSE_WEEKEND: Routine = {
+  ...WEEKEND,
+  id: 'intense-weekend',
+  name: 'Intense weekend',
+  days: [5],
+};
+const WEEKEND_ROUTINES = [NORMAL, INTENSE, LIGHT, NORMAL_WEEKEND, INTENSE_WEEKEND, WEEKEND];
+/** Like the study plan, but Normal and Intense weeks bring their own weekend routine. */
+const WEEKEND_PLAN: RoutineRotation = {
+  startsOn: '2026-11-02',
+  steps: [
+    { routineIds: ['normal', 'normal-weekend'], weeks: 2 },
+    { routineIds: ['intense', 'intense-weekend'], weeks: 1 },
+    { routineIds: ['light'], weeks: 1 },
   ],
 };
 
 describe('routinesInEffect', () => {
+  it('puts every routine of the step of the week first, in step order', () => {
+    expect(routinesInEffect(WEEKEND_ROUTINES, WEEKEND_PLAN, '2026-11-18')).toEqual([
+      INTENSE,
+      INTENSE_WEEKEND,
+      WEEKEND,
+    ]);
+  });
+
   it("puts the week's routine of the rotation first, then the routines outside it", () => {
     expect(routinesInEffect(ROUTINES, STUDY_PLAN, '2026-11-18')).toEqual([INTENSE, WEEKEND]);
   });
 
   it('keeps every routine in creation order while the rotation is off', () => {
     expect(routinesInEffect(ROUTINES, NO_ROTATION, '2026-11-18')).toEqual(ROUTINES);
+  });
+});
+
+describe('routineForDay with weekend routines in the rotation', () => {
+  it.each([
+    [new Date(2026, 10, 7), 'Normal weekend'],
+    [new Date(2026, 10, 21), 'Intense weekend'],
+    [new Date(2026, 10, 22), 'Weekend'],
+    [new Date(2026, 10, 28), 'Weekend'],
+    [new Date(2026, 10, 19), 'Intense'],
+  ])('follows the step of the week on %s: %s', (day, name) => {
+    expect(routineForDay(WEEKEND_ROUTINES, WEEKEND_PLAN, day)?.name).toBe(name);
   });
 });
 
@@ -90,8 +128,8 @@ describe('activeRoutine', () => {
     const rotation: RoutineRotation = {
       startsOn: '2026-11-02',
       steps: [
-        { routineId: 'late', weeks: 1 },
-        { routineId: 'early', weeks: 1 },
+        { routineIds: ['late'], weeks: 1 },
+        { routineIds: ['early'], weeks: 1 },
       ],
     };
 
@@ -104,7 +142,7 @@ describe('activeRoutine', () => {
 describe('dayClashes', () => {
   it('names the routine created first as the one used on shared days outside the rotation', () => {
     expect(dayClashes([NORMAL, INTENSE], NO_ROTATION, INTENSE)).toEqual([
-      { routine: NORMAL, days: [0, 1, 2, 3, 4], winsTheDays: true },
+      { routine: NORMAL, days: [0, 1, 2, 3, 4], winsTheDays: true, inSameStep: false },
     ]);
   });
 
@@ -119,13 +157,34 @@ describe('dayClashes', () => {
   it("lets the rotation's routine win over one outside it in its weeks", () => {
     const rotation: RoutineRotation = {
       ...STUDY_PLAN,
-      steps: [{ routineId: 'intense', weeks: 1 }],
+      steps: [{ routineIds: ['intense'], weeks: 1 }],
     };
 
     expect([
       dayClashes([NORMAL, INTENSE], rotation, NORMAL)[0].winsTheDays,
       dayClashes([NORMAL, INTENSE], rotation, INTENSE)[0].winsTheDays,
     ]).toEqual([true, false]);
+  });
+
+  it('clashes with a routine outside the rotation but not with one of another step', () => {
+    expect(dayClashes(WEEKEND_ROUTINES, WEEKEND_PLAN, INTENSE_WEEKEND)).toEqual([
+      { routine: WEEKEND, days: [5], winsTheDays: false, inSameStep: false },
+    ]);
+  });
+
+  it('lets the routine listed first in a step win the days it shares with another of the step', () => {
+    const rotation: RoutineRotation = {
+      startsOn: '2026-11-02',
+      steps: [{ routineIds: ['intense', 'normal'], weeks: 1 }],
+    };
+
+    expect([
+      dayClashes([NORMAL, INTENSE], rotation, NORMAL)[0],
+      dayClashes([NORMAL, INTENSE], rotation, INTENSE)[0].winsTheDays,
+    ]).toEqual([
+      { routine: INTENSE, days: [0, 1, 2, 3, 4], winsTheDays: true, inSameStep: true },
+      false,
+    ]);
   });
 
   it('finds no clash between routines on different weekdays', () => {

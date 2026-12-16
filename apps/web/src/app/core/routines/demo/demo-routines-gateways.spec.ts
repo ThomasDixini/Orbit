@@ -163,12 +163,12 @@ describe('demo routine rotation gateway', () => {
     const before = await firstValueFrom(rotation.get());
 
     await firstValueFrom(
-      rotation.save({ startsOn: TODAY, steps: [{ routineId: 'weekdays', weeks: 2 }] }),
+      rotation.save({ startsOn: TODAY, steps: [{ routineIds: ['weekdays'], weeks: 2 }] }),
     );
 
     expect([before.steps, await firstValueFrom(rotation.get())]).toEqual([
       [],
-      { startsOn: '2026-11-02', steps: [{ routineId: 'weekdays', weeks: 2 }] },
+      { startsOn: '2026-11-02', steps: [{ routineIds: ['weekdays'], weeks: 2 }] },
     ]);
   });
 
@@ -197,7 +197,7 @@ describe('demo routine rotation gateway', () => {
   it('drops the steps of a deleted routine', async () => {
     const { rotation, routines } = rotationSetup();
     await firstValueFrom(
-      rotation.save({ startsOn: TODAY, steps: [{ routineId: 'weekdays', weeks: 2 }] }),
+      rotation.save({ startsOn: TODAY, steps: [{ routineIds: ['weekdays'], weeks: 2 }] }),
     );
 
     await firstValueFrom(routines.delete('weekdays'));

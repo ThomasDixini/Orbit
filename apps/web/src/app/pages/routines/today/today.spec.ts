@@ -172,8 +172,8 @@ describe('Today with a rotation plan', () => {
     new FakeRoutineRotationGateway({
       startsOn: '2026-10-26',
       steps: [
-        { routineId: 'weekdays', weeks: 2 },
-        { routineId: 'intense', weeks: 1 },
+        { routineIds: ['weekdays'], weeks: 2 },
+        { routineIds: ['intense'], weeks: 1 },
       ],
     });
   const header = '.timeline-card .card-header';

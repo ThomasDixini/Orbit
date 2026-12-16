@@ -10,7 +10,7 @@
   </div>
   <p class="ui-muted intro">
     {{
-      'Alternate routines week by week, e.g. two weeks of "Normal", one of "Intense" and one of "Light". After the last step the cycle starts over. Routines left out of the plan apply every week.'
+      'Alternate routines week by week, e.g. two weeks of "Normal", one of "Intense" and one of "Light". A step can follow several routines, such as one for weekdays and one for the weekend; if they share a day, the first one applies. After the last step the cycle starts over. Routines left out of the plan apply every week.'
         | t
     }}
   </p>
@@ -31,17 +31,60 @@
     @for (row of rows(); track row.index) {
       <li class="step">
         <span class="step-weeks ui-tabular">{{ row.weeksLabel | t }}</span>
-        <select
-          class="ui-input step-routine"
-          [attr.aria-label]="'Routine for {weeks}' | t: { weeks: (row.weeksLabel | t) }"
-          (change)="setRoutine(row.index, valueOf($event))"
-        >
-          @for (routine of routines(); track routine.id) {
-            <option [value]="routine.id" [selected]="routine.id === row.step.routineId">
-              {{ routine.name || ('Untitled' | t) }}
-            </option>
+        <div class="step-routines">
+          @for (routineId of row.step.routineIds; track $index; let slot = $index) {
+            <div class="step-routine-row">
+              <select
+                class="ui-input step-routine"
+                [attr.aria-label]="
+                  (slot === 0 ? 'Routine for {weeks}' : 'Routine {number} for {weeks}')
+                    | t: { weeks: (row.weeksLabel | t), number: slot + 1 }
+                "
+                (change)="setRoutine(row.index, slot, valueOf($event))"
+              >
+                @for (routine of routines(); track routine.id) {
+                  <option [value]="routine.id" [selected]="routine.id === routineId">
+                    {{ routine.name || ('Untitled' | t) }}
+                  </option>
+                }
+              </select>
+              @if (row.step.routineIds.length > 1) {
+                <button
+                  class="remove-routine"
+                  type="button"
+                  [attr.aria-label]="
+                    'Remove {name} from {weeks}'
+                      | t: { name: routineName(routineId), weeks: (row.weeksLabel | t) }
+                  "
+                  (click)="removeRoutine(row.index, slot)"
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M6 6l12 12M18 6L6 18"></path>
+                  </svg>
+                </button>
+              }
+            </div>
           }
-        </select>
+          @if (row.canAddRoutine) {
+            <button
+              class="add-routine"
+              type="button"
+              [attr.aria-label]="'Add a routine to {weeks}' | t: { weeks: (row.weeksLabel | t) }"
+              (click)="addRoutine(row.index)"
+            >
+              + {{ 'Add routine' | t }}
+            </button>
+          }
+        </div>
         <label class="step-length">
           <input
             class="ui-input weeks-input"

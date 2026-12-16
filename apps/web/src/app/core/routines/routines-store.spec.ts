@@ -736,8 +736,8 @@ describe('RoutinesStore', () => {
     const rotation = new FakeRoutineRotationGateway({
       startsOn: '2026-10-26',
       steps: [
-        { routineId: 'weekdays', weeks: 1 },
-        { routineId: 'weekend', weeks: 1 },
+        { routineIds: ['weekdays'], weeks: 1 },
+        { routineIds: ['weekend'], weeks: 1 },
       ],
     });
     TestBed.configureTestingModule({

@@ -46,7 +46,7 @@ export class RoutineRotationStore {
 
   /**
    * Saves the rotation as a whole. Resolves to whether the gateway accepted it.
-   * @example const saved = await store.save({ startsOn: '2026-11-02', steps: [{ routineId: 'normal', weeks: 2 }] })
+   * @example const saved = await store.save({ startsOn: '2026-11-02', steps: [{ routineIds: ['normal'], weeks: 2 }] })
    */
   save(rotation: RoutineRotation): Promise<boolean> {
     const previous = this.current();

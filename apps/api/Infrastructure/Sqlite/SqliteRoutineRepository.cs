@@ -62,11 +62,18 @@ public sealed class SqliteRoutineRepository(SqliteConnectionFactory connections)
     public async Task DeleteAsync(string routineId, CancellationToken cancellationToken)
     {
         await using var lease = await connections.LeaseAsync(cancellationToken);
-        var connection = lease.Connection;
-        // Blocks go with it through ON DELETE CASCADE (foreign keys are enforced per connection).
+        await lease.RunInTransactionAsync(
+            () => DeleteRowsAsync(lease.Connection, connections.UserId, routineId, cancellationToken), cancellationToken);
+    }
+
+    private static async Task DeleteRowsAsync(
+        SqliteConnection connection, string userId, string routineId, CancellationToken cancellationToken)
+    {
+        await SqliteRoutineRotationRepository.ReleaseRoutineAsync(connection, userId, routineId, cancellationToken);
+        // Blocks and rotation steps go with it through ON DELETE CASCADE (foreign keys are enforced per connection).
         await SqliteCommands.ExecuteAsync(
             connection, "DELETE FROM routines WHERE user_id = $user AND id = $id", cancellationToken,
-            ("$user", connections.UserId), ("$id", routineId));
+            ("$user", userId), ("$id", routineId));
     }
 
     /// <summary>

@@ -54,14 +54,47 @@
   color: var(--color-mint);
 }
 
+.step-routines {
+  flex: 1 1 220px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.step-routine-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .step-routine {
-  flex: 1 1 180px;
+  flex: 1 1 auto;
   min-width: 0;
   padding: 0 10px;
   font-size: 14px;
 }
 
+.add-routine {
+  align-self: flex-start;
+  min-height: var(--touch-target);
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.add-routine:hover {
+  color: var(--color-text);
+}
+
 .step-length {
+  /* Fits "semanas" too, so the routine fields of every step line up. */
+  min-width: 136px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -75,7 +108,8 @@
   font-size: 14px;
 }
 
-.remove-step {
+.remove-step,
+.remove-routine {
   width: var(--touch-target);
   height: var(--touch-target);
   border-radius: var(--radius-control);
@@ -88,7 +122,8 @@
   cursor: pointer;
 }
 
-.remove-step:hover {
+.remove-step:hover,
+.remove-routine:hover {
   color: var(--color-danger);
   background: rgba(var(--color-danger-rgb), 0.08);
 }

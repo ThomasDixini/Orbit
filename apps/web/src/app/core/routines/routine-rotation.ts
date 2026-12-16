@@ -1,11 +1,15 @@
-/** One stretch of the rotation: a routine followed for a number of weeks in a row. */
+/**
+ * One stretch of the rotation: the routines followed for a number of weeks in a row, such as one for
+ * weekdays and one for the weekend. When two of them share a weekday, the one listed first applies.
+ */
 export interface RotationStep {
-  readonly routineId: string;
+  /** Never empty, without repeats, in the order the routines win a weekday. */
+  readonly routineIds: readonly string[];
   readonly weeks: number;
 }
 
 /**
- * Which routine is followed week by week, as a cycle that repeats: e.g. "Normal" for two weeks,
+ * Which routines are followed week by week, as a cycle that repeats: e.g. "Normal" for two weeks,
  * "Intense" for one, "Light" for one, then "Normal" again. Routines outside the rotation apply every
  * week; one inside it applies only in its own weeks. No steps means the rotation is off.
  */
@@ -15,12 +19,12 @@ export interface RoutineRotation {
   readonly steps: readonly RotationStep[];
 }
 
-/** Where a day falls in the rotation's cycle, and the routine followed that week. */
+/** Where a day falls in the rotation's cycle, and the routines followed that week. */
 export interface RotationWeek {
   /** 1-based week of the cycle. */
   readonly week: number;
   readonly cycleLength: number;
-  readonly routineId: string;
+  readonly routineIds: readonly string[];
 }
 
 /** Weeks a step covers in the cycle, both 1-based and inclusive. */
@@ -31,6 +35,7 @@ export interface StepWeeks {
 
 export const MAX_ROTATION_STEPS = 12;
 export const MAX_STEP_WEEKS = 12;
+export const MAX_STEP_ROUTINES = 7;
 
 /** What the API answers before a rotation was saved (0001-01-01 is a Monday). */
 export const NO_ROTATION: RoutineRotation = { startsOn: '0001-01-01', steps: [] };
@@ -52,7 +57,7 @@ export function mondayOf(isoDay: string): string {
 
 /**
  * How many weeks the cycle lasts before it starts over.
- * @example cycleLength({ startsOn, steps: [{ routineId: 'normal', weeks: 2 }, { routineId: 'light', weeks: 1 }] }) // 3
+ * @example cycleLength({ startsOn, steps: [{ routineIds: ['normal'], weeks: 2 }, { routineIds: ['light'], weeks: 1 }] }) // 3
  */
 export function cycleLength(rotation: RoutineRotation): number {
   return rotation.steps.reduce((sum, step) => sum + step.weeks, 0);
@@ -61,7 +66,7 @@ export function cycleLength(rotation: RoutineRotation): number {
 /**
  * The week of the cycle a day falls in. Days before the start count backwards through the cycle, so
  * every day has a routine. Undefined while the rotation is off.
- * @example rotationWeek(rotation, '2026-11-16')?.routineId // 'intense' (third week after 2026-11-02)
+ * @example rotationWeek(rotation, '2026-11-16')?.routineIds // ['intense', 'intense-weekend'] (third week after 2026-11-02)
  */
 export function rotationWeek(rotation: RoutineRotation, isoDay: string): RotationWeek | undefined {
   const length = cycleLength(rotation);
@@ -70,7 +75,11 @@ export function rotationWeek(rotation: RoutineRotation, isoDay: string): Rotatio
     (dayNumber(isoDay) - dayNumber(rotation.startsOn)) / DAYS_PER_WEEK,
   );
   const index = ((weeksSinceStart % length) + length) % length;
-  return { week: index + 1, cycleLength: length, routineId: stepAtWeek(rotation, index).routineId };
+  return {
+    week: index + 1,
+    cycleLength: length,
+    routineIds: stepAtWeek(rotation, index).routineIds,
+  };
 }
 
 /**
@@ -91,7 +100,24 @@ export function stepWeeks(rotation: RoutineRotation): StepWeeks[] {
  * @example isRotating(rotation, 'normal') // true
  */
 export function isRotating(rotation: RoutineRotation, routineId: string): boolean {
-  return rotation.steps.some((step) => step.routineId === routineId);
+  return rotation.steps.some((step) => step.routineIds.includes(routineId));
+}
+
+/**
+ * Whether `first` applies before `second` in the first step that follows them both, so it wins the
+ * weekdays they share; undefined when no step follows both (each then has its own weeks).
+ * @example leadsInSharedStep(rotation, 'intense', 'intense-weekend') // true
+ */
+export function leadsInSharedStep(
+  rotation: RoutineRotation,
+  first: string,
+  second: string,
+): boolean | undefined {
+  const shared = rotation.steps.find(
+    (step) => step.routineIds.includes(first) && step.routineIds.includes(second),
+  );
+  if (shared === undefined) return undefined;
+  return shared.routineIds.indexOf(first) < shared.routineIds.indexOf(second);
 }
 
 /**
@@ -101,7 +127,7 @@ export function isRotating(rotation: RoutineRotation, routineId: string): boolea
 export function weekShare(rotation: RoutineRotation, routineId: string): number {
   if (!isRotating(rotation, routineId)) return 1;
   const weeks = rotation.steps
-    .filter((step) => step.routineId === routineId)
+    .filter((step) => step.routineIds.includes(routineId))
     .reduce((sum, step) => sum + step.weeks, 0);
   return weeks / cycleLength(rotation);
 }

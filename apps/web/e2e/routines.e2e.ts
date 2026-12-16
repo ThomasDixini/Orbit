@@ -310,7 +310,7 @@ test.describe('routine editor', () => {
     await expect(blockCategory).toHaveValue(category.id);
   });
 
-  test('a rotation plan alternating two routines by week survives a reload', async ({
+  test('a rotation plan alternating routines by week, one week with two routines, survives a reload', async ({
     page,
     request,
   }, testInfo) => {
@@ -318,6 +318,7 @@ test.describe('routine editor', () => {
     test.skip(testInfo.project.name !== 'desktop', 'The rotation is one for the whole database');
     const normal = await createRoutine(request);
     const intense = await createRoutine(request);
+    const intenseWeekend = await createRoutine(request);
     await routines.goto('/routines/routine');
     const plan = page.getByRole('region', { name: 'Rotation plan' });
 
@@ -327,6 +328,10 @@ test.describe('routine editor', () => {
     await plan.getByRole('spinbutton').first().blur();
     await plan.getByRole('button', { name: 'Add step' }).click();
     await plan.getByRole('combobox', { name: 'Routine for Week 3' }).selectOption(intense.id);
+    await plan.getByRole('button', { name: 'Add a routine to Week 3' }).click();
+    await plan
+      .getByRole('combobox', { name: 'Routine 2 for Week 3' })
+      .selectOption(intenseWeekend.id);
     await plan.getByRole('button', { name: 'Save plan' }).click();
 
     await expect(plan.getByText('Rotation saved')).toBeVisible();
@@ -336,6 +341,9 @@ test.describe('routine editor', () => {
     );
     await expect(plan.getByRole('combobox', { name: 'Routine for Week 3' })).toHaveValue(
       intense.id,
+    );
+    await expect(plan.getByRole('combobox', { name: 'Routine 2 for Week 3' })).toHaveValue(
+      intenseWeekend.id,
     );
     // Turns the rotation off again; its routines have no weekdays, so it never changed other tests' days.
     await request.put('/api/routine-rotation', { data: { startsOn: '2030-01-07', steps: [] } });

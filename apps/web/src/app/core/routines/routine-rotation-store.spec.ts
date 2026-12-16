@@ -9,8 +9,8 @@ import { RoutineRotationStore } from './routine-rotation-store';
 const PLAN: RoutineRotation = {
   startsOn: '2026-11-02',
   steps: [
-    { routineId: 'normal', weeks: 2 },
-    { routineId: 'light', weeks: 1 },
+    { routineIds: ['normal'], weeks: 2 },
+    { routineIds: ['light'], weeks: 1 },
   ],
 };
 
@@ -71,7 +71,7 @@ describe('RoutineRotationStore', () => {
     const { store, errors } = createStore(gateway);
     gateway.failure = new Error('Expected an existing routine with id "gone", found none');
 
-    const isSaved = await store.save({ ...PLAN, steps: [{ routineId: 'gone', weeks: 1 }] });
+    const isSaved = await store.save({ ...PLAN, steps: [{ routineIds: ['gone'], weeks: 1 }] });
 
     expect([isSaved, store.rotation(), errors.errors]).toEqual([false, PLAN, [gateway.failure]]);
   });
@@ -81,7 +81,7 @@ describe('RoutineRotationStore', () => {
 
     store.forgetRoutine('normal');
 
-    expect(store.rotation().steps).toEqual([{ routineId: 'light', weeks: 1 }]);
+    expect(store.rotation().steps).toEqual([{ routineIds: ['light'], weeks: 1 }]);
   });
 
   it('flags a failed load and loads again on reload', () => {
