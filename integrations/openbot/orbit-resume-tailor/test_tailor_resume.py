@@ -12,8 +12,10 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
+from pdf_export import WordPdfExporter
 from resume_content import TailoringError
 from tailor_resume import RESUME_FOLDER_VARIABLE, ResumeFolder, main, output_path
+from test_pdf_export import FakeWord
 from test_resume_docx import LAYOUT, MiniTemplate
 
 BASE_RESUME = {
@@ -87,20 +89,38 @@ class MainTests(unittest.TestCase):
     def write_json(self, name: str, content: dict[str, object]) -> None:
         (self.root / name).write_text(json.dumps(content), encoding="utf-8")
 
-    def run_main(self, arguments: list[str]) -> tuple[int, dict[str, str]]:
+    def run_main(self, arguments: list[str], word: FakeWord | None = None) -> tuple[int, dict[str, str]]:
         printed = io.StringIO()
         with contextlib.redirect_stdout(printed):
-            exit_code = main(arguments, ResumeFolder(self.root))
+            exit_code = main(arguments, ResumeFolder(self.root), WordPdfExporter(word or FakeWord()))
         return exit_code, json.loads(printed.getvalue())
 
-    def test_builds_the_resume_and_prints_its_path(self) -> None:
+    def test_builds_the_resume_and_its_pdf_and_prints_both_paths(self) -> None:
         self.write_json("li-1.json", TAILORING)
 
         exit_code, printed = self.run_main(ARGUMENTS)
 
         output = self.root / "out" / "Ana Lima - Globex - li-1.docx"
-        self.assertEqual((exit_code, printed), (0, {"output": str(output)}))
+        pdf = self.root / "out" / "Ana Lima - Globex - li-1.pdf"
+        self.assertEqual((exit_code, printed), (0, {"output": str(output), "pdf": str(pdf)}))
         self.assertIn("Built", zipfile.ZipFile(output).read("word/document.xml").decode("utf-8"))
+
+    def test_builds_only_the_docx_with_no_pdf(self) -> None:
+        self.write_json("li-1.json", TAILORING)
+        word = FakeWord()
+
+        exit_code, printed = self.run_main([*ARGUMENTS, "--no-pdf"], word)
+
+        self.assertEqual((exit_code, list(printed)), (0, ["output"]))
+        self.assertEqual(word.calls, [])
+
+    def test_prints_why_word_failed_and_exits_with_2(self) -> None:
+        self.write_json("li-1.json", TAILORING)
+
+        exit_code, printed = self.run_main(ARGUMENTS, FakeWord(exit_code=1, writes_pdf=False, error="busy"))
+
+        self.assertEqual(exit_code, 2)
+        self.assertIn("busy", printed["error"])
 
     def test_prints_the_broken_rule_and_exits_with_2(self) -> None:
         self.write_json("li-1.json", {**TAILORING, "techStack": []})

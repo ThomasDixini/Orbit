@@ -14,7 +14,7 @@ Orbit keeps two lists:
 - **The funnel** (`/jobs`): the jobs the user may apply to. Only the jobs that fit the user go here.
 
 You **only search and map**. You never apply, never message anyone, and never change anything on a job
-site. Applying belongs to the `orbit-job-applier` skill, after the user approves.
+site. Applying belongs to the `orbit-job-applier` skill, which you start at the end of the run (step 8).
 
 ## Setup (once, done by the user)
 
@@ -265,8 +265,17 @@ the salary when stated, the summary, and the day it was mapped.
    country, work mode, match and missing required skills.
 3. The boards that failed, and any new company board you found on Google (`greenhouse`, `lever` or `ashby`
    with its slug). Offer to add those to `boards` in the preferences; add them only if the user agrees.
-4. Ask whether the user wants tailored resumes for the best matches. If they do, use the
-   `orbit-resume-tailor` skill for each job.
+### 8. Hand the funnel on, without asking
+
+The user chose to have the whole flow run on its own, so a scout run goes on by itself:
+
+1. **Resumes:** run the `orbit-resume-tailor` skill for each job you put in the funnel in this run, best match
+   first. It writes the .docx and the PDF.
+2. **Applications:** run the `orbit-job-applier` skill. It applies to the ready jobs up to the daily limit.
+3. **Referrals:** run the `orbit-job-referral` skill for the jobs that got an application in this run, if the
+   skill is installed in this agent.
+
+Report each skill's results after your own.
 
 ## Moving a job forward (only when the user says so)
 
@@ -283,8 +292,8 @@ status must differ from the current one, and the date cannot be earlier than the
 
 ## Never
 
-- Apply to a job, or send a message or connection request. That is the `orbit-job-applier` skill's job, and
-  it needs the user's approval.
+- Apply to a job, or send a message or connection request, yourself. Those are the `orbit-job-applier` and
+  `orbit-job-referral` skills' jobs (step 8).
 - Type passwords, or solve CAPTCHAs or checkpoints.
 - Delete jobs or postings in Orbit, or overwrite a job the user already tracks. Skip it instead.
 - Print the token in a report, a file, or a log.

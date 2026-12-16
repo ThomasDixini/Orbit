@@ -29,7 +29,10 @@ FORMATS = {
     "text": "Texto", "image": "Imagem", "document": "Documento", "video": "Vídeo", "poll": "Enquete",
     "article": "Artigo",
 }
-TOPIC_SOURCES = {"ideas": "Ideias do usuário", "trend": "Tendência", "market": "Mercado", "other": "Outra"}
+TOPIC_SOURCES = {
+    "ideas": "Ideias do usuário", "trend": "Tendência", "news": "Notícia do dia", "market": "Mercado",
+    "other": "Outra",
+}
 NO_SOURCE = "Sem origem registrada"
 FEW_POSTS = 5
 PROFILE_ROWS = 8

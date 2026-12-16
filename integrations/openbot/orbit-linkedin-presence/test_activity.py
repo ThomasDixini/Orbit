@@ -26,6 +26,8 @@ COMMENT_LINK = (
 )
 FIRST_COMMENT = "Passei por isso ao migrar para o .NET 8: o ganho veio do pooling de conexões."
 SECOND_COMMENT = "Boa pergunta sobre filas. No meu caso o RabbitMQ com retries exponenciais resolveu."
+CONVERSATION_LINK = "https://www.linkedin.com/messaging/thread/2-YjQ1NmE0ZDMtNGM1Yi00/"
+PROFILE_LINK = "https://www.linkedin.com/in/rui-souza/"
 POST_TEXT = "Três coisas que aprendi com Minimal APIs.\n\nA primeira é que menos código não é menos design."
 
 
@@ -285,11 +287,62 @@ class TopicSourceTests(FolderTestCase):
 
         self.assertEqual((code, result["recorded"]["topicSource"]), (0, "trend"))
 
+    def test_records_a_post_about_the_news_of_the_day(self) -> None:
+        code, result = self.disk.post("2026-12-09-cve-php", POST_TEXT, "--topic-source", "news")
+
+        self.assertEqual((code, result["recorded"]["topicSource"]), (0, "news"))
+
     def test_refuses_an_unknown_topic_source(self) -> None:
         code, result = self.disk.post("2026-12-09-filas", POST_TEXT, "--topic-source", "rumor")
 
         self.assertEqual(code, 2)
         self.assertIn("Expected --topic-source to be one of", result["error"])
+
+
+class MessageTests(FolderTestCase):
+    def send(self, content: str, now: datetime = NOW) -> tuple[int, dict[str, Any]]:
+        text_file = self.disk.text(content)
+        return self.disk.run(
+            "record", "--kind", "message", "--target", CONVERSATION_LINK, "--text-file", text_file, now=now
+        )
+
+    def test_records_several_messages_in_the_same_conversation(self) -> None:
+        self.send("Oi Rui, obrigado pela mensagem!")
+
+        code, _ = self.send("Sim, uso RabbitMQ com retries no dia a dia.", now=NOW + timedelta(minutes=30))
+
+        self.assertEqual(code, 0)
+
+    def test_refuses_a_message_over_the_daily_limit(self) -> None:
+        self.disk.limits(messages=1)
+        self.send("Oi Rui, obrigado pela mensagem!")
+
+        code, result = self.send("Sim, uso RabbitMQ com retries no dia a dia.")
+
+        self.assertEqual(code, 2)
+        self.assertIn("1 of 1 messages", result["error"])
+
+    def test_requires_the_text_of_a_message(self) -> None:
+        code, result = self.disk.run("record", "--kind", "message", "--target", CONVERSATION_LINK)
+
+        self.assertEqual(code, 2)
+        self.assertIn("--text-file", result["error"])
+
+
+class InvitationTests(FolderTestCase):
+    def test_accepts_an_invitation_once_per_person(self) -> None:
+        self.disk.run("record", "--kind", "invitation", "--target", PROFILE_LINK)
+
+        code, result = self.disk.run("record", "--kind", "invitation", "--target", PROFILE_LINK)
+
+        self.assertEqual(code, 2)
+        self.assertIn("Already accepted the invitation of", result["error"])
+
+    def test_refuses_an_invitation_that_is_not_a_linkedin_link(self) -> None:
+        code, result = self.disk.run("record", "--kind", "invitation", "--target", "https://example.com/in/ana")
+
+        self.assertEqual(code, 2)
+        self.assertIn("LinkedIn link", result["error"])
 
 
 class TrendTests(FolderTestCase):
@@ -361,8 +414,12 @@ class TodayTests(FolderTestCase):
         code, result = self.disk.run("today")
 
         self.assertEqual(code, 0)
-        self.assertEqual(result["done"], {"post": 0, "comment": 1, "reply": 0, "reaction": 1})
-        self.assertEqual(result["left"], {"post": 1, "comment": 4, "reply": 20, "reaction": 19})
+        self.assertEqual(
+            result["done"], {"post": 0, "comment": 1, "reply": 0, "reaction": 1, "message": 0, "invitation": 0}
+        )
+        self.assertEqual(
+            result["left"], {"post": 1, "comment": 4, "reply": 20, "reaction": 19, "message": 20, "invitation": 30}
+        )
 
     def test_counts_the_posts_of_the_week_from_monday(self) -> None:
         self.disk.post("2026-12-06-sunday", "Post de domingo.", now=NOW - timedelta(days=3))
