@@ -22,12 +22,17 @@ class SilentErrorHandler extends ErrorHandler {
 /** Wednesday, November 18, 2026: the third week of a cycle started on November 2. */
 const NOW = new Date(2026, 10, 18, 10, 0);
 const INTENSE: Routine = { ...SAMPLE_ROUTINES[0], id: 'intense', name: 'Intense' };
-const ROUTINES = [SAMPLE_ROUTINES[0], INTENSE];
+const INTENSE_WEEKEND: Routine = {
+  ...SAMPLE_ROUTINES[1],
+  id: 'intense-weekend',
+  name: 'Intense weekend',
+};
+const ROUTINES = [SAMPLE_ROUTINES[0], INTENSE, INTENSE_WEEKEND];
 const PLAN: RoutineRotation = {
   startsOn: '2026-11-02',
   steps: [
-    { routineId: 'weekdays', weeks: 2 },
-    { routineId: 'intense', weeks: 1 },
+    { routineIds: ['weekdays'], weeks: 2 },
+    { routineIds: ['intense'], weeks: 1 },
   ],
 };
 
@@ -122,12 +127,66 @@ describe('RotationPlan', () => {
       {
         startsOn: '2026-11-16',
         steps: [
-          { routineId: 'weekdays', weeks: 2 },
-          { routineId: 'intense', weeks: 1 },
+          { routineIds: ['weekdays'], weeks: 2 },
+          { routineIds: ['intense'], weeks: 1 },
         ],
       },
     ]);
     expect(message(fixture)).toBe('Rotation saved');
+  });
+
+  it('names every routine this week follows', () => {
+    const plan: RoutineRotation = {
+      ...PLAN,
+      steps: [PLAN.steps[0], { routineIds: ['intense', 'intense-weekend'], weeks: 1 }],
+    };
+    const fixture = createCard(new FakeRoutineRotationGateway(plan));
+
+    expect(element(fixture).querySelector('.this-week')?.textContent?.trim()).toBe(
+      'This week: week 3 of 3 · Intense + Intense weekend',
+    );
+  });
+
+  it('adds a weekend routine to a step and saves both', async () => {
+    const gateway = new FakeRoutineRotationGateway(PLAN);
+    const fixture = createCard(gateway);
+
+    click(fixture, '.add-routine', 1);
+    change(fixture, '.step-routine', 'intense-weekend', 2);
+    await save(fixture);
+
+    expect(gateway.saved.at(-1)?.steps).toEqual([
+      { routineIds: ['weekdays'], weeks: 2 },
+      { routineIds: ['intense', 'intense-weekend'], weeks: 1 },
+    ]);
+  });
+
+  it('removes a routine from a step but never the last one', () => {
+    const plan: RoutineRotation = {
+      ...PLAN,
+      steps: [{ routineIds: ['weekdays', 'intense-weekend'], weeks: 2 }],
+    };
+    const fixture = createCard(new FakeRoutineRotationGateway(plan));
+    const removeButtons = (): number => element(fixture).querySelectorAll('.remove-routine').length;
+    const before = removeButtons();
+
+    click(fixture, '.remove-routine', 1);
+
+    expect([
+      before,
+      element(fixture).querySelectorAll('.step-routine').length,
+      removeButtons(),
+    ]).toEqual([2, 1, 0]);
+  });
+
+  it('offers no more routines once a step follows every saved one', () => {
+    const plan: RoutineRotation = {
+      ...PLAN,
+      steps: [{ routineIds: ['weekdays', 'intense', 'intense-weekend'], weeks: 2 }],
+    };
+    const fixture = createCard(new FakeRoutineRotationGateway(plan));
+
+    expect(element(fixture).querySelector('.add-routine')).toBeNull();
   });
 
   it('moves a chosen start to the Monday of its week', () => {

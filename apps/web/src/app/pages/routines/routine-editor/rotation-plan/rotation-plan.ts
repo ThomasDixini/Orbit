@@ -5,7 +5,9 @@ import { fieldValue } from '../../../../core/forms/field-value';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import {
   MAX_ROTATION_STEPS,
+  MAX_STEP_ROUTINES,
   MAX_STEP_WEEKS,
+  RotationStep,
   RoutineRotation,
   StepWeeks,
   rotationWeek,
@@ -16,11 +18,14 @@ import { RoutinesStore } from '../../../../core/routines/routines-store';
 import {
   sameRotation,
   withAddedStep,
+  withAddedStepRoutine,
   withStart,
   withStepRoutine,
   withStepWeeks,
   withoutStep,
+  withoutStepRoutine,
 } from '../../../../core/routines/rotation-edits';
+import { Routine } from '../../../../core/routines/routine';
 
 type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
 
@@ -32,8 +37,9 @@ const SAVE_STATE_MESSAGES: Readonly<Record<SaveState, string>> = {
 };
 
 /**
- * Plans which routine is followed week by week (e.g. two weeks of "Normal", one of "Intense", one of
- * "Light"), as a cycle that starts over after its last step. Edits stay here until "Save plan".
+ * Plans which routines are followed week by week (e.g. two weeks of "Normal", one of "Intense", one of
+ * "Light"), as a cycle that starts over after its last step. A step may follow several routines, such
+ * as one for weekdays and one for the weekend. Edits stay here until "Save plan".
  */
 @Component({
   selector: 'app-rotation-plan',
@@ -72,13 +78,17 @@ export class RotationPlan {
       index,
       step,
       weeksLabel: weeksLabel(weeks[index]),
+      canAddRoutine: nextRoutineFor(step, this.routines()) !== undefined,
     }));
   });
-  /** Where this week falls in the plan on screen, and the routine it follows. */
+  /** Where this week falls in the plan on screen, and the routines it follows. */
   protected readonly thisWeek = computed(() => {
     const week = rotationWeek(this.draft(), this.today());
-    const routine = this.routines().find((candidate) => candidate.id === week?.routineId);
-    return week && routine ? { ...week, name: routine.name } : undefined;
+    if (week === undefined) return undefined;
+    const names = week.routineIds
+      .map((id) => this.routines().find((candidate) => candidate.id === id)?.name)
+      .filter((name): name is string => name !== undefined);
+    return names.length > 0 ? { ...week, name: names.join(' + ') } : undefined;
   });
 
   protected readonly valueOf = fieldValue;
@@ -89,8 +99,23 @@ export class RotationPlan {
     this.edit((rotation) => withAddedStep(rotation, firstRoutine.id, this.today()));
   }
 
-  protected setRoutine(index: number, routineId: string): void {
-    this.edit((rotation) => withStepRoutine(rotation, index, routineId));
+  protected setRoutine(index: number, slot: number, routineId: string): void {
+    this.edit((rotation) => withStepRoutine(rotation, index, slot, routineId));
+  }
+
+  /** Adds the first saved routine the step does not follow yet. */
+  protected addRoutine(index: number): void {
+    const next = nextRoutineFor(this.draft().steps[index], this.routines());
+    if (next === undefined) return;
+    this.edit((rotation) => withAddedStepRoutine(rotation, index, next.id));
+  }
+
+  protected removeRoutine(index: number, slot: number): void {
+    this.edit((rotation) => withoutStepRoutine(rotation, index, slot));
+  }
+
+  protected routineName(routineId: string): string {
+    return this.routines().find((routine) => routine.id === routineId)?.name ?? '';
   }
 
   /** A cleared or non-numeric field keeps the previous length, so the plan never goes invalid. */
@@ -132,6 +157,16 @@ export class RotationPlan {
   private today(): string {
     return isoDate(this.clock.now());
   }
+}
+
+/**
+ * The routine "Add routine" would give a step: the first saved one it does not follow yet, while it
+ * may still follow more.
+ * @example nextRoutineFor({ routineIds: ['normal'], weeks: 2 }, [normal, weekend])?.id // 'weekend'
+ */
+function nextRoutineFor(step: RotationStep, routines: readonly Routine[]): Routine | undefined {
+  if (step.routineIds.length >= MAX_STEP_ROUTINES) return undefined;
+  return routines.find((routine) => !step.routineIds.includes(routine.id));
 }
 
 /**

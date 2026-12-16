@@ -2,7 +2,7 @@ using Orbit.Api.Domain.Routines;
 
 namespace Orbit.Api.Application.Routines;
 
-public sealed record RotationStepCommand(string RoutineId, int Weeks);
+public sealed record RotationStepCommand(IReadOnlyList<string> RoutineIds, int Weeks);
 
 public sealed record SaveRoutineRotationCommand(DateOnly StartsOn, IReadOnlyList<RotationStepCommand> Steps);
 
@@ -12,10 +12,10 @@ public sealed class SaveRoutineRotation(IRoutineRotationRepository rotations, IR
     /// <summary>
     /// Validates the rotation, checks every routine in it exists and stores it over the previous one.
     /// </summary>
-    /// <example><code>await saveRoutineRotation.ExecuteAsync(new(new DateOnly(2026, 11, 2), [new("normal", 2), new("light", 1)]), ct);</code></example>
+    /// <example><code>await saveRoutineRotation.ExecuteAsync(new(new DateOnly(2026, 11, 2), [new(["normal", "normal-weekend"], 2), new(["light"], 1)]), ct);</code></example>
     public async Task<RoutineRotation> ExecuteAsync(SaveRoutineRotationCommand command, CancellationToken cancellationToken)
     {
-        var steps = command.Steps.Select(step => RotationStep.Create(step.RoutineId, step.Weeks)).ToList();
+        var steps = command.Steps.Select(step => RotationStep.Create(step.RoutineIds, step.Weeks)).ToList();
         var rotation = RoutineRotation.Create(command.StartsOn, steps);
         await RequireRoutinesAsync(rotation, cancellationToken);
         await rotations.ReplaceAsync(rotation, cancellationToken);

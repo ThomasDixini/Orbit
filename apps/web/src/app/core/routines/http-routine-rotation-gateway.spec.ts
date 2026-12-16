@@ -6,7 +6,7 @@ import { RoutineRotation } from './routine-rotation';
 
 const PLAN: RoutineRotation = {
   startsOn: '2026-11-02',
-  steps: [{ routineId: 'normal', weeks: 2 }],
+  steps: [{ routineIds: ['normal'], weeks: 2 }],
 };
 
 let httpTesting: HttpTestingController;

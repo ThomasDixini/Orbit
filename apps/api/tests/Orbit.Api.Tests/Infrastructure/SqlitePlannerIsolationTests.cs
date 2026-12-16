@@ -283,5 +283,5 @@ public sealed class SqlitePlannerIsolationTests : IAsyncLifetime, IDisposable
         BlockOutcome.Create("weekdays", "work", Today, kind, at);
 
     private static RoutineRotation Rotation(DateOnly startsOn, params (string RoutineId, int Weeks)[] steps) =>
-        RoutineRotation.Create(startsOn, steps.Select(step => RotationStep.Create(step.RoutineId, step.Weeks)).ToList());
+        RoutineRotation.Create(startsOn, steps.Select(step => RotationStep.Create([step.RoutineId], step.Weeks)).ToList());
 }

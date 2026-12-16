@@ -369,8 +369,8 @@ describe('RoutineEditor', () => {
     const rotation = new FakeRoutineRotationGateway({
       startsOn: '2026-10-26',
       steps: [
-        { routineId: 'weekdays', weeks: 1 },
-        { routineId: 'weekend', weeks: 1 },
+        { routineIds: ['weekdays'], weeks: 1 },
+        { routineIds: ['weekend'], weeks: 1 },
       ],
     });
     TestBed.overrideProvider(RoutineRotationGateway, { useValue: rotation });
@@ -382,12 +382,28 @@ describe('RoutineEditor', () => {
     expect(element(fixture).querySelector('.clash')).toBeNull();
   });
 
+  it('says which routine comes first when one week of the rotation follows both', () => {
+    const rotation = new FakeRoutineRotationGateway({
+      startsOn: '2026-10-26',
+      steps: [{ routineIds: ['weekdays', 'weekend'], weeks: 1 }],
+    });
+    TestBed.overrideProvider(RoutineRotationGateway, { useValue: rotation });
+    const fixture = createEditor();
+    click(fixture, '[role="tab"]', 1);
+
+    click(fixture, '.day', 4);
+
+    expect(element(fixture).querySelector('.clash')?.textContent?.trim()).toBe(
+      '"Weekdays" also runs on Fri in the same weeks of the rotation plan and comes first there, so it is the one used on those days.',
+    );
+  });
+
   it('takes a deleted routine out of the rotation plan', async () => {
     const rotation = new FakeRoutineRotationGateway({
       startsOn: '2026-10-26',
       steps: [
-        { routineId: 'weekdays', weeks: 2 },
-        { routineId: 'weekend', weeks: 1 },
+        { routineIds: ['weekdays'], weeks: 2 },
+        { routineIds: ['weekend'], weeks: 1 },
       ],
     });
     TestBed.overrideProvider(RoutineRotationGateway, { useValue: rotation });
@@ -399,7 +415,7 @@ describe('RoutineEditor', () => {
     fixture.detectChanges();
 
     expect(TestBed.inject(RoutineRotationStore).rotation().steps).toEqual([
-      { routineId: 'weekend', weeks: 1 },
+      { routineIds: ['weekend'], weeks: 1 },
     ]);
   });
 

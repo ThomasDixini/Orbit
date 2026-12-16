@@ -3,11 +3,11 @@ using Orbit.Api.Domain.Routines;
 
 namespace Orbit.Api.Endpoints;
 
-public sealed record RotationStepBody(string RoutineId, int Weeks)
+public sealed record RotationStepBody(IReadOnlyList<string> RoutineIds, int Weeks)
 {
-    public static RotationStepBody From(RotationStep step) => new(step.RoutineId, step.Weeks);
+    public static RotationStepBody From(RotationStep step) => new(step.RoutineIds, step.Weeks);
 
-    public RotationStepCommand ToCommand() => new(RoutineId, Weeks);
+    public RotationStepCommand ToCommand() => new(RoutineIds, Weeks);
 }
 
 /// <summary>Body of <c>PUT /routine-rotation</c> and what <c>GET /routine-rotation</c> answers with.</summary>

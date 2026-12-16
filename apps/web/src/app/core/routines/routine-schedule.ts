@@ -1,7 +1,7 @@
 import { isoDate } from '../calendar/date-label';
 import { minutesOfDay, toMinutes, weekdayIndex } from '../calendar/time-of-day';
 import { Routine } from './routine';
-import { RoutineRotation, isRotating, rotationWeek } from './routine-rotation';
+import { RoutineRotation, isRotating, leadsInSharedStep, rotationWeek } from './routine-rotation';
 
 /** The routine running at a moment, and whether it began the evening before. */
 export interface ActiveRoutine {
@@ -15,21 +15,25 @@ export interface DayClash {
   readonly days: readonly number[];
   /** Whether the other routine is the one that applies on those days. */
   readonly winsTheDays: boolean;
+  /** Whether one step of the rotation follows both, so they meet every week of that step. */
+  readonly inSameStep: boolean;
 }
 
 /**
- * The routines that apply in the week of a day, in the order they win a weekday: the routine the
- * rotation follows that week first, then the routines outside the rotation in creation order.
- * Routines the rotation follows in other weeks are left out.
- * @example routinesInEffect(routines, rotation, '2026-11-16').map((r) => r.name) // ['Intense', 'Weekend']
+ * The routines that apply in the week of a day, in the order they win a weekday: the routines the
+ * rotation follows that week first, in the step's order, then the routines outside the rotation in
+ * creation order. Routines the rotation follows only in other weeks are left out.
+ * @example routinesInEffect(routines, rotation, '2026-11-16').map((r) => r.name) // ['Intense', 'Intense weekend', 'Errands']
  */
 export function routinesInEffect(
   routines: readonly Routine[],
   rotation: RoutineRotation,
   isoDay: string,
 ): Routine[] {
-  const followedId = rotationWeek(rotation, isoDay)?.routineId;
-  const followed = routines.filter((routine) => routine.id === followedId);
+  const followedIds = rotationWeek(rotation, isoDay)?.routineIds ?? [];
+  const followed = followedIds
+    .map((id) => routines.find((routine) => routine.id === id))
+    .filter((routine): routine is Routine => routine !== undefined);
   return [...followed, ...routines.filter((routine) => !isRotating(rotation, routine.id))];
 }
 
@@ -70,8 +74,9 @@ export function activeRoutine(
 
 /**
  * Other routines sharing weekdays with `routine` in some week, so only one of them applies on those
- * days. Two routines of the rotation never clash: each has its own weeks. `routines` is in creation
- * order, which decides who wins between two routines outside the rotation.
+ * days. Two routines of the rotation clash only when one step follows them both; otherwise each has
+ * its own weeks. `routines` is in creation order, which decides who wins between two routines
+ * outside the rotation.
  * @example dayClashes([normal, intense], NO_ROTATION, intense)[0].routine.name // 'Normal'
  */
 export function dayClashes(
@@ -81,22 +86,34 @@ export function dayClashes(
 ): DayClash[] {
   return routines
     .filter((other) => other.id !== routine.id)
-    .filter((other) => !(isRotating(rotation, other.id) && isRotating(rotation, routine.id)))
+    .filter((other) => sameWeeksPossible(rotation, other, routine))
     .map((other) => ({
       routine: other,
       days: routine.days.filter((day) => other.days.includes(day)),
       winsTheDays: winsOver(routines, rotation, other, routine),
+      inSameStep: leadsInSharedStep(rotation, other.id, routine.id) !== undefined,
     }))
     .filter((clash) => clash.days.length > 0);
 }
 
-/** The rotation's routine wins its weeks; between two outside it, the one created first wins. */
+/** Two routines of the rotation meet only in a step that follows them both. */
+function sameWeeksPossible(rotation: RoutineRotation, first: Routine, second: Routine): boolean {
+  if (!isRotating(rotation, first.id) || !isRotating(rotation, second.id)) return true;
+  return leadsInSharedStep(rotation, first.id, second.id) !== undefined;
+}
+
+/**
+ * Within a step, the routine listed first wins; otherwise the rotation's routine wins its weeks; between
+ * two outside it, the one created first wins.
+ */
 function winsOver(
   routines: readonly Routine[],
   rotation: RoutineRotation,
   other: Routine,
   routine: Routine,
 ): boolean {
+  const leads = leadsInSharedStep(rotation, other.id, routine.id);
+  if (leads !== undefined) return leads;
   if (isRotating(rotation, other.id)) return true;
   if (isRotating(rotation, routine.id)) return false;
   const position = routines.findIndex((candidate) => candidate.id === routine.id);

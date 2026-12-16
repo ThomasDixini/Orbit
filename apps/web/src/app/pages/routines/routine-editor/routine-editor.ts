@@ -13,7 +13,7 @@ import {
   weekdaysLabel,
 } from '../../../core/routines/routine';
 import { RoutineRotationStore } from '../../../core/routines/routine-rotation-store';
-import { dayClashes } from '../../../core/routines/routine-schedule';
+import { DayClash, dayClashes } from '../../../core/routines/routine-schedule';
 import {
   BlockChanges,
   appendBlock,
@@ -51,6 +51,10 @@ const CLASH_LOST =
   '"{name}" also runs on {days} and is the one used on those days. To alternate them by week, add both to the rotation plan.';
 const CLASH_WON =
   '"{name}" also runs on {days}; this routine is the one used on those days. To alternate them by week, add both to the rotation plan.';
+const STEP_CLASH_LOST =
+  '"{name}" also runs on {days} in the same weeks of the rotation plan and comes first there, so it is the one used on those days.';
+const STEP_CLASH_WON =
+  '"{name}" also runs on {days} in the same weeks of the rotation plan; this routine comes first there, so it is the one used on those days.';
 
 /** Lets the user pick a day template, its weekdays and hours, and split the day into blocks. */
 @Component({
@@ -110,7 +114,7 @@ export class RoutineEditor {
     return dayClashes(this.routines(), this.rotationStore.rotation(), draft).map((clash) => ({
       name: clash.routine.name,
       days: weekdaysLabel(clash.days),
-      message: clash.winsTheDays ? CLASH_LOST : CLASH_WON,
+      message: clashMessage(clash),
     }));
   });
   /** Row order kept while a start time is being typed, so the row does not move mid-edit. */
@@ -276,4 +280,14 @@ export class RoutineEditor {
       return remaining;
     });
   }
+}
+
+/**
+ * What the editor says about another routine sharing the draft's weekdays: who is used on those days,
+ * and, unless one step of the rotation already follows both, how to alternate them by week.
+ * @example clashMessage({ routine, days: [5], winsTheDays: true, inSameStep: false }) // CLASH_LOST
+ */
+function clashMessage(clash: DayClash): string {
+  if (clash.inSameStep) return clash.winsTheDays ? STEP_CLASH_LOST : STEP_CLASH_WON;
+  return clash.winsTheDays ? CLASH_LOST : CLASH_WON;
 }

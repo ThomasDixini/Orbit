@@ -136,14 +136,23 @@ export const PT_BR_ROUTINES: Readonly<Record<string, string>> = {
   '"{name}" also runs on {days}; this routine is the one used on those days. To alternate them by week, add both to the rotation plan.':
     '"{name}" também roda em {days}; esta rotina é a usada nesses dias. Para alterná-las por semana, adicione as duas ao plano de rotação.',
 
+  '"{name}" also runs on {days} in the same weeks of the rotation plan and comes first there, so it is the one used on those days.':
+    '"{name}" também roda em {days} nas mesmas semanas do plano de rotação e vem antes nelas, então é a usada nesses dias.',
+  '"{name}" also runs on {days} in the same weeks of the rotation plan; this routine comes first there, so it is the one used on those days.':
+    '"{name}" também roda em {days} nas mesmas semanas do plano de rotação; esta rotina vem antes nelas, então é a usada nesses dias.',
+
   // Rotation plan
   'Rotation plan': 'Plano de rotação',
   'This week: week {week} of {total} · {name}': 'Esta semana: semana {week} de {total} · {name}',
-  'Alternate routines week by week, e.g. two weeks of "Normal", one of "Intense" and one of "Light". After the last step the cycle starts over. Routines left out of the plan apply every week.':
-    'Alterne rotinas semana a semana, ex.: duas semanas de "Normal", uma de "Intense" e uma de "Light". Depois da última etapa o ciclo recomeça. Rotinas fora do plano valem todas as semanas.',
+  'Alternate routines week by week, e.g. two weeks of "Normal", one of "Intense" and one of "Light". A step can follow several routines, such as one for weekdays and one for the weekend; if they share a day, the first one applies. After the last step the cycle starts over. Routines left out of the plan apply every week.':
+    'Alterne rotinas semana a semana, ex.: duas semanas de "Normal", uma de "Intense" e uma de "Light". Uma etapa pode seguir várias rotinas, como uma para os dias úteis e outra para o fim de semana; se elas dividirem um dia, vale a primeira. Depois da última etapa o ciclo recomeça. Rotinas fora do plano valem todas as semanas.',
   'Week 1 starts the week of': 'A semana 1 é a semana de',
   'Routine for {weeks}': 'Rotina de {weeks}',
   'Remove {weeks}': 'Remover {weeks}',
+  'Routine {number} for {weeks}': 'Rotina {number} de {weeks}',
+  'Remove {name} from {weeks}': 'Tirar {name} de {weeks}',
+  'Add a routine to {weeks}': 'Adicionar uma rotina a {weeks}',
+  'Add routine': 'Adicionar rotina',
   week: 'semana',
   weeks: 'semanas',
   'Save a routine first to plan it here.': 'Salve uma rotina primeiro para planejá-la aqui.',
