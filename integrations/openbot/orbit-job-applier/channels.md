@@ -22,7 +22,7 @@ the job goes to the "apply yourself" list with the link.
   ("Candidatura enviada", "Applied", "Você já se candidatou").
 - The resume is always **this job's PDF** from `~/OpenBot/Shared/resume/out/`. Remove or replace any resume
   the site preselects.
-- Answers follow step 4 of the skill. **Unknown means stop.**
+- Answers follow step 4 of the skill. **Unknown means skip this job**, without submitting.
 
 ## linkedIn: Easy Apply
 
@@ -31,8 +31,8 @@ the job goes to the "apply yourself" list with the link.
 3. The review page lists everything: check it, then **Submit application**. Leave "follow the company" as
    LinkedIn sets it.
 
-The pages after the first one only show after answering, so unknown questions surface while applying: stop
-there and ask at the end of the run.
+The pages after the first one only show after answering, so unknown questions surface while applying: close
+the form there without submitting, and list the question in the report.
 
 ## indeed: Indeed's own form
 
@@ -75,8 +75,8 @@ Recognize the ATS by the address the apply link lands on:
 | Vagas.com, Catho, InfoJobs | `vagas.com.br`, `catho.com.br`, `infojobs.com.br` | **Yes** | Several pages |
 
 - **One-page forms** without an account: read every field during the check (step 2), so the questions and
-  answers are in the approval list. Upload the PDF first: some forms fill name and e-mail from it; check
-  what they filled.
+  answers are known before you start typing. Upload the PDF first: some forms fill name and e-mail from it;
+  check what they filled.
 - **Sites with an account:** apply only when the agent's browser is already signed in. Otherwise the job goes
   to the "needs your sign-in" list.
 - **An ATS not in the table:** a one-page form without an account follows the one-page rules. Anything else
@@ -102,7 +102,7 @@ Never use an address found anywhere else, such as a general contact on the compa
 Subject: the format the posting asks for, if it gives one (for example "Vaga 123 - Nome"). Otherwise
 `Candidatura: <title> - <name>`, or `Application: <title> - <name>` in English.
 
-**Sending** (only after approval). Save the approved text, exactly, to
+**Sending.** Save the text, exactly, to
 `~/OpenBot/Shared/resume/mail/<job id>.txt`. Check first, then send:
 
 ```bash
