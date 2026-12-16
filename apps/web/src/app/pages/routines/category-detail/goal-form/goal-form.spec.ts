@@ -117,6 +117,7 @@ describe('GoalForm', () => {
         target: 1,
         unit: undefined,
         deadline: undefined,
+        weekTargets: [],
       },
     ]);
   });
@@ -198,6 +199,7 @@ describe('GoalForm', () => {
         target: 3,
         unit: undefined,
         deadline: undefined,
+        weekTargets: [],
       },
     ]);
   });
@@ -229,7 +231,91 @@ describe('GoalForm', () => {
         target: 12,
         unit: 'modules',
         deadline: '2026-12-15',
+        weekTargets: [],
       },
     ]);
+  });
+});
+
+describe('GoalForm targets per kind of week', () => {
+  const KINDS = [
+    { routineId: 'normal', name: 'Normal' },
+    { routineId: 'intense', name: 'Intense' },
+    { routineId: 'light', name: 'Light' },
+  ];
+
+  function withKinds(fixture: ComponentFixture<GoalForm>): ComponentFixture<GoalForm> {
+    fixture.componentRef.setInput('weekKinds', KINDS);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  function weekField(fixture: ComponentFixture<GoalForm>, name: string): HTMLInputElement | null {
+    return element(fixture).querySelector<HTMLInputElement>(
+      `input[aria-label="Times in ${name} weeks"]`,
+    );
+  }
+
+  it('offers a field per kind of week to a weekly frequency goal', () => {
+    const fixture = withKinds(createForm());
+
+    expect(KINDS.map((kind) => weekField(fixture, kind.name)?.placeholder)).toEqual([
+      '3',
+      '3',
+      '3',
+    ]);
+  });
+
+  it('offers none while the rotation is off', () => {
+    expect(weekField(createForm(), 'Normal')).toBeNull();
+  });
+
+  it('offers none to a monthly goal', () => {
+    const fixture = withKinds(createForm());
+
+    click(fixture, '.periods .ui-chip', 2);
+
+    expect(weekField(fixture, 'Normal')).toBeNull();
+  });
+
+  it('emits the targets filled in, zero meaning no goal those weeks', () => {
+    const fixture = withKinds(createForm());
+    setField(fixture, '.name-input', 'Draw');
+    setField(fixture, 'input[aria-label="Times in Intense weeks"]', '0', 'change');
+    setField(fixture, 'input[aria-label="Times in Light weeks"]', '2', 'change');
+
+    const [draft] = submit(fixture);
+
+    expect(draft.weekTargets).toEqual([
+      { routineId: 'intense', target: 0 },
+      { routineId: 'light', target: 2 },
+    ]);
+  });
+
+  it('opens with the stored targets and drops one whose field is cleared', () => {
+    const fixture = withKinds(
+      editForm({
+        ...STUDY_GOAL,
+        weekTargets: [
+          { routineId: 'intense', target: 0 },
+          { routineId: 'light', target: 2 },
+        ],
+      }),
+    );
+    expect(weekField(fixture, 'Intense')?.value).toBe('0');
+
+    setField(fixture, 'input[aria-label="Times in Intense weeks"]', '', 'change');
+
+    expect(submitEdit(fixture)[0].weekTargets).toEqual([{ routineId: 'light', target: 2 }]);
+  });
+
+  it('saves no targets once the goal is no longer weekly', () => {
+    const fixture = withKinds(
+      editForm({ ...STUDY_GOAL, weekTargets: [{ routineId: 'light', target: 2 }] }),
+    );
+
+    click(fixture, '.periods .ui-chip', 2);
+
+    expect(submitEdit(fixture)[0].weekTargets).toEqual([]);
   });
 });

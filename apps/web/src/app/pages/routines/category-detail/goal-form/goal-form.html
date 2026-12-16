@@ -96,6 +96,31 @@
       </p>
     }
 
+    @if (showsWeekTargets()) {
+      <fieldset class="ui-fieldset">
+        <legend class="ui-legend">{{ 'Times per kind of week' | t }}</legend>
+        <div class="week-targets">
+          @for (field of weekTargetFields(); track field.routineId) {
+            <label class="ui-field week-target">
+              {{ field.name }}
+              <input
+                class="ui-input number-input"
+                type="number"
+                min="0"
+                [attr.aria-label]="'Times in {name} weeks' | t: { name: field.name }"
+                [placeholder]="times()"
+                [value]="field.value"
+                (change)="setWeekTarget(field.routineId, $event)"
+              />
+            </label>
+          }
+        </div>
+        <p class="ui-muted counting-hint">
+          {{ 'Empty uses the usual target; 0 means no goal in those weeks.' | t }}
+        </p>
+      </fieldset>
+    }
+
     <div class="form-actions">
       <button class="ui-button-primary tall" type="submit">
         {{ isEditing() ? ('Save goal' | t) : ('Create goal' | t) }}

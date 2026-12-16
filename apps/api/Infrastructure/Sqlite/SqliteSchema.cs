@@ -101,6 +101,7 @@ internal static class SqliteSchema
             deadline TEXT NULL,
             tracking TEXT NOT NULL DEFAULT 'manual',
             archived_on TEXT NULL,
+            week_targets TEXT NOT NULL DEFAULT '',
             PRIMARY KEY (user_id, id),
             FOREIGN KEY (user_id, category_id) REFERENCES categories (user_id, id)
         );
@@ -450,6 +451,7 @@ internal static class SqliteSchema
         await AddInvestmentRiskColumnAsync(connection, cancellationToken);
         await AddInvestmentTrackingColumnAsync(connection, cancellationToken);
         await AddTaskBlockColumnAsync(connection, cancellationToken);
+        await AddGoalWeekTargetsColumnAsync(connection, cancellationToken);
         await SqliteHistoryMigration.KeepHistoryAsync(connection, cancellationToken);
         await SqliteCommands.ExecuteAsync(connection, $"PRAGMA application_id = {ApplicationId}", cancellationToken);
         await SqliteCommands.ExecuteAsync(connection, $"PRAGMA user_version = {CurrentVersion}", cancellationToken);
@@ -471,6 +473,14 @@ internal static class SqliteSchema
         if (await SqliteMigrations.HasColumnAsync(connection, "tasks", "block_id", cancellationToken)) return;
         await SqliteCommands.ExecuteAsync(
             connection, "ALTER TABLE tasks ADD COLUMN block_id TEXT NULL", cancellationToken);
+    }
+
+    private static async Task AddGoalWeekTargetsColumnAsync(
+        SqliteConnection connection, CancellationToken cancellationToken)
+    {
+        if (await SqliteMigrations.HasColumnAsync(connection, "goals", "week_targets", cancellationToken)) return;
+        await SqliteCommands.ExecuteAsync(
+            connection, "ALTER TABLE goals ADD COLUMN week_targets TEXT NOT NULL DEFAULT ''", cancellationToken);
     }
 
     private static async Task AddInvestmentRiskColumnAsync(

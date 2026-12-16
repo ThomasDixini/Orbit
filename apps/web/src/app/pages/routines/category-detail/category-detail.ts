@@ -16,8 +16,10 @@ import { ColorPicker } from '../../../components/color-picker/color-picker';
 import { LoadFailed } from '../../../components/load-failed/load-failed';
 import { GoalDraft, RoutinesStore } from '../../../core/routines/routines-store';
 import { TasksStore } from '../../../core/routines/tasks-store';
+import { RoutineRotationStore } from '../../../core/routines/routine-rotation-store';
+import { weekKindIds } from '../../../core/routines/goal-week-targets';
 import { GoalCard } from './goal-card/goal-card';
-import { GoalForm } from './goal-form/goal-form';
+import { GoalForm, WeekKind } from './goal-form/goal-form';
 import {
   PeriodFilter,
   TYPE_FILTERS,
@@ -37,6 +39,7 @@ import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 export class CategoryDetail {
   private readonly store = inject(RoutinesStore);
   private readonly tasksStore = inject(TasksStore);
+  private readonly rotationStore = inject(RoutineRotationStore);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly categoryId = toSignal(
@@ -62,15 +65,24 @@ export class CategoryDetail {
   protected readonly category = computed(() =>
     this.store.categories().find((category) => category.id === this.categoryId()),
   );
+  /** The category's goals with this week's targets, for the cards and the numbers. */
   protected readonly goals = computed(() =>
-    this.store.goals().filter((goal) => goal.categoryId === this.categoryId()),
+    this.store.goalsThisWeek().filter((goal) => goal.categoryId === this.categoryId()),
   );
   /**
-   * The goal being edited, as a list of at most one: the template tracks it by id, so opening
-   * another goal's form rebuilds it instead of reusing the one filled in for the previous goal.
+   * The goal being edited, as stored (its usual target, not this week's), as a list of at most one:
+   * the template tracks it by id, so opening another goal's form rebuilds it instead of reusing the
+   * one filled in for the previous goal.
    */
   protected readonly editingGoals = computed(() =>
-    this.goals().filter((goal) => goal.id === this.editingGoalId()),
+    this.store.goals().filter((goal) => goal.id === this.editingGoalId()),
+  );
+  /** The kinds of week a weekly goal can have its own target in, named after their routines. */
+  protected readonly weekKinds = computed<WeekKind[]>(() =>
+    weekKindIds(this.rotationStore.rotation()).map((routineId) => ({
+      routineId,
+      name: this.store.routines().find((routine) => routine.id === routineId)?.name ?? routineId,
+    })),
   );
   protected readonly blocks = computed(() => this.store.categoryBlocks(this.categoryId()));
   protected readonly stats = computed(() => ({

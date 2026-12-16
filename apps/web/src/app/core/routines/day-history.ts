@@ -3,7 +3,7 @@ import { toMinutes } from '../calendar/time-of-day';
 import { Category, findCategory } from './category';
 import { MINUTES_PER_DAY } from './day-clock';
 import { BlockOutcome, BlockOutcomeKind } from './day-plan';
-import { Goal, GoalPeriod, isGoalMet, shortDate } from './goal';
+import { Goal, GoalPeriod, isGoalMet, isGoalOff, shortDate } from './goal';
 import { Routine } from './routine';
 import { activeLocale } from '../i18n/active-locale';
 
@@ -79,11 +79,12 @@ export function goalsMetOn(goals: readonly Goal[], isoDay: string): Goal[] {
 }
 
 /**
- * Frequency goals that had not reached their target in the period around the day.
+ * Frequency goals that had not reached their target in the period around the day; one with no target
+ * that week was not short of anything.
  * @example goalsShortOn(goals).map((goal) => goal.id) // ['g4']
  */
 export function goalsShortOn(goals: readonly Goal[]): Goal[] {
-  return goals.filter((goal) => goal.type === 'frequency' && !isGoalMet(goal));
+  return goals.filter((goal) => goal.type === 'frequency' && !isGoalOff(goal) && !isGoalMet(goal));
 }
 
 /**

@@ -15,6 +15,8 @@ import {
 } from '../../../core/routines/day-history';
 import { DayRecord, DayRecords } from '../../../core/routines/day-records';
 import { GOAL_TYPE_LABELS, Goal, goalExtra } from '../../../core/routines/goal';
+import { inWeekOf } from '../../../core/routines/goal-week-targets';
+import { RoutineRotationStore } from '../../../core/routines/routine-rotation-store';
 import { RoutinesStore } from '../../../core/routines/routines-store';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 
@@ -39,6 +41,7 @@ interface HistoryGoalView {
 })
 export class History {
   private readonly store = inject(RoutinesStore);
+  private readonly rotationStore = inject(RoutineRotationStore);
   private readonly records = inject(DayRecords);
   private readonly errorHandler = inject(ErrorHandler);
   private readonly locale = inject(LOCALE_ID);
@@ -72,11 +75,17 @@ export class History {
   protected readonly skipped = computed(() =>
     this.blocks().filter((block) => block.outcome === 'skipped'),
   );
+  /** The day's goals with the targets of its kind of week. */
+  private readonly dayGoals = computed(() =>
+    (this.shown()?.goals ?? []).map((goal) =>
+      inWeekOf(goal, this.rotationStore.rotation(), this.day()),
+    ),
+  );
   protected readonly goalsMet = computed(() =>
-    goalsMetOn(this.shown()?.goals ?? [], this.day()).map((goal) => this.toView(goal)),
+    goalsMetOn(this.dayGoals(), this.day()).map((goal) => this.toView(goal)),
   );
   protected readonly goalsShort = computed(() =>
-    goalsShortOn(this.shown()?.goals ?? []).map((goal) => this.toView(goal)),
+    goalsShortOn(this.dayGoals()).map((goal) => this.toView(goal)),
   );
 
   /**

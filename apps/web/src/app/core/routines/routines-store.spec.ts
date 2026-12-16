@@ -757,6 +757,42 @@ describe('RoutinesStore', () => {
     expect(TestBed.inject(RoutinesStore).weeklyMinutes('networking')).toBe(300);
   });
 
+  it('gives the goals of this week the target of the kind of week the rotation is in', () => {
+    const drawing: Goal = {
+      id: 'draw',
+      categoryId: 'study',
+      title: 'Draw',
+      type: 'frequency',
+      period: 'weekly',
+      done: 0,
+      target: 3,
+      weekTargets: [{ routineId: 'weekend', target: 0 }],
+    };
+    const rotation = new FakeRoutineRotationGateway({
+      startsOn: '2026-10-19',
+      steps: [
+        { routineIds: ['weekdays'], weeks: 1 },
+        { routineIds: ['weekend'], weeks: 1 },
+      ],
+    });
+    TestBed.configureTestingModule({
+      providers: [
+        ...provideFakeRoutinesGateways(
+          undefined,
+          new FakeGoalsGateway([drawing]),
+          undefined,
+          undefined,
+          undefined,
+          rotation,
+        ),
+        { provide: Clock, useValue: new FixedClock(new Date(2026, 9, 26, 9, 0)) },
+      ],
+    });
+    const store = TestBed.inject(RoutinesStore);
+
+    expect([store.goalsThisWeek()[0].target, store.goals()[0].target]).toEqual([0, 3]);
+  });
+
   it('lists the routine blocks of a category', () => {
     expect(createStore().store.categoryBlocks('study')).toEqual([
       { name: 'C# study', when: 'Mon–Fri · 13:30–15:00' },

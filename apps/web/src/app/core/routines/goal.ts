@@ -26,10 +26,32 @@ export interface Goal {
   readonly deadline?: string;
   /** ISO date an objective was marked achieved; absent while it is pending. */
   readonly achievedOn?: string;
+  /** Targets that replace `target` in some kinds of week of the rotation; weekly frequency goals only. */
+  readonly weekTargets?: readonly GoalWeekTarget[];
+}
+
+/**
+ * A goal's target in the weeks the rotation follows a routine, e.g. drawing 2 times in "Light" weeks.
+ * A target of zero means no goal in those weeks.
+ */
+export interface GoalWeekTarget {
+  readonly routineId: string;
+  readonly target: number;
 }
 
 /** What can be edited on a goal: everything except its type and category. */
-export type GoalChanges = Pick<Goal, 'title' | 'period' | 'target' | 'unit' | 'deadline'>;
+export type GoalChanges = Pick<
+  Goal,
+  'title' | 'period' | 'target' | 'unit' | 'deadline' | 'weekTargets'
+>;
+
+/**
+ * Whether a frequency goal has nothing to do in its period, as in a week its target is zero.
+ * @example isGoalOff({ type: 'frequency', target: 0 }) // true
+ */
+export function isGoalOff(goal: Pick<Goal, 'type' | 'target'>): boolean {
+  return goal.type === 'frequency' && goal.target === 0;
+}
 
 /**
  * Whether a goal is met in its period: enough blocks for a frequency goal, marked for an objective.
@@ -37,7 +59,7 @@ export type GoalChanges = Pick<Goal, 'title' | 'period' | 'target' | 'unit' | 'd
  */
 export function isGoalMet(goal: Pick<Goal, 'type' | 'done' | 'target' | 'achievedOn'>): boolean {
   if (goal.type === 'objective') return goal.achievedOn !== undefined;
-  return goal.done >= goal.target;
+  return !isGoalOff(goal) && goal.done >= goal.target;
 }
 
 /**
@@ -84,17 +106,20 @@ export function goalPeriodInfo(period: GoalPeriod): GoalPeriodInfo {
  * @example goalProgress({ ...goal, done: 3, target: 5 }) // 60
  */
 export function goalProgress(goal: Pick<Goal, 'done' | 'target'>): number {
+  if (goal.target <= 0) return 0;
   return Math.min(100, Math.round((goal.done / goal.target) * 100));
 }
 
 /**
- * Mean completion of a set of goals; zero when there are none.
- * @example averageProgress([{ done: 1, target: 2 }, { done: 2, target: 2 }]) // 75
+ * Mean completion of a set of goals, leaving out those with nothing to do this period; zero when
+ * there are none.
+ * @example averageProgress([{ type: 'frequency', done: 1, target: 2 }, { type: 'frequency', done: 2, target: 2 }]) // 75
  */
-export function averageProgress(goals: readonly Pick<Goal, 'done' | 'target'>[]): number {
-  if (goals.length === 0) return 0;
-  const total = goals.reduce((sum, goal) => sum + goalProgress(goal), 0);
-  return Math.round(total / goals.length);
+export function averageProgress(goals: readonly Pick<Goal, 'type' | 'done' | 'target'>[]): number {
+  const counted = goals.filter((goal) => !isGoalOff(goal));
+  if (counted.length === 0) return 0;
+  const total = counted.reduce((sum, goal) => sum + goalProgress(goal), 0);
+  return Math.round(total / counted.length);
 }
 
 /**
@@ -102,7 +127,7 @@ export function averageProgress(goals: readonly Pick<Goal, 'done' | 'target'>[])
  * @example usesDots({ type: 'frequency', target: 5 }) // true
  */
 export function usesDots(goal: Pick<Goal, 'type' | 'target'>): boolean {
-  return goal.type === 'frequency' && goal.target <= MAX_DOTS;
+  return goal.type === 'frequency' && goal.target > 0 && goal.target <= MAX_DOTS;
 }
 
 /**
@@ -125,6 +150,7 @@ export function goalValueLabel(
       ? 'Not achieved yet'
       : `Achieved on ${shortDate(parseIsoDate(goal.achievedOn))}`;
   }
+  if (isGoalOff(goal)) return 'No goal this week';
   return `${goal.done} of ${goal.target} ${goal.target === 1 ? 'time' : 'times'}`;
 }
 

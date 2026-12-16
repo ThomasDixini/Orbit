@@ -11,6 +11,7 @@ import {
   createRoutine,
   createWeeklyGoal,
   localDay,
+  localMonday,
   localToday,
   ownDay,
   SeededRoutine,
@@ -310,43 +311,78 @@ test.describe('routine editor', () => {
     await expect(blockCategory).toHaveValue(category.id);
   });
 
-  test('a rotation plan alternating routines by week, one week with two routines, survives a reload', async ({
-    page,
-    request,
-  }, testInfo) => {
-    // The database holds one rotation: on both projects at once, each run would overwrite the other's.
-    test.skip(testInfo.project.name !== 'desktop', 'The rotation is one for the whole database');
-    const normal = await createRoutine(request);
-    const intense = await createRoutine(request);
-    const intenseWeekend = await createRoutine(request);
-    await routines.goto('/routines/routine');
-    const plan = page.getByRole('region', { name: 'Rotation plan' });
+  // The database holds one rotation, so the tests that set it take turns.
+  test.describe('rotation', () => {
+    test.describe.configure({ mode: 'serial' });
 
-    await plan.getByRole('button', { name: 'Add step' }).click();
-    await plan.getByRole('combobox', { name: 'Routine for Week 1' }).selectOption(normal.id);
-    await plan.getByRole('spinbutton').first().fill('2');
-    await plan.getByRole('spinbutton').first().blur();
-    await plan.getByRole('button', { name: 'Add step' }).click();
-    await plan.getByRole('combobox', { name: 'Routine for Week 3' }).selectOption(intense.id);
-    await plan.getByRole('button', { name: 'Add a routine to Week 3' }).click();
-    await plan
-      .getByRole('combobox', { name: 'Routine 2 for Week 3' })
-      .selectOption(intenseWeekend.id);
-    await plan.getByRole('button', { name: 'Save plan' }).click();
+    test('a rotation plan alternating routines by week, one week with two routines, survives a reload', async ({
+      page,
+      request,
+    }, testInfo) => {
+      // The database holds one rotation: on both projects at once, each run would overwrite the other's.
+      test.skip(testInfo.project.name !== 'desktop', 'The rotation is one for the whole database');
+      const normal = await createRoutine(request);
+      const intense = await createRoutine(request);
+      const intenseWeekend = await createRoutine(request);
+      await routines.goto('/routines/routine');
+      const plan = page.getByRole('region', { name: 'Rotation plan' });
 
-    await expect(plan.getByText('Rotation saved')).toBeVisible();
-    await page.reload();
-    await expect(plan.getByRole('combobox', { name: 'Routine for Weeks 1–2' })).toHaveValue(
-      normal.id,
-    );
-    await expect(plan.getByRole('combobox', { name: 'Routine for Week 3' })).toHaveValue(
-      intense.id,
-    );
-    await expect(plan.getByRole('combobox', { name: 'Routine 2 for Week 3' })).toHaveValue(
-      intenseWeekend.id,
-    );
-    // Turns the rotation off again; its routines have no weekdays, so it never changed other tests' days.
-    await request.put('/api/routine-rotation', { data: { startsOn: '2030-01-07', steps: [] } });
+      await plan.getByRole('button', { name: 'Add step' }).click();
+      await plan.getByRole('combobox', { name: 'Routine for Week 1' }).selectOption(normal.id);
+      await plan.getByRole('spinbutton').first().fill('2');
+      await plan.getByRole('spinbutton').first().blur();
+      await plan.getByRole('button', { name: 'Add step' }).click();
+      await plan.getByRole('combobox', { name: 'Routine for Week 3' }).selectOption(intense.id);
+      await plan.getByRole('button', { name: 'Add a routine to Week 3' }).click();
+      await plan
+        .getByRole('combobox', { name: 'Routine 2 for Week 3' })
+        .selectOption(intenseWeekend.id);
+      await plan.getByRole('button', { name: 'Save plan' }).click();
+
+      await expect(plan.getByText('Rotation saved')).toBeVisible();
+      await page.reload();
+      await expect(plan.getByRole('combobox', { name: 'Routine for Weeks 1–2' })).toHaveValue(
+        normal.id,
+      );
+      await expect(plan.getByRole('combobox', { name: 'Routine for Week 3' })).toHaveValue(
+        intense.id,
+      );
+      await expect(plan.getByRole('combobox', { name: 'Routine 2 for Week 3' })).toHaveValue(
+        intenseWeekend.id,
+      );
+      // Turns the rotation off again; its routines have no weekdays, so it never changed other tests' days.
+      await request.put('/api/routine-rotation', { data: { startsOn: '2030-01-07', steps: [] } });
+    });
+
+    test('a weekly goal with no target in this kind of week says so after a reload', async ({
+      page,
+      request,
+    }, testInfo) => {
+      test.skip(testInfo.project.name !== 'desktop', 'The rotation is one for the whole database');
+      const category = await createCategory(request, 'Drawing');
+      const goal = await createWeeklyGoal(request, category.id, 3);
+      const intense = await createRoutine(request);
+      await request.put('/api/routine-rotation', {
+        data: { startsOn: localMonday(), steps: [{ routineIds: [intense.id], weeks: 1 }] },
+      });
+      await routines.goto(`/routines/categories/${category.id}`);
+      const saved = page.waitForResponse(
+        (response) =>
+          response.request().method() === 'PUT' && response.url().includes('/api/goals/'),
+      );
+
+      await page.getByRole('button', { name: `Edit ${goal.title}` }).click();
+      const form = page.getByRole('form', { name: 'Edit goal' });
+      await form.getByLabel(`Times in ${intense.name} weeks`).fill('0');
+      await form.getByLabel(`Times in ${intense.name} weeks`).blur();
+      await form.getByRole('button', { name: 'Save goal' }).click();
+      await saved;
+      await page.reload();
+
+      const card = page.getByRole('article').filter({ hasText: goal.title });
+      await expect(card.getByText('No goal this week')).toBeVisible();
+      await request.put('/api/routine-rotation', { data: { startsOn: '2030-01-07', steps: [] } });
+    });
   });
 });
 

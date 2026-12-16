@@ -263,6 +263,7 @@ export const PT_BR_SENTENCES: Readonly<Record<string, string>> = {
   '0 of {times} time': '0 de {times} vez',
   '0 of {times} times': '0 de {times} vezes',
   'Not achieved yet': 'Ainda não alcançada',
+  'No goal this week': 'Sem meta nesta semana',
   'Achieved on {date}': 'Alcançada em {date}',
   Achieved: 'Alcançada',
   'Mark achieved': 'Marcar como alcançada',

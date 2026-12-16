@@ -8,6 +8,7 @@ import {
   goalProgress,
   goalValueLabel,
   isGoalMet,
+  isGoalOff,
 } from '../../../../core/routines/goal';
 import { RoutinesStore } from '../../../../core/routines/routines-store';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
@@ -40,16 +41,18 @@ export class TodayGoals {
 
   /** Whether "See all" opened the card to every goal, instead of the first few still pending. */
   protected readonly isShowingAllGoals = signal(false);
-  protected readonly goalCount = computed(() => this.store.goals().length);
+  /** This week's goals, leaving out those with no target this week: there is nothing to do for them. */
+  private readonly goals = computed(() =>
+    this.store.goalsThisWeek().filter((goal) => !isGoalOff(goal)),
+  );
+  protected readonly goalCount = computed(() => this.goals().length);
   protected readonly pendingGoals = computed(() =>
-    this.store
-      .goals()
+    this.goals()
       .filter((goal) => !isGoalMet(goal))
       .map((goal) => this.toFocusGoal(goal)),
   );
   protected readonly metGoals = computed(() =>
-    this.store
-      .goals()
+    this.goals()
       .filter(isGoalMet)
       .map((goal) => this.toFocusGoal(goal)),
   );

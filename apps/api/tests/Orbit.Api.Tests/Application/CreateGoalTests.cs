@@ -24,6 +24,35 @@ public class CreateGoalTests
     }
 
     [Fact]
+    public async Task ExecuteAsync_RetryWithTheSameTargetsPerKindOfWeekReturnsTheStoredGoal()
+    {
+        var goals = new InMemoryGoalRepository();
+        var createGoal = new CreateGoal(goals, _categories);
+        var definition = GoalDefinitions.WeeklyStudy() with
+        {
+            WeekTargets = GoalWeekTargets.Create([new("normal", 3), new("light", 2)]),
+        };
+        await createGoal.ExecuteAsync(definition, TestDays.Today, CancellationToken.None);
+
+        var retried = await createGoal.ExecuteAsync(
+            definition with { WeekTargets = GoalWeekTargets.Create([new("normal", 3), new("light", 2)]) },
+            TestDays.Today, CancellationToken.None);
+
+        retried.WasCreated.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_RetryWithOtherTargetsPerKindOfWeekIsAConflict()
+    {
+        var createGoal = new CreateGoal(new InMemoryGoalRepository(), _categories);
+        await createGoal.ExecuteAsync(GoalDefinitions.WeeklyStudy(), TestDays.Today, CancellationToken.None);
+        var changed = GoalDefinitions.WeeklyStudy() with { WeekTargets = GoalWeekTargets.Create([new("normal", 3)]) };
+
+        await Should.ThrowAsync<ConflictException>(() =>
+            createGoal.ExecuteAsync(changed, TestDays.Today, CancellationToken.None));
+    }
+
+    [Fact]
     public async Task ExecuteAsync_RejectsUnknownCategory()
     {
         var createGoal = new CreateGoal(new InMemoryGoalRepository(), _categories);

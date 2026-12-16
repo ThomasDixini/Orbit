@@ -51,6 +51,72 @@ public sealed class GoalEndpointsTests : IAsyncLifetime, IDisposable
     }
 
     [Fact]
+    public async Task Post_StoresTargetsPerKindOfWeek()
+    {
+        await CreateGoalAsync(new
+        {
+            id = "g1",
+            categoryId = "study",
+            title = "Draw",
+            type = "frequency",
+            period = "weekly",
+            target = 3,
+            weekTargets = new[] { new { routineId = "intense", target = 0 }, new { routineId = "light", target = 2 } },
+        });
+
+        var goal = (await _client.GetFromJsonAsync<JsonArray>("/goals?date=2026-10-28"))!.Single()!;
+
+        goal["weekTargets"]!.ToJsonString().ShouldBe("""[{"routineId":"intense","target":0},{"routineId":"light","target":2}]""");
+    }
+
+    [Fact]
+    public async Task Post_AnswersAGoalWithoutTargetsPerKindOfWeekWithAnEmptyList()
+    {
+        await CreateGoalAsync(WeeklyGoal("g1"));
+
+        var goal = (await _client.GetFromJsonAsync<JsonArray>("/goals?date=2026-10-28"))!.Single()!;
+
+        goal["weekTargets"]!.AsArray().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Post_TargetsPerKindOfWeekOnAnObjectiveIsBadRequest()
+    {
+        var response = await PostGoalAsync(new
+        {
+            id = "g2",
+            categoryId = "study",
+            title = "Finish the course",
+            type = "objective",
+            period = "custom",
+            target = 1,
+            deadline = "2026-12-15",
+            weekTargets = new[] { new { routineId = "light", target = 2 } },
+        });
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync()).ShouldContain("weekly frequency goal");
+    }
+
+    [Fact]
+    public async Task Put_ReplacesTheTargetsPerKindOfWeek()
+    {
+        await CreateGoalAsync(WeeklyGoal("g1"));
+
+        var response = await _client.PutAsJsonAsync("/goals/g1?date=2026-10-28", new
+        {
+            title = "Study C# 5x a week",
+            period = "weekly",
+            target = 5,
+            weekTargets = new[] { new { routineId = "light", target = 1 } },
+        });
+
+        response.EnsureSuccessStatusCode();
+        var goal = (await _client.GetFromJsonAsync<JsonArray>("/goals?date=2026-10-28"))!.Single()!;
+        goal["weekTargets"]!.ToJsonString().ShouldBe("""[{"routineId":"light","target":1}]""");
+    }
+
+    [Fact]
     public async Task Post_OmitsAbsentOptionalFields()
     {
         await CreateGoalAsync(WeeklyGoal("g1"));

@@ -9,12 +9,14 @@ namespace Orbit.Api.Infrastructure.Sqlite;
 /// Goals stored in the <c>goals</c> table (enums as lower-case names). A goal's progress is not stored
 /// on it: it is the sum of its <c>goal_progress</c> entries inside the period around the requested day.
 /// A deleted goal is only archived (<c>archived_on</c> is the day it was deleted), so its progress stays.
+/// Targets per kind of week are kept in <c>week_targets</c> as <c>routine:target</c> pairs; a pair whose
+/// routine was deleted stays and simply matches no week.
 /// </summary>
 public sealed class SqliteGoalRepository(SqliteConnectionFactory connections) : IGoalRepository
 {
     private const string DateFormat = "yyyy-MM-dd";
     private const string SelectColumns =
-        "SELECT id, category_id, title, type, period, target, unit, deadline, tracking FROM goals WHERE user_id = $user";
+        "SELECT id, category_id, title, type, period, target, unit, deadline, tracking, week_targets FROM goals WHERE user_id = $user";
     private const string NotArchived = "archived_on IS NULL";
     private const string NotArchivedBefore = "(archived_on IS NULL OR archived_on > $day)";
 
@@ -54,8 +56,8 @@ public sealed class SqliteGoalRepository(SqliteConnectionFactory connections) : 
         var inserted = await SqliteCommands.ExecuteAsync(
             lease.Connection,
             """
-            INSERT INTO goals (user_id, id, category_id, title, type, period, target, unit, deadline, tracking)
-            VALUES ($user, $id, $categoryId, $title, $type, $period, $target, $unit, $deadline, $tracking)
+            INSERT INTO goals (user_id, id, category_id, title, type, period, target, unit, deadline, tracking, week_targets)
+            VALUES ($user, $id, $categoryId, $title, $type, $period, $target, $unit, $deadline, $tracking, $weekTargets)
             ON CONFLICT (user_id, id) DO NOTHING
             """,
             cancellationToken,
@@ -63,7 +65,7 @@ public sealed class SqliteGoalRepository(SqliteConnectionFactory connections) : 
             ("$type", ToText(definition.Type)), ("$period", ToText(definition.Period)),
             ("$target", definition.Target), ("$unit", definition.Unit),
             ("$deadline", definition.Deadline?.ToString(DateFormat, CultureInfo.InvariantCulture)),
-            ("$tracking", ToText(definition.Tracking)));
+            ("$tracking", ToText(definition.Tracking)), ("$weekTargets", definition.WeekTargets.ToString()));
         return inserted > 0;
     }
 
@@ -75,14 +77,14 @@ public sealed class SqliteGoalRepository(SqliteConnectionFactory connections) : 
             connection,
             """
             UPDATE goals SET title = $title, period = $period, target = $target, unit = $unit,
-                deadline = $deadline, tracking = $tracking
+                deadline = $deadline, tracking = $tracking, week_targets = $weekTargets
             WHERE user_id = $user AND id = $id
             """,
             cancellationToken,
             ("$user", connections.UserId), ("$id", definition.Id), ("$title", definition.Title), ("$period", ToText(definition.Period)),
             ("$target", definition.Target), ("$unit", definition.Unit),
             ("$deadline", definition.Deadline?.ToString(DateFormat, CultureInfo.InvariantCulture)),
-            ("$tracking", ToText(definition.Tracking)));
+            ("$tracking", ToText(definition.Tracking)), ("$weekTargets", definition.WeekTargets.ToString()));
     }
 
     public async Task ArchiveAsync(string id, DateOnly day, CancellationToken cancellationToken)
@@ -138,7 +140,10 @@ public sealed class SqliteGoalRepository(SqliteConnectionFactory connections) : 
             Target: reader.GetInt32(5),
             Unit: reader.IsDBNull(6) ? null : reader.GetString(6),
             Deadline: reader.IsDBNull(7) ? null : DateOnly.ParseExact(reader.GetString(7), DateFormat, CultureInfo.InvariantCulture),
-            Tracking: Enum.Parse<GoalTracking>(reader.GetString(8), ignoreCase: true));
+            Tracking: Enum.Parse<GoalTracking>(reader.GetString(8), ignoreCase: true))
+        {
+            WeekTargets = GoalWeekTargets.Parse(reader.GetString(9)),
+        };
     }
 
     private static string ToText<TEnum>(TEnum value) where TEnum : struct, Enum
