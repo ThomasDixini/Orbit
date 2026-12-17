@@ -7,6 +7,7 @@ import {
   AuthGateway,
   AuthSession,
 } from '../../core/auth/auth-gateway';
+import { APP_HOME_ROUTE } from '../../core/auth/auth-guard';
 import { SessionStore } from '../../core/auth/session-store';
 import {
   AccessForm,
@@ -22,9 +23,6 @@ import { ModuleIcon } from '../../components/module-icon/module-icon';
 import { LoginBackdrop } from './login-backdrop/login-backdrop';
 import { LoginDome } from './login-dome/login-dome';
 import { ACCESS_COPY, FAILURE_MESSAGES, STRENGTH_COLORS, STRENGTH_LABELS } from './login-copy';
-
-/** Where a person lands once signed in: the first module. */
-export const APP_HOME_ROUTE = '/routines';
 
 const NO_ERRORS: AccessFormErrors = { name: false, email: false, password: false };
 const EMPTY_BAR = 'rgba(255, 255, 255, 0.08)';
