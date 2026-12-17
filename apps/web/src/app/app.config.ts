@@ -70,9 +70,6 @@ import { PeriodRatesGateway } from './core/finances/period-rates-gateway';
 import { HttpInvestmentsGateway } from './core/finances/http-investments-gateway';
 import { InvestmentsGateway } from './core/finances/investments-gateway';
 import { HttpBillsGateway } from './core/finances/http-bills-gateway';
-import { DemoSinkingFundsGateway } from './core/finances/demo/demo-sinking-funds';
-import { HttpSinkingFundsGateway } from './core/finances/http-sinking-funds-gateway';
-import { SinkingFundsGateway } from './core/finances/sinking-funds-gateway';
 import { DemoJobsGateway } from './core/jobs/demo-jobs-gateway';
 import { HttpJobsGateway } from './core/jobs/http-jobs-gateway';
 import { JobsGateway } from './core/jobs/jobs-gateway';
@@ -133,10 +130,6 @@ export const appConfig: ApplicationConfig = {
       useClass: isDemo ? DemoIncomeSplitGateway : HttpIncomeSplitGateway,
     },
     { provide: BillsGateway, useClass: isDemo ? DemoBillsGateway : HttpBillsGateway },
-    {
-      provide: SinkingFundsGateway,
-      useClass: isDemo ? DemoSinkingFundsGateway : HttpSinkingFundsGateway,
-    },
     {
       provide: InvestmentsGateway,
       useClass: isDemo ? DemoInvestmentsGateway : HttpInvestmentsGateway,

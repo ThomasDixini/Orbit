@@ -53,4 +53,17 @@ public class BillScheduleTests
 
         exception.Message.ShouldContain($"received {count}");
     }
+
+    [Theory]
+    [InlineData(BillRecurrence.EveryTwoMonths, "2027-03-10")]
+    [InlineData(BillRecurrence.EveryThreeMonths, "2027-04-10")]
+    [InlineData(BillRecurrence.EveryFourMonths, "2027-05-10")]
+    [InlineData(BillRecurrence.EverySixMonths, "2027-07-10")]
+    public void Occurrences_EveryFewMonths_SpacesTheDueDates(BillRecurrence recurrence, string second)
+    {
+        var bills = BillSchedule.Occurrences(
+            "b1", BillKind.Payable, "Dog food", "pet", 12000, new DateOnly(2027, 1, 10), recurrence, 2);
+
+        bills[1].DueDate.ShouldBe(DateOnly.ParseExact(second, "yyyy-MM-dd"));
+    }
 }

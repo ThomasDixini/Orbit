@@ -45,9 +45,7 @@ public static class SqlitePersistenceRegistration
         services.AddSingleton<IMoneyTransactionRepository, SqliteMoneyTransactionRepository>();
         services.AddSingleton<ICardPaymentRepository, SqliteCardPaymentRepository>();
         services.AddSingleton<IIncomeSplitRepository, SqliteIncomeSplitRepository>();
-        services.AddSingleton<IIncomeSplitMoveRepository, SqliteIncomeSplitMoveRepository>();
         services.AddSingleton<IBillRepository, SqliteBillRepository>();
-        services.AddSingleton<ISinkingFundRepository, SqliteSinkingFundRepository>();
         services.AddSingleton<INoteRepository, SqliteNoteRepository>();
         services.AddSingleton<IJobApplicationRepository, SqliteJobApplicationRepository>();
         services.AddSingleton<IOwnedSkillRepository, SqliteOwnedSkillRepository>();

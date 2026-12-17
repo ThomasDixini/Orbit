@@ -113,66 +113,6 @@ test.describe('saving the plan', () => {
     await expect(field).toHaveValue('14.03');
     await expect(split.status).toContainText('35.97% left');
   });
-
-  // Its own month (slot +3), so the move does not show in the months the other tests read.
-  test('what is left of a part moves to another for the month, and is undone', async ({ page }) => {
-    await page.clock.setFixedTime(ownMonth(test.info(), FIRST_SLOT + 3));
-    await split.goto();
-    await split.applyTemplate('50 · 30 · 20');
-    await split.baseIncome.fill('1000');
-    await expect(split.status).toHaveText('100% assigned');
-    const saved = page.waitForResponse((response) => response.request().method() === 'PUT');
-    await split.saveButton.click();
-    await saved;
-    await expect(split.saveButton).toBeDisabled();
-
-    await split.comparison.getByRole('button', { name: 'Move what is left of Wants' }).click();
-    await split.comparison.getByLabel('Amount to move (R$)').fill('100');
-    const stored = page.waitForResponse(
-      (response) =>
-        response.url().includes('/api/income-split/moves/') &&
-        response.request().method() === 'PUT',
-    );
-    await split.comparison.getByRole('button', { name: 'Move', exact: true }).click();
-    await stored;
-    await page.reload();
-
-    await expect(split.comparison).toContainText('+R$100.00 moved in');
-    await expect(split.comparison).toContainText('−R$100.00 moved out');
-    await expect(split.comparison).toContainText('Wants → Needs · R$100.00');
-    await split.comparison.getByRole('button', { name: /^Undo move from Wants/ }).click();
-    await expect(split.comparison).not.toContainText('moved in');
-  });
-});
-
-test('spending in a part category shows against what was planned', async ({ page, request }) => {
-  const moment = ownMonth(test.info(), FIRST_SLOT);
-  const categoryName = uniqueName(test.info(), 'Courses');
-  const categoryId = await createFinanceCategory(request, categoryName);
-  const accountName = uniqueName(test.info(), 'Bank');
-  const accountId = await createAccount(request, {
-    name: accountName,
-    kind: 'bankAccount',
-    openingBalanceCents: 0,
-  });
-  await createTransaction(request, {
-    date: isoDayOf(moment, 4),
-    description: 'Course fee',
-    categoryId,
-    accountId,
-    amountCents: -25000,
-  });
-  await page.clock.setFixedTime(moment);
-  await split.goto();
-
-  await split.applyTemplate('50 · 30 · 20');
-  await split.baseIncome.fill('1000');
-  await split.assignCategory('Wants', categoryName);
-
-  const wants = split.comparison.getByRole('listitem').filter({ hasText: 'Wants' });
-  await expect(wants).toContainText('83% used');
-  await expect(wants).toContainText('R$250.00');
-  await expect(wants).toContainText('of R$300.00');
 });
 
 test('a category can be created, renamed and deleted', async ({ page }) => {

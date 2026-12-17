@@ -15,7 +15,7 @@ export interface InvestmentLink {
 
 /**
  * Money that came into (positive) or went out of (negative) an account on a day. It may say where the
- * money went: a sinking fund it was set aside for, or an investment it moved (never both).
+ * money went: an investment it moved.
  */
 export interface Transaction {
   readonly id: string;
@@ -26,8 +26,6 @@ export interface Transaction {
   readonly accountId: string;
   /** Signed amount in cents: positive is income, negative is an expense; never zero. */
   readonly amountCents: number;
-  /** The sinking fund the money was set aside for (going out) or taken from (coming in). */
-  readonly sinkingFundId?: string;
   /** The investment the money bought into (going out) or came from (coming in). */
   readonly investment?: InvestmentLink;
 }

@@ -2,9 +2,9 @@ import { LOCALE_ID, Injectable, inject } from '@angular/core';
 import { Clock } from '../../calendar/clock';
 import { isoDate } from '../../calendar/date-label';
 import { AccountStatement, CardPayment } from '../account-statement';
-import { Bill, BillDraft, BillsAgenda, CardInvoiceDue } from '../bills';
+import { Bill, BillDraft, BillsAgenda, CardInvoiceDue, REPEAT_MONTHS } from '../bills';
 import { Account, FinanceCategory } from '../finance-references';
-import { IncomeSplit, IncomeSplitMove } from '../income-split';
+import { IncomeSplit } from '../income-split';
 import { BalanceEntry, Income, Investment, MonthPrice, Portfolio, Trade } from '../investments';
 import { NetWorthPoint } from '../net-worth';
 import { Transaction } from '../transaction';
@@ -34,7 +34,6 @@ export class DemoFinances {
   payments: CardPayment[];
   bills: Bill[];
   split: IncomeSplit;
-  splitMoves: IncomeSplitMove[] = [];
   investments: Investment[];
   trades: Trade[];
   incomes: Income[];
@@ -129,16 +128,6 @@ export class DemoFinances {
     this.transactions = this.transactions.filter((item) => item.id !== transactionId);
   }
 
-  /**
-   * What the transactions linked to a fund set aside: money going out adds, money coming in takes back.
-   * @example demo.setAsideFor('demo-sinking-vehicle-tax') // 40000
-   */
-  setAsideFor(fundId: string): number {
-    return this.transactions
-      .filter((transaction) => transaction.sinkingFundId === fundId)
-      .reduce((total, transaction) => total - transaction.amountCents, 0);
-  }
-
   private dropMovementOf(transactionId: string): void {
     const movementId = movementIdOf(transactionId);
     this.trades = this.trades.filter((trade) => trade.id !== movementId);
@@ -166,7 +155,7 @@ export class DemoFinances {
         repeat === undefined
           ? undefined
           : { seriesId: billId, recurrence: repeat.kind, number: index + 1, count };
-      const step = repeat?.kind === 'yearly' ? 12 : 1;
+      const step = repeat === undefined ? 1 : REPEAT_MONTHS[repeat.kind];
       const dueDate = dayOfMonth(
         addMonths(draft.dueDate, index * step),
         Number(draft.dueDate.slice(8, 10)),

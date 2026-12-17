@@ -49,7 +49,7 @@ export const LANDING_FEATURES: readonly LandingFeature[] = [
   },
   {
     title: 'Income split',
-    text: 'Set a percentage for each part of your income and compare it with what happened.',
+    text: 'Set a percentage for each part of your income and see what you spent in each category.',
     module: 'Finances',
     icon: 'M12 3v9l7 4M12 3a9 9 0 1 0 9 9',
   },

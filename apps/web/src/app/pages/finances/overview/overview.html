@@ -35,58 +35,6 @@
     </div>
   </section>
 
-  <section class="ui-card card" [attr.aria-label]="'Received and spent' | t">
-    <h2 class="card-title">{{ 'Received and spent · last 6 months' | t }}</h2>
-    <ul class="chart">
-      @for (column of columns(); track column.label + $index) {
-        <li>
-          <button
-            class="column"
-            type="button"
-            [class.selected]="column.isSelected"
-            [class.dimmed]="column.isDimmed"
-            [attr.aria-pressed]="column.isSelected"
-            [attr.aria-label]="column.description | t"
-            (click)="pickMonth($index)"
-          >
-            <span class="bars" aria-hidden="true">
-              <span class="bar income" [style.height.%]="column.incomeHeight"></span>
-              <span class="bar expense" [style.height.%]="column.expenseHeight"></span>
-            </span>
-            <span class="month" aria-hidden="true">{{ column.label | t }}</span>
-          </button>
-        </li>
-      }
-    </ul>
-    @if (monthDetail(); as detail) {
-      <dl class="month-detail" aria-live="polite">
-        <dt class="month-title">{{ detail.title }}</dt>
-        <div>
-          <dt><span class="mark income" aria-hidden="true"></span>{{ 'Received' | t }}</dt>
-          <dd class="ui-tabular">{{ detail.received }}</dd>
-        </div>
-        <div>
-          <dt><span class="mark expense" aria-hidden="true"></span>{{ 'Spent' | t }}</dt>
-          <dd class="ui-tabular">{{ detail.spent }}</dd>
-        </div>
-        <div>
-          <dt>{{ 'Net' | t }}</dt>
-          <dd
-            class="ui-tabular"
-            [class.gain]="detail.netCents > 0"
-            [class.loss]="detail.netCents < 0"
-          >
-            {{ detail.net }}
-          </dd>
-        </div>
-      </dl>
-    } @else {
-      <p class="ui-muted month-hint">
-        {{ 'Click a bar to see that month. Click it again to clear.' | t }}
-      </p>
-    }
-  </section>
-
   <div class="columns">
     <section class="ui-card card" [attr.aria-label]="'Spending by category' | t">
       <h2 class="card-title">
@@ -139,6 +87,58 @@
       }
     </section>
   </div>
+
+  <section class="ui-card card" [attr.aria-label]="'Received and spent' | t">
+    <h2 class="card-title">{{ 'Received and spent · last 6 months' | t }}</h2>
+    <ul class="chart">
+      @for (column of columns(); track column.label + $index) {
+        <li>
+          <button
+            class="column"
+            type="button"
+            [class.selected]="column.isSelected"
+            [class.dimmed]="column.isDimmed"
+            [attr.aria-pressed]="column.isSelected"
+            [attr.aria-label]="column.description | t"
+            (click)="pickMonth($index)"
+          >
+            <span class="bars" aria-hidden="true">
+              <span class="bar income" [style.height.%]="column.incomeHeight"></span>
+              <span class="bar expense" [style.height.%]="column.expenseHeight"></span>
+            </span>
+            <span class="month" aria-hidden="true">{{ column.label | t }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+    @if (monthDetail(); as detail) {
+      <dl class="month-detail" aria-live="polite">
+        <dt class="month-title">{{ detail.title }}</dt>
+        <div>
+          <dt><span class="mark income" aria-hidden="true"></span>{{ 'Received' | t }}</dt>
+          <dd class="ui-tabular">{{ detail.received }}</dd>
+        </div>
+        <div>
+          <dt><span class="mark expense" aria-hidden="true"></span>{{ 'Spent' | t }}</dt>
+          <dd class="ui-tabular">{{ detail.spent }}</dd>
+        </div>
+        <div>
+          <dt>{{ 'Net' | t }}</dt>
+          <dd
+            class="ui-tabular"
+            [class.gain]="detail.netCents > 0"
+            [class.loss]="detail.netCents < 0"
+          >
+            {{ detail.net }}
+          </dd>
+        </div>
+      </dl>
+    } @else {
+      <p class="ui-muted month-hint">
+        {{ 'Click a bar to see that month. Click it again to clear.' | t }}
+      </p>
+    }
+  </section>
 
   <section class="ui-card card" [attr.aria-label]="'Latest transactions' | t">
     <h2 class="card-title">

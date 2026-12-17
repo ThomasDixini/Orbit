@@ -25,7 +25,7 @@ public class BillUseCaseTests
     private readonly TransactionInvestmentMovements _movements = new(new InMemoryInvestmentRepository());
 
     private SaveTransaction SaveTransaction =>
-        new(_transactions, _categories, _accounts, new InMemorySinkingFundRepository(), _movements, _unitOfWork);
+        new(_transactions, _categories, _accounts, _movements, _unitOfWork);
     private SettleBill SettleBill => new(_bills, SaveTransaction, _unitOfWork);
     private ReopenBill ReopenBill => new(_bills, new DeleteTransaction(_transactions, _movements, _unitOfWork), _unitOfWork);
 

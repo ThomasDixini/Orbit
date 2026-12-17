@@ -1,4 +1,3 @@
-import { SAMPLE_OCTOBER } from './fake-finances-gateways';
 import { SAMPLE_SPLIT } from './fake-income-split-gateway';
 import {
   EMPTY_SPLIT,
@@ -8,9 +7,7 @@ import {
   SPLIT_PRESETS,
   incomeReceivedCents,
   incomeReceivedIn,
-  movedCentsOf,
   partCents,
-  partProgress,
   sameSplit,
   splitStatus,
   totalPercent,
@@ -26,11 +23,9 @@ import {
   withoutCategory,
   withoutPart,
 } from './income-split';
-import { IncomeSplitMove } from './income-split';
 import { Transaction } from './transaction';
 
 const FIXED = SAMPLE_SPLIT.parts[0];
-const FUN = SAMPLE_SPLIT.parts[1];
 
 function spend(id: string, categoryId: string, amountCents: number): Transaction {
   return {
@@ -223,52 +218,6 @@ describe('withPreset', () => {
   });
 });
 
-describe('partProgress', () => {
-  it('sums what the expenses of the part categories spent, against its planned share', () => {
-    const progress = partProgress(SAMPLE_SPLIT, [
-      spend('a', 'food', -100000),
-      spend('b', 'food', -50000),
-    ]);
-
-    expect(progress[0]).toMatchObject({
-      plannedCents: 570000,
-      spentCents: 150000,
-      overCents: 0,
-      usedPercent: 26,
-    });
-  });
-
-  it('reports how far spending is past the plan', () => {
-    const progress = partProgress(SAMPLE_SPLIT, [spend('a', 'food', -600000)]);
-
-    expect([progress[0].overCents, progress[0].usedPercent]).toEqual([30000, 105]);
-  });
-
-  it('ignores income and categories no part has', () => {
-    const progress = partProgress(SAMPLE_SPLIT, [
-      spend('a', 'food', 5000),
-      spend('b', 'health', -9000),
-    ]);
-
-    expect(progress.map((item) => item.spentCents)).toEqual([0, 0]);
-  });
-
-  it('reads 0% used for a part with nothing planned', () => {
-    const progress = partProgress(withBaseIncome(SAMPLE_SPLIT, 0), [spend('a', 'food', -100)]);
-
-    expect([progress[0].plannedCents, progress[0].usedPercent]).toEqual([0, 0]);
-  });
-
-  it('tells each part its own spending in the sample month', () => {
-    const progress = partProgress(
-      { ...SAMPLE_SPLIT, parts: [{ ...FUN, categoryIds: ['health'] }] },
-      SAMPLE_OCTOBER,
-    );
-
-    expect(progress[0].spentCents).toBe(5890);
-  });
-});
-
 describe('income read from transactions', () => {
   it('adds up what came in, and what came in under one category', () => {
     const transactions = [
@@ -291,46 +240,5 @@ describe('sameSplit', () => {
       sameSplit(SAMPLE_SPLIT, { ...SAMPLE_SPLIT }),
       sameSplit(SAMPLE_SPLIT, withPercent(SAMPLE_SPLIT, 'fun', 11)),
     ]).toEqual([true, false]);
-  });
-});
-
-const LEISURE_TO_FIXED: IncomeSplitMove = {
-  id: 'm1',
-  month: '2026-10',
-  fromPartId: 'fun',
-  toPartId: 'fixed',
-  amountCents: 20000,
-};
-
-describe('moves between parts', () => {
-  it('adds what a move brought and takes what it took, per part', () => {
-    const moved = ['fixed', 'fun', 'other'].map((id) => movedCentsOf([LEISURE_TO_FIXED], id));
-
-    expect(moved).toEqual([20000, -20000, 0]);
-  });
-
-  it('changes what each part plans this month, and what is left of it', () => {
-    const progress = partProgress(
-      SAMPLE_SPLIT,
-      [spend('market', 'food', -150000)],
-      [LEISURE_TO_FIXED],
-    );
-
-    expect(progress.map((item) => [item.plannedCents, item.movedCents, item.leftCents])).toEqual([
-      [590000, 20000, 440000],
-      [75000, -20000, 75000],
-    ]);
-  });
-
-  it('does not plan below zero when a move takes more than the part had', () => {
-    const tooMuch = { ...LEISURE_TO_FIXED, amountCents: 999999 };
-
-    expect(partProgress(SAMPLE_SPLIT, [], [tooMuch])[1].plannedCents).toBe(0);
-  });
-
-  it('plans the split as it is without moves', () => {
-    expect(partProgress(SAMPLE_SPLIT, []).map((item) => item.plannedCents)).toEqual([
-      570000, 95000,
-    ]);
   });
 });

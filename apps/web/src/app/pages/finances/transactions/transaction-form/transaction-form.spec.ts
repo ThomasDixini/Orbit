@@ -6,7 +6,6 @@ import {
 } from '../../../../core/finances/fake-finances-gateways';
 import { Bill, BillDraft } from '../../../../core/finances/bills';
 import { Transaction, TransactionDraft } from '../../../../core/finances/transaction';
-import { SAMPLE_SINKING_FUND } from '../../../../core/finances/fake-sinking-funds-gateway';
 import { IdGenerator } from '../../../../core/ids/id-generator';
 import { SequentialIdGenerator } from '../../../../core/ids/sequential-id-generator';
 import { BillLink, TransactionForm, TransactionWithNewInvestment } from './transaction-form';
@@ -309,7 +308,6 @@ describe('TransactionForm links', () => {
       ...SAMPLE_FINANCE_CATEGORIES,
       INVESTMENTS_CATEGORY,
     ]);
-    fixture.componentRef.setInput('sinkingFunds', [SAMPLE_SINKING_FUND]);
     fixture.componentRef.setInput('investments', [STOCK]);
     const withNew: TransactionWithNewInvestment[] = [];
     fixture.componentInstance.saveWithNewInvestment.subscribe((request) => withNew.push(request));
@@ -327,24 +325,6 @@ describe('TransactionForm links', () => {
     fixture.detectChanges();
   }
 
-  it('sets an expense aside in the sinking fund picked', () => {
-    const { fixture, saved } = createLinkedForm();
-    fillExpense(fixture, '100');
-    fill(fixture, 'select[name="sinkingFund"]', SAMPLE_SINKING_FUND.id);
-
-    submitButton(fixture).click();
-
-    expect(saved[0].sinkingFundId).toBe(SAMPLE_SINKING_FUND.id);
-  });
-
-  it('says income is taken from a sinking fund', () => {
-    const { fixture } = createLinkedForm();
-
-    clickButton(fixture, 'Income');
-
-    expect(element(fixture).textContent).toContain('Taken from a sinking fund');
-  });
-
   it('asks which investment as soon as an investment category is picked', () => {
     const { fixture } = createLinkedForm();
     fill(fixture, 'input[name="amount"]', '384,50');
@@ -354,18 +334,16 @@ describe('TransactionForm links', () => {
     expect(dialog(fixture)).not.toBeNull();
   });
 
-  it('records the investment linked, in place of a sinking fund', () => {
+  it('records the investment linked', () => {
     const { fixture, saved } = createLinkedForm();
     fillExpense(fixture, '384,50');
-    fill(fixture, 'select[name="sinkingFund"]', SAMPLE_SINKING_FUND.id);
     clickButton(fixture, 'It is an investment');
 
     linkUnits(fixture, '10');
     submitButton(fixture).click();
 
-    expect([dialog(fixture), saved[0].sinkingFundId, saved[0].investment]).toEqual([
+    expect([dialog(fixture), saved[0].investment]).toEqual([
       null,
-      undefined,
       { investmentId: 'petr4', quantityBillionths: 10_000_000_000, unitPriceCents: 3_845 },
     ]);
   });

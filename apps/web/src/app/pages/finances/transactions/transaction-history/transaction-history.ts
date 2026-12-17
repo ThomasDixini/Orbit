@@ -8,7 +8,7 @@ import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 /**
  * The month's transactions grouped by day, each day with its total; a row opens it for editing. A
  * transfer (money that only moved between accounts) shows muted: it is neither income nor an expense.
- * A row also names the sinking fund or investment its money went to.
+ * A row also names the investment its money went to.
  */
 @Component({
   selector: 'app-transaction-history',
@@ -22,7 +22,7 @@ export class TransactionHistory {
   readonly accountNames = input.required<ReadonlyMap<string, string>>();
   /** The categories that only move money. */
   readonly transferIds = input<ReadonlySet<string>>(new Set());
-  /** Sinking fund and investment names by id. */
+  /** Investment names by id. */
   readonly linkNames = input<ReadonlyMap<string, string>>(new Map());
   readonly edit = output<Transaction>();
 
@@ -32,9 +32,9 @@ export class TransactionHistory {
 
   private readonly locale = inject(LOCALE_ID);
 
-  /** The fund or investment the money went to, when the row is linked to one that is known. */
+  /** The investment the money went to, when the row is linked to one that is known. */
   protected linkName(transaction: Transaction): string | undefined {
-    const id = transaction.sinkingFundId ?? transaction.investment?.investmentId;
+    const id = transaction.investment?.investmentId;
     return id === undefined ? undefined : this.linkNames().get(id);
   }
 

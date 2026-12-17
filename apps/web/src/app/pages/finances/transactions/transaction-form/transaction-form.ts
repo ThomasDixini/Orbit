@@ -16,7 +16,6 @@ import {
   isInvestmentCategory,
 } from '../../../../core/finances/finance-references';
 import { Investment, quantityText } from '../../../../core/finances/investments';
-import { SinkingFund } from '../../../../core/finances/sinking-funds';
 import { amountText, isValidAmount, parseAmountCents } from '../../../../core/finances/money';
 import {
   InvestmentLink,
@@ -64,7 +63,7 @@ export interface TransactionWithNewInvestment {
  * Inline form above the transactions list: expense or income, amount, description, category,
  * account and day. Records a new transaction, or edits (and deletes) the one given in `transaction`.
  * A new one can also be paid in installments (it becomes one bill to pay or receive per month) or be
- * linked to an open bill, which it then settles. It can say where the money went: a sinking fund it
+ * linked to an open bill, which it then settles. It can say where the money went: an investment it
  * sets aside for, or an investment it moved (picking an investment category asks which one).
  */
 @Component({
@@ -85,7 +84,6 @@ export class TransactionForm {
   /** The open bills a new transaction can be linked to. */
   readonly openBills = input<readonly Bill[]>([]);
   /** The funds the money can be set aside for. */
-  readonly sinkingFunds = input<readonly SinkingFund[]>([]);
   /** The investments the money can move. */
   readonly investments = input<readonly Investment[]>([]);
   readonly save = output<TransactionDraft>();
@@ -131,7 +129,6 @@ export class TransactionForm {
     () => this.transaction()?.accountId ?? this.defaultAccountId() ?? '',
   );
   protected readonly date = linkedSignal(() => this.transaction()?.date ?? this.defaultDate());
-  protected readonly sinkingFundId = linkedSignal(() => this.transaction()?.sinkingFundId ?? '');
   protected readonly investmentLink = linkedSignal<InvestmentLink | undefined>(
     () => this.transaction()?.investment,
   );
@@ -169,7 +166,7 @@ export class TransactionForm {
     const isBankExpense = stored !== undefined && stored.amountCents < 0;
     return isBankExpense && account?.kind === 'bankAccount' && this.cards().length > 0;
   });
-  /** Money set aside or investments only apply to a single transaction not tied to a bill. */
+  /** Investments only apply to a single transaction not tied to a bill. */
   protected readonly canLink = computed(() => !this.isInstallments() && this.billId() === '');
   protected readonly unsignedCents = computed(() => this.amountCents() ?? 0);
   protected readonly linkedInvestmentName = computed(() => {
@@ -228,7 +225,6 @@ export class TransactionForm {
   protected linkInvestment(choice: InvestmentChoice): void {
     this.investmentLink.set(choice.link);
     this.newInvestment.set(choice.newInvestment);
-    this.sinkingFundId.set('');
     this.isLinkingInvestment.set(false);
   }
 
@@ -295,11 +291,9 @@ export class TransactionForm {
     else this.saveWithNewInvestment.emit({ draft, investment });
   }
 
-  /** At most one of a fund or an investment; an investment wins, as picking one clears the fund. */
-  private links(): Pick<TransactionDraft, 'sinkingFundId' | 'investment'> {
+  private links(): Pick<TransactionDraft, 'investment'> {
     const investment = this.investmentLink();
-    if (investment !== undefined) return { investment };
-    return this.sinkingFundId() === '' ? {} : { sinkingFundId: this.sinkingFundId() };
+    return investment === undefined ? {} : { investment };
   }
 
   protected readonly valueOf = fieldValue;
