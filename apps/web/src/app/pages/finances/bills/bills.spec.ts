@@ -6,10 +6,8 @@ import { FixedClock } from '../../../core/calendar/fixed-clock';
 import { AccountStatementsGateway } from '../../../core/finances/account-statements-gateway';
 import { BillsGateway } from '../../../core/finances/bills-gateway';
 import { FakeAccountStatementsGateway } from '../../../core/finances/fake-account-statements-gateway';
-import { FakeBillsGateway, SAMPLE_BILLS } from '../../../core/finances/fake-bills-gateway';
+import { FakeBillsGateway } from '../../../core/finances/fake-bills-gateway';
 import { FakeFinanceReferencesGateway } from '../../../core/finances/fake-finances-gateways';
-import { FakeSinkingFundsGateway } from '../../../core/finances/fake-sinking-funds-gateway';
-import { SinkingFundsGateway } from '../../../core/finances/sinking-funds-gateway';
 import { FinanceReferencesGateway } from '../../../core/finances/transactions-gateway';
 import { IdGenerator } from '../../../core/ids/id-generator';
 import { SequentialIdGenerator } from '../../../core/ids/sequential-id-generator';
@@ -29,17 +27,15 @@ interface Rendered {
   fixture: ComponentFixture<Bills>;
   bills: FakeBillsGateway;
   statements: FakeAccountStatementsGateway;
-  funds: FakeSinkingFundsGateway;
 }
 
-function render(bills = new FakeBillsGateway(), funds = new FakeSinkingFundsGateway()): Rendered {
+function render(bills = new FakeBillsGateway()): Rendered {
   const statements = new FakeAccountStatementsGateway();
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       { provide: BillsGateway, useValue: bills },
       { provide: AccountStatementsGateway, useValue: statements },
-      { provide: SinkingFundsGateway, useValue: funds },
       { provide: FinanceReferencesGateway, useValue: new FakeFinanceReferencesGateway() },
       { provide: Clock, useValue: new FixedClock(NOW) },
       { provide: IdGenerator, useValue: new SequentialIdGenerator() },
@@ -48,7 +44,7 @@ function render(bills = new FakeBillsGateway(), funds = new FakeSinkingFundsGate
   });
   const fixture = TestBed.createComponent(Bills);
   fixture.detectChanges();
-  return { fixture, bills, statements, funds };
+  return { fixture, bills, statements };
 }
 
 function element(fixture: ComponentFixture<Bills>): HTMLElement {
@@ -259,41 +255,5 @@ describe('To pay & receive page', () => {
     expect(texts(fixture, 'app-load-failed')).toEqual([
       expect.stringContaining("Couldn't load your bills."),
     ]);
-  });
-});
-
-describe('To pay & receive page sinking fund roll', () => {
-  it('reads the bills again once when the roll created some', () => {
-    const funds = new FakeSinkingFundsGateway();
-    funds.billsToRoll = [SAMPLE_BILLS[0]];
-    const bills = new FakeBillsGateway();
-
-    const { fixture } = render(bills, funds);
-    fixture.detectChanges();
-
-    expect(bills.askedDays).toEqual(['2026-11-03', '2026-11-03']);
-  });
-
-  // Regression: the CI run of ThomasDixini/Orbit#118 missed a rolled bill because a parallel test
-  // had rolled it between this page's agenda read and its own roll, which then created none.
-  it('reads the bills again once even when the roll created none, as another client may have', () => {
-    const funds = new FakeSinkingFundsGateway();
-    const bills = new FakeBillsGateway();
-
-    const { fixture } = render(bills, funds);
-    fixture.detectChanges();
-
-    expect(bills.askedDays).toEqual(['2026-11-03', '2026-11-03']);
-  });
-
-  it('does not read the bills again when the roll fails', () => {
-    const bills = new FakeBillsGateway();
-    const funds = new FakeSinkingFundsGateway();
-    funds.failure = new Error('offline');
-
-    const { fixture } = render(bills, funds);
-    fixture.detectChanges();
-
-    expect(bills.askedDays).toEqual(['2026-11-03']);
   });
 });

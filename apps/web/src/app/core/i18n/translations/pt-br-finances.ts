@@ -262,28 +262,6 @@ export const PT_BR_FINANCES: Readonly<Record<string, string>> = {
   'Mark as {verb}': 'Marcar como {verb}',
   'Add an account to record the movement on.': 'Adicione uma conta para registrar a movimentação.',
 
-  // Sinking funds
-  'Sinking funds': 'Fundos de reserva',
-  'New sinking fund': 'Novo fundo de reserva',
-  'Edit sinking fund': 'Editar fundo de reserva',
-  'No sinking funds yet. Add one for a bill you pay from time to time, like a yearly tax.':
-    'Nenhum fundo de reserva ainda. Crie um para uma conta paga de tempos em tempos, como um imposto anual.',
-  'Set aside {amountCents} per month': 'Guardar {amountCents} por mês',
-  'Total to set aside per month: {amountCents}': 'Total a guardar por mês: {amountCents}',
-  'Falls due {date}': 'Vence em {date}',
-  'Delete sinking fund {description}': 'Excluir fundo de reserva {description}',
-  'Could not load the sinking funds.': 'Não foi possível carregar os fundos de reserva.',
-  'Could not save the sinking fund.': 'Não foi possível salvar o fundo de reserva.',
-  'Cost per cycle (R$)': 'Custo por ciclo (R$)',
-  Repeats: 'Repete',
-  'Every few months': 'A cada alguns meses',
-  'Every year on a fixed date': 'Todo ano em data fixa',
-  'Every (months)': 'A cada (meses)',
-  'Next due date': 'Próximo vencimento',
-  'Pick a date that is today or later.': 'Escolha uma data de hoje em diante.',
-  'Month of the year (1-12)': 'Mês do ano (1-12)',
-  'Day of the month': 'Dia do mês',
-
   // Income split
   'Used by transactions and by the parts above': 'Usadas nas transações e nas partes acima',
   'To record transactions, first add a bank account or card in':
@@ -299,28 +277,10 @@ export const PT_BR_FINANCES: Readonly<Record<string, string>> = {
   'No categories yet.': 'Nenhuma categoria ainda.',
   'Base income for the month': 'Renda base do mês',
   'Base income (R$)': 'Renda base (R$)',
-  'Unsaved changes': 'Alterações não salvas',
-  'Planned vs actual · {monthTitle}': 'Planejado x realizado · {monthTitle}',
-  "What was spent comes from the transactions in each part's categories":
-    'O gasto vem das transações das categorias de cada parte',
-  'Add parts to compare them with what you spent.':
-    'Adicione partes para comparar com o que você gastou.',
-  'of {planned}': 'de {planned}',
-  '+{amount} moved in': '+{amount} recebidos',
-  '−{amount} moved out': '−{amount} cedidos',
-  '{amount} left': '{amount} sobrando',
-  'Move what is left of {name}': 'Mover o que sobrou de {name}',
-  'Move money from {name}': 'Mover dinheiro de {name}',
-  'Amount to move (R$)': 'Valor a mover (R$)',
-  'Enter an amount up to {max}, like 200.00.': 'Informe um valor de até {max}, como 200.00.',
   'Move to': 'Mover para',
   Move: 'Mover',
-  'Save the split before moving money between parts.':
-    'Salve a divisão antes de mover dinheiro entre as partes.',
-  'Could not save the move.': 'Não foi possível salvar a movimentação.',
-  'Moved this month': 'Movido neste mês',
-  'Undo move from {from} to {to}': 'Desfazer a movimentação de {from} para {to}',
   Undo: 'Desfazer',
+  'Unsaved changes': 'Alterações não salvas',
   'How your income is split': 'Como sua renda é dividida',
   Free: 'Livre',
   'Start from a template:': 'Comece por um modelo:',

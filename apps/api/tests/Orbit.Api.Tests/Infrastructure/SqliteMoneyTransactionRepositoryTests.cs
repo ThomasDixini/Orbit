@@ -57,25 +57,8 @@ public sealed class SqliteMoneyTransactionRepositoryTests : IAsyncLifetime, IDis
 
         var stored = (await _transactions.FindAsync("tx1", CancellationToken.None))!;
 
-        (stored.Investment, stored.SinkingFundId).ShouldBe((InvestmentLink.Create("petr4", 10_000_000_000, 3845), null));
+        stored.Investment.ShouldBe(InvestmentLink.Create("petr4", 10_000_000_000, 3845));
     }
-
-    [Fact]
-    public async Task ListInSinkingFunds_ReadsOnlyTheUsersLinkedTransactionsAndUnlinkKeepsThem()
-    {
-        await _transactions.SaveAsync(OnDay("plain", 10, 1), CancellationToken.None);
-        await _transactions.SaveAsync(InFund("d1", "ipva"), CancellationToken.None);
-        await _transactions.SaveAsync(InFund("d2", "grooming"), CancellationToken.None);
-
-        await _transactions.UnlinkSinkingFundAsync("grooming", CancellationToken.None);
-
-        var linked = await _transactions.ListInSinkingFundsAsync(CancellationToken.None);
-        linked.Select(transaction => (transaction.Id, transaction.SinkingFundId)).ShouldBe([("d1", "ipva")]);
-        (await _transactions.FindAsync("d2", CancellationToken.None)).ShouldNotBeNull();
-    }
-
-    private static MoneyTransaction InFund(string id, string fundId) =>
-        MoneyTransaction.Create(id, new DateOnly(2026, 10, 2), "Reserve", "food", "credit-card", -10000, sinkingFundId: fundId);
 
     [Fact]
     public async Task ListInMonth_KeepsOnlyTheMonthsDaysFromFirstToLast()

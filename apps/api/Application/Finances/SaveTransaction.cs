@@ -11,7 +11,7 @@ public sealed record InvestmentLinkCommand(string InvestmentId, long? QuantityBi
 
 public sealed record SaveTransactionCommand(
     string Id, DateOnly Date, string Description, string CategoryId, string AccountId, long AmountCents,
-    string? SinkingFundId = null, InvestmentLinkCommand? Investment = null);
+    InvestmentLinkCommand? Investment = null);
 
 /// <summary>
 /// Creates or replaces a transaction; saving the same transaction twice leaves the same state. A transaction
@@ -21,7 +21,6 @@ public sealed class SaveTransaction(
     IMoneyTransactionRepository transactions,
     IFinanceCategoryRepository categories,
     IAccountRepository accounts,
-    ISinkingFundRepository funds,
     TransactionInvestmentMovements movements,
     IUnitOfWork unitOfWork)
 {
@@ -33,10 +32,9 @@ public sealed class SaveTransaction(
     {
         var transaction = MoneyTransaction.Create(
             command.Id, command.Date, command.Description, command.CategoryId, command.AccountId, command.AmountCents,
-            command.SinkingFundId, command.Investment?.ToLink());
+            command.Investment?.ToLink());
         await RequireCategoryAsync(transaction.CategoryId, cancellationToken);
         await RequireAccountAsync(transaction.AccountId, cancellationToken);
-        await RequireFundAsync(transaction.SinkingFundId, cancellationToken);
         await unitOfWork.RunAsync(() => StoreAsync(transaction, cancellationToken), cancellationToken);
         return transaction;
     }
@@ -58,12 +56,5 @@ public sealed class SaveTransaction(
     {
         var account = await accounts.FindAsync(accountId, cancellationToken);
         if (account is null) throw ResourceNotFoundException.For("account", accountId);
-    }
-
-    private async Task RequireFundAsync(string? fundId, CancellationToken cancellationToken)
-    {
-        if (fundId is null) return;
-        var fund = await funds.FindAsync(fundId, cancellationToken);
-        if (fund is null) throw ResourceNotFoundException.For("sinking fund", fundId);
     }
 }

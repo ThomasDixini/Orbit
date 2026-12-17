@@ -5,7 +5,7 @@ import { FixedClock } from '../calendar/fixed-clock';
 import { IdGenerator } from '../ids/id-generator';
 import { SequentialIdGenerator } from '../ids/sequential-id-generator';
 import { FakeFinanceReferencesGateway, FakeTransactionsGateway } from './fake-finances-gateways';
-import { FakeIncomeSplitGateway, SAMPLE_SPLIT } from './fake-income-split-gateway';
+import { FakeIncomeSplitGateway } from './fake-income-split-gateway';
 import { IncomeSplitGateway } from './income-split-gateway';
 import { IncomeSplitStore } from './income-split-store';
 import { Transaction } from './transaction';
@@ -59,19 +59,6 @@ function createStore(
 }
 
 describe('IncomeSplitStore loading', () => {
-  it('loads the saved split, this month and last month', () => {
-    const { store } = createStore();
-
-    expect([
-      store.split(),
-      store.isLoaded(),
-      store.hasChanges(),
-      store.progress()[0].spentCents,
-      store.lastMonthIncomeCents(),
-      store.lastMonthSalaryCents(),
-    ]).toEqual([SAMPLE_SPLIT, true, false, 150000, 970000, 950000]);
-  });
-
   it('offers to try again after a failed load, then loads what was missing', () => {
     const gateway = new FakeIncomeSplitGateway();
     gateway.failure = new Error('offline');
@@ -96,18 +83,6 @@ describe('IncomeSplitStore editing', () => {
       true,
       'balanced',
       [],
-    ]);
-  });
-
-  it('adds a part with the next id and measures it against the month', () => {
-    const { store } = createStore();
-
-    store.addPart();
-    store.assignCategory('id-1', 'food');
-
-    expect([store.split().parts.map((part) => part.id), store.progress()[0].spentCents]).toEqual([
-      ['fixed', 'fun', 'id-1'],
-      0,
     ]);
   });
 
@@ -212,82 +187,5 @@ describe('IncomeSplitStore categories', () => {
       store.split().parts[0].categoryIds,
       store.categories().map((category) => category.id),
     ]).toEqual([['food'], ['food', 'health', 'salary']]);
-  });
-});
-
-const LEISURE_TO_FIXED = {
-  id: 'm1',
-  month: '2026-10',
-  fromPartId: 'fun',
-  toPartId: 'fixed',
-  amountCents: 20000,
-};
-
-describe('IncomeSplitStore moves between parts', () => {
-  it('plans this month with the moves already stored', () => {
-    const gateway = new FakeIncomeSplitGateway();
-    gateway.movesToServe = [LEISURE_TO_FIXED];
-    const { store } = createStore(gateway);
-
-    expect(store.progress().map((item) => item.plannedCents)).toEqual([590000, 75000]);
-  });
-
-  it('shows a move at once and stores it under a generated id for this month', () => {
-    const gateway = new FakeIncomeSplitGateway();
-    const { store } = createStore(gateway);
-
-    store.moveMoney('fun', 'fixed', 20000);
-
-    expect(store.progress().map((item) => item.plannedCents)).toEqual([590000, 75000]);
-    expect(gateway.savedMoves).toEqual([{ ...LEISURE_TO_FIXED, id: 'id-1' }]);
-  });
-
-  it('takes the move back and says so when it cannot be stored', () => {
-    const gateway = new FakeIncomeSplitGateway();
-    const { store, errors } = createStore(gateway);
-    gateway.failure = new Error('offline');
-
-    store.moveMoney('fun', 'fixed', 20000);
-
-    expect([store.moves(), store.hasMoveFailed(), errors.errors.length]).toEqual([[], true, 1]);
-  });
-
-  it('puts the money back when a move is undone, and removes it from the API', () => {
-    const gateway = new FakeIncomeSplitGateway();
-    gateway.movesToServe = [LEISURE_TO_FIXED];
-    const { store } = createStore(gateway);
-
-    store.undoMove('m1');
-
-    expect([store.moves(), gateway.removedMoves]).toEqual([[], ['m1']]);
-  });
-
-  it('restores the move and says so when it cannot be undone', () => {
-    const gateway = new FakeIncomeSplitGateway();
-    gateway.movesToServe = [LEISURE_TO_FIXED];
-    const { store } = createStore(gateway);
-    gateway.failure = new Error('offline');
-
-    store.undoMove('m1');
-
-    expect([store.moves(), store.hasMoveFailed()]).toEqual([[LEISURE_TO_FIXED], true]);
-  });
-
-  it('ignores a move that points at a part the plan no longer has', () => {
-    const gateway = new FakeIncomeSplitGateway();
-    gateway.movesToServe = [{ ...LEISURE_TO_FIXED, fromPartId: 'gone' }];
-    const { store } = createStore(gateway);
-
-    expect(store.progress().map((item) => item.plannedCents)).toEqual([570000, 95000]);
-  });
-
-  it('leaves the page loaded when the moves cannot be read', () => {
-    const gateway = new FakeIncomeSplitGateway();
-    const { store } = createStore(gateway);
-    gateway.failure = new Error('offline');
-
-    store.undoMove('unknown');
-
-    expect(store.isLoaded()).toBe(true);
   });
 });

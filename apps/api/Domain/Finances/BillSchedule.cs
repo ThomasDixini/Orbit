@@ -44,7 +44,17 @@ public static class BillSchedule
     }
 
     private static DateOnly DueDateOf(DateOnly first, BillRecurrence recurrence, int steps) =>
-        recurrence == BillRecurrence.Yearly ? first.AddYears(steps) : first.AddMonths(steps);
+        first.AddMonths(steps * MonthsBetween(recurrence));
+
+    private static int MonthsBetween(BillRecurrence recurrence) => recurrence switch
+    {
+        BillRecurrence.EveryTwoMonths => 2,
+        BillRecurrence.EveryThreeMonths => 3,
+        BillRecurrence.EveryFourMonths => 4,
+        BillRecurrence.EverySixMonths => 6,
+        BillRecurrence.Yearly => 12,
+        _ => 1,
+    };
 
     private static void RequireCount(int count)
     {

@@ -4,7 +4,14 @@ import { parseIsoDate } from '../calendar/date-label';
 export type BillKind = 'payable' | 'receivable';
 
 /** How a bill repeats once created; each occurrence is a bill of its own. */
-export type BillRecurrence = 'monthly' | 'yearly' | 'installments';
+export type BillRecurrence =
+  | 'monthly'
+  | 'everyTwoMonths'
+  | 'everyThreeMonths'
+  | 'everyFourMonths'
+  | 'everySixMonths'
+  | 'yearly'
+  | 'installments';
 
 /** When a bill was paid or received, and the account the money left or reached. */
 export interface BillSettlement {
@@ -97,6 +104,10 @@ export const MAX_DESCRIPTION_LENGTH = 80;
 /** Counts a repeat starts at, by kind. */
 export const DEFAULT_REPEAT_COUNTS: Readonly<Record<BillRecurrence, number>> = {
   monthly: 12,
+  everyTwoMonths: 12,
+  everyThreeMonths: 12,
+  everyFourMonths: 12,
+  everySixMonths: 10,
   yearly: 5,
   installments: 6,
 };
@@ -105,9 +116,34 @@ export const DEFAULT_REPEAT_COUNTS: Readonly<Record<BillRecurrence, number>> = {
 export const REPEAT_OPTIONS: readonly { value: BillRecurrence | 'none'; label: string }[] = [
   { value: 'none', label: 'Does not repeat' },
   { value: 'monthly', label: 'Every month' },
+  { value: 'everyTwoMonths', label: 'Every 2 months' },
+  { value: 'everyThreeMonths', label: 'Every 3 months' },
+  { value: 'everyFourMonths', label: 'Every 4 months' },
+  { value: 'everySixMonths', label: 'Every 6 months' },
   { value: 'yearly', label: 'Every year' },
   { value: 'installments', label: 'Monthly installments' },
 ];
+
+const SERIES_NAMES: Readonly<Record<BillRecurrence, string>> = {
+  monthly: 'Monthly',
+  everyTwoMonths: 'Every 2 months',
+  everyThreeMonths: 'Every 3 months',
+  everyFourMonths: 'Every 4 months',
+  everySixMonths: 'Every 6 months',
+  yearly: 'Yearly',
+  installments: 'Installment',
+};
+
+/** Months from one occurrence to the next. */
+export const REPEAT_MONTHS: Readonly<Record<BillRecurrence, number>> = {
+  monthly: 1,
+  everyTwoMonths: 2,
+  everyThreeMonths: 3,
+  everyFourMonths: 4,
+  everySixMonths: 6,
+  yearly: 12,
+  installments: 1,
+};
 
 const MS_PER_DAY = 86_400_000;
 
@@ -208,7 +244,7 @@ export function dueLabel(dueDate: string, today: string): string {
  */
 export function seriesLabel(series: BillSeries | undefined): string | undefined {
   if (series === undefined) return undefined;
-  const name = series.recurrence === 'installments' ? 'Installment' : repeatName(series.recurrence);
+  const name = SERIES_NAMES[series.recurrence];
   return `${name} ${series.number}/${series.count}`;
 }
 
@@ -218,10 +254,6 @@ export function seriesLabel(series: BillSeries | undefined): string | undefined 
  */
 export function isValidRepeatCount(count: number): boolean {
   return Number.isInteger(count) && count >= MIN_REPEAT_COUNT && count <= MAX_REPEAT_COUNT;
-}
-
-function repeatName(recurrence: BillRecurrence): string {
-  return recurrence === 'yearly' ? 'Yearly' : 'Monthly';
 }
 
 function plural(days: number): string {

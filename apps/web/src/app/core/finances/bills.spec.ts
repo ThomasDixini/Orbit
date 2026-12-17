@@ -122,6 +122,17 @@ describe('seriesLabel', () => {
   });
 });
 
+describe('seriesLabel every few months', () => {
+  it.each([
+    ['everyTwoMonths', 'Every 2 months 1/12'],
+    ['everyThreeMonths', 'Every 3 months 1/12'],
+    ['everyFourMonths', 'Every 4 months 1/12'],
+    ['everySixMonths', 'Every 6 months 1/12'],
+  ] as const)('names %s', (recurrence, label) => {
+    expect(seriesLabel({ seriesId: 'a', recurrence, number: 1, count: 12 })).toBe(label);
+  });
+});
+
 describe('isValidRepeatCount', () => {
   it.each([
     [1, false],

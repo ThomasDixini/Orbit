@@ -9,8 +9,6 @@ import { BillsGateway } from '../../../core/finances/bills-gateway';
 import { namesById } from '../../../core/finances/finance-references';
 import { Investment } from '../../../core/finances/investments';
 import { InvestmentsGateway } from '../../../core/finances/investments-gateway';
-import { SinkingFund } from '../../../core/finances/sinking-funds';
-import { SinkingFundsGateway } from '../../../core/finances/sinking-funds-gateway';
 import { IdGenerator } from '../../../core/ids/id-generator';
 import { Transaction, TransactionDraft } from '../../../core/finances/transaction';
 import { groupByDay } from '../../../core/finances/transaction-days';
@@ -65,7 +63,6 @@ export class Transactions {
   private readonly ids = inject(IdGenerator);
   private readonly errorHandler = inject(ErrorHandler);
   private readonly translator = inject(Translator);
-  private readonly fundsGateway = inject(SinkingFundsGateway);
   private readonly investmentsGateway = inject(InvestmentsGateway);
 
   protected readonly categories = this.store.categories;
@@ -83,19 +80,11 @@ export class Transactions {
   protected readonly openBills = signal<readonly Bill[]>([]);
   /** What the last installment purchase or settled bill came to, shown until the person moves on. */
   protected readonly billsNotice = signal<{ text: string; count?: number } | undefined>(undefined);
-  /** The funds and investments a transaction can say its money went to. */
-  protected readonly sinkingFunds = signal<readonly SinkingFund[]>([]);
+  /** The investments a transaction can say its money went to. */
   protected readonly investments = signal<readonly Investment[]>([]);
-  /** Fund and investment names by id, so a row can say where its money went. */
+  /** Investment names by id, so a row can say where its money went. */
   protected readonly linkNames = computed(
-    () =>
-      new Map([
-        ...this.sinkingFunds().map((fund): [string, string] => [fund.id, fund.description]),
-        ...this.investments().map((investment): [string, string] => [
-          investment.id,
-          investment.name,
-        ]),
-      ]),
+    () => new Map(this.investments().map((investment) => [investment.id, investment.name])),
   );
   /** Says where a transaction dated in another month went, since it does not show in this one. */
   protected readonly savedElsewhere = signal<string | undefined>(undefined);
@@ -275,10 +264,6 @@ export class Transactions {
 
   private loadLinkTargets(): void {
     const today = isoDate(this.clock.now());
-    this.fundsGateway.list(today).subscribe({
-      next: (overview) => this.sinkingFunds.set(overview.funds),
-      error: (error: unknown) => this.errorHandler.handleError(error),
-    });
     this.investmentsGateway.portfolio(today).subscribe({
       next: (portfolio) => this.investments.set(portfolio.lines.map((line) => line.investment)),
       error: (error: unknown) => this.errorHandler.handleError(error),

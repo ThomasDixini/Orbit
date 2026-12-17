@@ -7,9 +7,7 @@ import {
   FakeTransactionsGateway,
 } from '../../../core/finances/fake-finances-gateways';
 import { FakeIncomeSplitGateway } from '../../../core/finances/fake-income-split-gateway';
-import { FakeSinkingFundsGateway } from '../../../core/finances/fake-sinking-funds-gateway';
 import { IncomeSplitGateway } from '../../../core/finances/income-split-gateway';
-import { SinkingFundsGateway } from '../../../core/finances/sinking-funds-gateway';
 import { Transaction } from '../../../core/finances/transaction';
 import {
   FinanceReferencesGateway,
@@ -52,7 +50,6 @@ function render(
   TestBed.configureTestingModule({
     providers: [
       { provide: IncomeSplitGateway, useValue: split },
-      { provide: SinkingFundsGateway, useValue: new FakeSinkingFundsGateway() },
       { provide: TransactionsGateway, useValue: transactions },
       { provide: FinanceReferencesGateway, useValue: references },
       { provide: Clock, useValue: new FixedClock(HALLOWEEN) },
@@ -107,21 +104,6 @@ describe('Income split page', () => {
       texts(fixture, 'app-split-overview .status'),
       saveButton(fixture).disabled,
     ]).toEqual([['5700.00', '950.00'], ['30% left · R$2,850.00 with no destination'], true]);
-  });
-
-  it('lists the sinking funds under the planned vs actual', () => {
-    const fixture = render();
-
-    expect(texts(fixture, 'app-sinking-fund-list .description')).toEqual(['IPVA']);
-  });
-
-  it('compares each part with what its categories spent this month', () => {
-    const fixture = render();
-
-    expect([
-      texts(fixture, 'app-plan-vs-actual .status'),
-      texts(fixture, 'app-plan-vs-actual h2'),
-    ]).toEqual([['26% used', '0% used'], ['Planned vs actual · October 2026']]);
   });
 
   it('offers last month income as the base, and the salary alone', () => {
@@ -258,59 +240,6 @@ describe('Income split page', () => {
       ['5700.00', '950.00', '2850.00'],
       ['950.00', '2850.00'],
     ]);
-  });
-
-  it('moves what is left of a part to another for this month', () => {
-    const gateway = new FakeIncomeSplitGateway();
-    const fixture = render(gateway);
-    click(fixture, '[aria-label="Move what is left of Leisure"]', 'Move');
-
-    type(fixture, 'app-part-move-form input[name="moveAmount"]', '200');
-    element(fixture)
-      .querySelector('app-part-move-form form')!
-      .dispatchEvent(new SubmitEvent('submit', { cancelable: true }));
-    fixture.detectChanges();
-
-    expect([
-      gateway.savedMoves,
-      texts(fixture, '.move-item'),
-      texts(fixture, 'app-plan-vs-actual .extra'),
-    ]).toEqual([
-      [
-        {
-          id: 'id-1',
-          month: '2026-10',
-          fromPartId: 'fun',
-          toPartId: 'fixed',
-          amountCents: 20000,
-        },
-      ],
-      ['Leisure → Fixed costs · R$200.00 Undo'],
-      ['+R$200.00 moved in R$4,400.00 left Move', '−R$200.00 moved out R$750.00 left Move'],
-    ]);
-  });
-
-  it('undoes a move from the list of the month', () => {
-    const gateway = new FakeIncomeSplitGateway();
-    gateway.movesToServe = [
-      { id: 'm1', month: '2026-10', fromPartId: 'fun', toPartId: 'fixed', amountCents: 20000 },
-    ];
-    const fixture = render(gateway);
-
-    click(fixture, '[aria-label="Undo move from Leisure to Fixed costs"]', 'Undo');
-
-    expect([gateway.removedMoves, texts(fixture, '.move-item')]).toEqual([['m1'], []]);
-  });
-
-  it('asks to save the split before moving money when it has changes', () => {
-    const fixture = render();
-
-    type(fixture, 'input[name="baseIncome"]', '9000');
-
-    expect([
-      texts(fixture, 'app-plan-vs-actual .note'),
-      element(fixture).querySelector('[aria-label^="Move what is left of"]'),
-    ]).toEqual([['Save the split before moving money between parts.'], null]);
   });
 
   it('creates a category and lists it for the parts', () => {

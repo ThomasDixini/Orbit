@@ -1,4 +1,4 @@
-import { Component, LOCALE_ID, computed, effect, inject, signal } from '@angular/core';
+import { Component, LOCALE_ID, computed, inject, signal } from '@angular/core';
 import { LoadFailed } from '../../../components/load-failed/load-failed';
 import { PageHeading } from '../../../components/page-heading/page-heading';
 import { CardPaymentDraft } from '../../../core/finances/account-statement';
@@ -16,7 +16,6 @@ import {
 import { BillsStore } from '../../../core/finances/bills-store';
 import { namesById } from '../../../core/finances/finance-references';
 import { formatMoney } from '../../../core/finances/money';
-import { SinkingFundsStore } from '../../../core/finances/sinking-funds-store';
 import { BillForm } from './bill-form/bill-form';
 import { BillGroup } from './bill-group/bill-group';
 import { SettleForm } from './settle-form/settle-form';
@@ -36,21 +35,18 @@ const CLOSED: Panel = { kind: 'closed' };
 /**
  * To pay & receive: bills and card invoices by due date (overdue, due in the next days, later) and the
  * ones settled recently. Adds, edits and deletes bills, marks them paid or received, and pays card
- * invoices from a bank account. Opening it also rolls the sinking funds that fall due into bills (the
- * funds themselves are managed on the Income split page).
+ * invoices from a bank account.
  */
 @Component({
   selector: 'app-finances-bills',
   imports: [TranslatePipe, PageHeading, LoadFailed, BillForm, SettleForm, PaymentForm, BillGroup],
-  providers: [BillsStore, SinkingFundsStore],
+  providers: [BillsStore],
   templateUrl: './bills.html',
   styleUrl: './bills.css',
 })
 export class Bills {
   private readonly store = inject(BillsStore);
-  private readonly sinkingFunds = inject(SinkingFundsStore);
   private readonly locale = inject(LOCALE_ID);
-  private hasRefreshedAfterRoll = false;
 
   protected readonly today = this.store.today;
   protected readonly groups = this.store.groups;
@@ -88,10 +84,6 @@ export class Bills {
       ? this.accounts().find((account) => account.id === panel.invoice.cardId)
       : undefined;
   });
-
-  constructor() {
-    effect(() => this.refreshAgendaOnceBillsWereRolled());
-  }
 
   protected open(panel: Panel): void {
     this.panel.set(panel);
@@ -145,15 +137,6 @@ export class Bills {
 
   protected reload(): void {
     this.store.reload();
-  }
-
-  // The roll creates bills on the server after the agenda may already have loaded. Its answer alone
-  // cannot tell whether the agenda missed any: when another tab, device or test rolled the same funds
-  // between the agenda read and this roll, the bills exist but this roll created none.
-  private refreshAgendaOnceBillsWereRolled(): void {
-    if (this.hasRefreshedAfterRoll || !this.sinkingFunds.hasRolled()) return;
-    this.hasRefreshedAfterRoll = true;
-    this.store.refreshAgenda();
   }
 
   private billOfPanel(): Bill | undefined {

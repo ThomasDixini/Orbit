@@ -11,4 +11,16 @@ public enum BillRecurrence
 
     /// <summary>Every month for a fixed number of installments, each of the same amount.</summary>
     Installments,
+
+    /// <summary>Every two months, on the day of the first due date.</summary>
+    EveryTwoMonths,
+
+    /// <summary>Every three months, on the day of the first due date.</summary>
+    EveryThreeMonths,
+
+    /// <summary>Every four months, on the day of the first due date.</summary>
+    EveryFourMonths,
+
+    /// <summary>Every six months, on the day of the first due date.</summary>
+    EverySixMonths,
 }

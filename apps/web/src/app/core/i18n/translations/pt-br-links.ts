@@ -1,23 +1,9 @@
 /**
- * Brazilian Portuguese for transactions linked to a sinking fund or an investment: deposits into a fund,
- * the closure asked when a fund falls due and the dialog that picks the investment a transaction moved,
+ * Brazilian Portuguese for transactions linked to an investment: the dialog that picks the investment a transaction moved,
  * keyed by the English text.
  */
 export const PT_BR_LINKS: Readonly<Record<string, string>> = {
-  // Sinking funds: deposits and closures
-  'Set aside {depositedCents} of {savedCents} expected':
-    'Guardou {depositedCents} de {savedCents} esperados',
-  'Bill {amountCents}': 'Conta de {amountCents}',
-  '{amountCents} behind what was expected': '{amountCents} abaixo do esperado',
-  'Cycle that ended': 'Ciclo encerrado',
-  'The bill due {date} left {surplusCents} beyond its cost.':
-    'A conta que venceu em {date} deixou {surplusCents} além do custo.',
-  'Start from zero': 'Começar do zero',
-  'Carry {surplusCents} into the next cycle': 'Levar {surplusCents} para o próximo ciclo',
   // Transaction form
-  'Set aside in a sinking fund': 'Guardado em um fundo de reserva',
-  'Taken from a sinking fund': 'Retirado de um fundo de reserva',
-  'No sinking fund': 'Nenhum fundo de reserva',
   'It is an investment': 'É um investimento',
   'Not an investment': 'Não é um investimento',
   'Change investment': 'Trocar investimento',

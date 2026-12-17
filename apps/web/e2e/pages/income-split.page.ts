@@ -1,13 +1,11 @@
 import { Locator, Page } from '@playwright/test';
 
-/** Page object for the Finances Income split page: base income, bar, parts, comparison, categories. */
 export class IncomeSplitPage {
   readonly title: Locator;
   readonly saveButton: Locator;
   readonly baseIncome: Locator;
   readonly status: Locator;
   readonly parts: Locator;
-  readonly comparison: Locator;
   readonly categories: Locator;
 
   constructor(private readonly page: Page) {
@@ -16,7 +14,6 @@ export class IncomeSplitPage {
     this.baseIncome = page.getByLabel('Base income (R$)');
     this.status = page.getByRole('status').filter({ hasText: /assigned|left|over/ });
     this.parts = page.getByRole('region', { name: 'Your parts' });
-    this.comparison = page.getByRole('region', { name: /^Planned vs actual/ });
     this.categories = page.getByRole('region', { name: 'Categories' });
   }
 

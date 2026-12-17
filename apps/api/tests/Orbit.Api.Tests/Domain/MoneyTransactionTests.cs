@@ -63,15 +63,6 @@ public class MoneyTransactionTests
     }
 
     [Fact]
-    public void Create_RejectsAFundAndAnInvestmentTogether()
-    {
-        var exception = Should.Throw<DomainRuleException>(() => MoneyTransaction.Create(
-            "tx1", Day, "Broker", "food", "checking", -100, "ipva", InvestmentLink.Create("petr4", null, null)));
-
-        exception.Message.ShouldContain("\"ipva\"");
-    }
-
-    [Fact]
     public void Create_RejectsAnIdTooLongForTheInvestmentMovement()
     {
         var id = new string('a', MoneyTransaction.MaxLinkedIdLength + 1);
@@ -80,14 +71,6 @@ public class MoneyTransactionTests
             id, Day, "Broker", "food", "checking", -100, investment: InvestmentLink.Create("rdb", null, null));
 
         Should.Throw<DomainRuleException>(create).Message.ShouldContain($"at most {MoneyTransaction.MaxLinkedIdLength}");
-    }
-
-    [Theory]
-    [InlineData(-40000, 40000)]
-    [InlineData(5000, -5000)]
-    public void SinkingFundCents_SetsAsideMoneyGoingOutAndTakesBackMoneyComingIn(long amountCents, long fundCents)
-    {
-        Groceries(amountCents).SinkingFundCents.ShouldBe(fundCents);
     }
 
     [Fact]

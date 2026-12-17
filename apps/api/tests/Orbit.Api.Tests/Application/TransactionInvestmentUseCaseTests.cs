@@ -28,7 +28,7 @@ public class TransactionInvestmentUseCaseTests
 
     private TransactionInvestmentMovements Movements => new(_investments);
     private SaveTransaction SaveTransaction =>
-        new(_transactions, _categories, _accounts, new InMemorySinkingFundRepository(), Movements, _unitOfWork);
+        new(_transactions, _categories, _accounts, Movements, _unitOfWork);
     private DeleteTransaction DeleteTransaction => new(_transactions, Movements, _unitOfWork);
 
     private static SaveTransactionCommand Move(

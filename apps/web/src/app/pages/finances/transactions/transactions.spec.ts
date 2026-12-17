@@ -7,12 +7,7 @@ import { provideRouter } from '@angular/router';
 import { Clock } from '../../../core/calendar/clock';
 import { FakeBillsGateway } from '../../../core/finances/fake-bills-gateway';
 import { FakeInvestmentsGateway } from '../../../core/finances/fake-investments-gateway';
-import {
-  FakeSinkingFundsGateway,
-  SAMPLE_SINKING_FUND,
-} from '../../../core/finances/fake-sinking-funds-gateway';
 import { InvestmentsGateway } from '../../../core/finances/investments-gateway';
-import { SinkingFundsGateway } from '../../../core/finances/sinking-funds-gateway';
 import { BillsGateway } from '../../../core/finances/bills-gateway';
 import { FinanceReferencesStore } from '../../../core/finances/finance-references-store';
 import { Account, FinanceCategory } from '../../../core/finances/finance-references';
@@ -64,7 +59,6 @@ function render(
       { provide: AccountStatementsGateway, useValue: new FakeAccountStatementsGateway() },
       { provide: FinanceReferencesGateway, useValue: references },
       { provide: BillsGateway, useValue: bills },
-      { provide: SinkingFundsGateway, useValue: new FakeSinkingFundsGateway() },
       { provide: InvestmentsGateway, useValue: investments },
       { provide: Clock, useValue: new FixedClock(HALLOWEEN) },
       { provide: IdGenerator, useValue: new SequentialIdGenerator() },
@@ -295,21 +289,6 @@ describe('Transactions page', () => {
       bills.settled.map((item) => [item.billId, item.settlement.date]),
       texts(fixture, 'form'),
     ]).toEqual([[['rent', '2026-10-31']], []]);
-  });
-
-  it('sets a transaction aside in a sinking fund and names the fund on its row', () => {
-    const gateway = new FakeTransactionsGateway();
-    const fixture = render(gateway);
-    click(fixture, 'button', 'New transaction');
-    fillForm(fixture);
-    setField(element(fixture).querySelector('select[name="sinkingFund"]')!, 'ipva', 'change');
-
-    click(fixture, 'button[type="submit"]', 'Add transaction');
-
-    expect([gateway.saved[0].sinkingFundId, texts(fixture, '.link')]).toEqual([
-      SAMPLE_SINKING_FUND.id,
-      [SAMPLE_SINKING_FUND.description],
-    ]);
   });
 
   it('creates the investment a transaction bought into before recording the transaction', () => {

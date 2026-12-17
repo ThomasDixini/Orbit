@@ -100,8 +100,8 @@ export const PT_BR_LANDING: Readonly<Record<string, string>> = {
   // Finances section
   'See where every real goes, and how much it earns.':
     'Veja para onde vai cada real, e quanto ele rende.',
-  'Decide how to split your income, for example 50% fixed expenses, 30% investments and 10% studies, and compare what was planned with what really happened. Accounts, cards, bills and investments live in the same panel.':
-    'Decida como dividir sua renda, por exemplo 50% despesas fixas, 30% investimentos e 10% estudos, e compare o planejado com o que realmente aconteceu. Contas, cartões, contas a pagar e investimentos ficam no mesmo painel.',
+  'Decide how to split your income, for example 50% fixed expenses, 30% investments and 10% studies, and see how much you spent in each category. Accounts, cards, bills and investments live in the same panel.':
+    'Decida como dividir sua renda, por exemplo 50% despesas fixas, 30% investimentos e 10% estudos, e veja quanto gastou em cada categoria. Contas, cartões, contas a pagar e investimentos ficam no mesmo painel.',
   'What came in and what went out, by account, card and category':
     'O que entrou e o que saiu, por conta, cartão e categoria',
   'Bills to pay and to receive, with a warning for what is late':
@@ -129,8 +129,8 @@ export const PT_BR_LANDING: Readonly<Record<string, string>> = {
   'Goals that make sense': 'Metas que fazem sentido',
   'By frequency or by target, over any period, with progress in one tap.':
     'Por frequência ou por objetivo, em qualquer período, com progresso em um toque.',
-  'Set a percentage for each part of your income and compare it with what happened.':
-    'Defina percentuais para cada parte da renda e compare com o real.',
+  'Set a percentage for each part of your income and see what you spent in each category.':
+    'Defina percentuais para cada parte da renda e veja o gasto por categoria.',
   'Spending and income': 'Gastos e recebimentos',
   'A history of transactions filtered by type, account, card and category.':
     'Histórico de transações com filtros por tipo, conta, cartão e categoria.',

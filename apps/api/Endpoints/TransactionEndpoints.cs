@@ -15,19 +15,19 @@ public sealed record InvestmentLinkBody(string InvestmentId, long? QuantityBilli
 /// <summary>Body of <c>PUT /transactions/{transactionId}</c>; the id comes from the route.</summary>
 public sealed record SaveTransactionRequest(
     DateOnly Date, string Description, string CategoryId, string AccountId, long AmountCents,
-    string? SinkingFundId = null, InvestmentLinkBody? Investment = null)
+    InvestmentLinkBody? Investment = null)
 {
     public SaveTransactionCommand ToCommand(string transactionId) =>
-        new(transactionId, Date, Description, CategoryId, AccountId, AmountCents, SinkingFundId, Investment?.ToCommand());
+        new(transactionId, Date, Description, CategoryId, AccountId, AmountCents, Investment?.ToCommand());
 }
 
 public sealed record TransactionResponse(
     string Id, DateOnly Date, string Description, string CategoryId, string AccountId, long AmountCents,
-    string? SinkingFundId, InvestmentLinkBody? Investment)
+    InvestmentLinkBody? Investment)
 {
     public static TransactionResponse From(MoneyTransaction transaction) =>
         new(transaction.Id, transaction.Date, transaction.Description, transaction.CategoryId,
-            transaction.AccountId, transaction.AmountCents, transaction.SinkingFundId,
+            transaction.AccountId, transaction.AmountCents,
             InvestmentLinkBody.From(transaction.Investment));
 }
 
