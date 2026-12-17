@@ -7,13 +7,13 @@ import {
   provideRouter,
 } from '@angular/router';
 import { DEMO_STORAGE_KEY } from '../finances/demo/demo-mode';
-import { authGuard } from './auth-guard';
+import { authGuard, signedOutGuard } from './auth-guard';
 import { fakeSession } from './fake-auth-gateway';
 import { SessionStore } from './session-store';
 
-function runGuard(): unknown {
+function runGuard(guard = authGuard): unknown {
   return TestBed.runInInjectionContext(() =>
-    authGuard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
+    guard({} as ActivatedRouteSnapshot, {} as RouterStateSnapshot),
   );
 }
 
@@ -42,5 +42,23 @@ describe('authGuard', () => {
     localStorage.setItem(DEMO_STORAGE_KEY, 'on');
 
     expect(runGuard()).toBe(true);
+  });
+});
+
+describe('signedOutGuard', () => {
+  beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([])] }));
+
+  afterEach(() => TestBed.inject(SessionStore).end());
+
+  it('shows the screen to someone who is not signed in', () => {
+    expect(runGuard(signedOutGuard)).toBe(true);
+  });
+
+  it('sends a signed-in person straight to the app, so nothing asks them to sign in again', () => {
+    TestBed.inject(SessionStore).start(fakeSession(), true);
+
+    const result = runGuard(signedOutGuard);
+
+    expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toBe('/routines');
   });
 });

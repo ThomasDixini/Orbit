@@ -1,11 +1,16 @@
-import { authGuard } from './core/auth/auth-guard';
+import { authGuard, signedOutGuard } from './core/auth/auth-guard';
 import { Routes } from '@angular/router';
 import { Landing } from './pages/landing/landing';
 import { Login } from './pages/login/login';
 
 export const routes: Routes = [
   { path: '', component: Landing, title: 'Orbit' },
-  { path: 'login', component: Login, title: 'Sign in · Orbit' },
+  {
+    path: 'login',
+    canActivate: [signedOutGuard],
+    component: Login,
+    title: 'Sign in · Orbit',
+  },
   {
     path: 'routines',
     canActivate: [authGuard],

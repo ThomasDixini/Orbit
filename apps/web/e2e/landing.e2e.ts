@@ -9,6 +9,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('landing page', () => {
+  test.use({ signedIn: false });
+
   test('presents the project', async () => {
     await expect(landing.headline).toContainText('Your routine');
     await expect(landing.headline).toContainText('your money');
@@ -68,5 +70,15 @@ test.describe('module wheel', () => {
     await page.keyboard.press('Enter');
 
     await expect(landing.activeModuleName).toHaveText('Finances');
+  });
+});
+
+test.describe('signed in', () => {
+  test('"Sign in" goes straight to the app, without asking for the password again', async ({
+    page,
+  }) => {
+    await landing.signInLinks.first().click();
+
+    await expect(page).toHaveURL('/routines');
   });
 });

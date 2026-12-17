@@ -2,7 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { FakeAuthGateway, provideFakeAuthGateway } from '../../core/auth/fake-auth-gateway';
 import { SESSION_STORAGE_KEY, SessionStore } from '../../core/auth/session-store';
-import { APP_HOME_ROUTE, Login } from './login';
+import { APP_HOME_ROUTE } from '../../core/auth/auth-guard';
+import { Login } from './login';
 
 let gateway: FakeAuthGateway;
 let sessions: SessionStore;
