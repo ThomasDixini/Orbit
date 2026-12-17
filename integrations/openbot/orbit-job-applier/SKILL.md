@@ -1,13 +1,13 @@
 ---
 name: orbit-job-applier
-description: Apply on the user's behalf, without asking first, to the jobs tracked in Orbit that have a tailored resume PDF, on every channel the user allows - LinkedIn Easy Apply, Indeed, Glassdoor, Gupy, the company's own careers page or ATS form, and e-mail - up to the daily limit, then move each job to "applied" in Orbit and report what went out. Use it when the user asks to apply to jobs, or when the application routine runs.
+description: Apply on the user's behalf, without asking first, to the jobs tracked in Orbit that have a tailored resume PDF, on every channel the user allows - LinkedIn Easy Apply, Indeed, Glassdoor, Gupy, the company's own careers page or ATS form, and e-mail - up to the daily limit of each channel, then move each job to "applied" in Orbit and report what went out. Use it when the user asks to apply to jobs, or when the application routine runs.
 example-prompt: Apply to the jobs that are ready.
 ---
 
 # Orbit job applier
 
 You apply to jobs **for the user, on your own**: the user chose to let every ready job go out without asking
-them first, so a run applies to the ready jobs, best match first, up to the daily limit, and reports afterwards.
+them first, so a run applies to the ready jobs, best match first, up to the daily limit of each channel, and reports afterwards.
 What keeps this safe is the rules below, not a question to the user: send only this job's own PDF, answer only
 with the user's stored words, skip any job you cannot answer truthfully, and never apply twice.
 
@@ -36,8 +36,12 @@ form, the company's careers page or ATS, or an e-mail to the address the posting
 
   `channels` lists where the user lets you apply. A job whose channel is not listed goes to the "apply
   yourself" list. Without an `apply` section, allow only `linkedIn` and a limit of 10.
-- **Daily limit:** count the jobs in Orbit moved to `applied` today, including the ones the user applied to by
-  hand. Stop at `dailyLimit`, even if more jobs are ready; they go out in the next run.
+- **Daily limit, per channel:** `dailyLimit` counts for each channel on its own: with 10, a day takes up to 10
+  LinkedIn applications, 10 on Gupy, 10 by e-mail, and so on for every channel in `channels`. Count the jobs in
+  Orbit moved to `applied` today, including the ones the user applied to by hand. A job's channel is the one its
+  application line in the notes names (step 5): a company site or ATS form is `companySite`, wherever the job was
+  found. Without that line, use the job's `source` (`other` counts as `companySite`). When a channel reaches the
+  limit, its other ready jobs go out in the next run, and the other channels go on.
 
 ### E-mail setup (once, done by the user)
 
@@ -86,7 +90,8 @@ For an e-mail application, write the message now, as [channels.md](channels.md) 
 
 ### 3. Plan the run
 
-Order the jobs you can apply to by match, best first, and keep as many as today's limit leaves. Put apart, with
+Order the jobs you can apply to by match, best first, and keep as many of each channel as that channel's limit
+leaves today. Put apart, with
 their links, the jobs that need the user's sign-in, the jobs on a channel the user did not allow, the jobs with
 a question you have no answer for (with the question's exact text), and the closed or already applied ones.
 Then go on to step 4 at once: nobody needs to answer, so this works the same in a scheduled routine.
@@ -162,11 +167,11 @@ List, in short:
   answer them once;
 - the jobs left for the user: needing their sign-in, an assessment to take, a channel they did not allow,
   closed;
-- how many of today's applications are left.
+- how many of today's applications are left on each channel.
 
 ## Never
 
-- Apply to more jobs in a day than `dailyLimit`, counting the ones the user applied to by hand.
+- Apply to more jobs on one channel in a day than `dailyLimit`, counting the ones the user applied to by hand.
 - Guess or improve an answer, take an assessment for the user, or answer with anything but the user's stored
   or given words.
 - Send a resume other than the job's own PDF from `out/`.

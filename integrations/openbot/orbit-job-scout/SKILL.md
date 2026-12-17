@@ -96,8 +96,8 @@ the file is missing, show the user this example, ask for their values, and write
   Give `company` when the slug is not the company's name.
 - `browser.sites`: the sites the user chose for the browser search. Visit only those.
 - `funnel`: which mapped jobs also go to the funnel (see step 6).
-- `apply`: where the `orbit-job-applier` skill may apply, and how many applications a day. This skill does not
-  read it.
+- `apply`: where the `orbit-job-applier` skill may apply, and how many applications a day on each channel.
+  This skill does not read it.
 - `followup`: when the `orbit-job-followup` skill follows up a quiet application, and when it gives up. This skill
   does not read it.
 
@@ -271,7 +271,7 @@ The user chose to have the whole flow run on its own, so a scout run goes on by 
 
 1. **Resumes:** run the `orbit-resume-tailor` skill for each job you put in the funnel in this run, best match
    first. It writes the .docx and the PDF.
-2. **Applications:** run the `orbit-job-applier` skill. It applies to the ready jobs up to the daily limit.
+2. **Applications:** run the `orbit-job-applier` skill. It applies to the ready jobs up to the daily limit of each channel.
 3. **Referrals:** run the `orbit-job-referral` skill for the jobs that got an application in this run, if the
    skill is installed in this agent.
 
