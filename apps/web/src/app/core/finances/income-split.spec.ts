@@ -16,6 +16,7 @@ import {
   withCategoryIn,
   withName,
   shownPercent,
+  spendingBySplit,
   withNextColor,
   withPartCents,
   withPercent,
@@ -240,5 +241,24 @@ describe('sameSplit', () => {
       sameSplit(SAMPLE_SPLIT, { ...SAMPLE_SPLIT }),
       sameSplit(SAMPLE_SPLIT, withPercent(SAMPLE_SPLIT, 'fun', 11)),
     ]).toEqual([true, false]);
+  });
+});
+
+describe('spendingBySplit', () => {
+  it('adds up each part against its share, and what no part has, ignoring income', () => {
+    const spending = spendingBySplit(SAMPLE_SPLIT, [
+      spend('market', 'food', -30_000),
+      spend('lunch', 'food', -4_000),
+      spend('refund', 'food', 1_000),
+      spend('dentist', 'health', -5_000),
+    ]);
+
+    expect(spending).toEqual({
+      parts: [
+        { id: 'fixed', name: 'Fixed costs', plannedCents: 570_000, spentCents: 34_000 },
+        { id: 'fun', name: 'Leisure', plannedCents: 95_000, spentCents: 0 },
+      ],
+      outsideCents: 5_000,
+    });
   });
 });

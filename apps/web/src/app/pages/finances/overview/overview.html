@@ -35,58 +35,36 @@
     </div>
   </section>
 
-  <div class="columns">
-    <section class="ui-card card" [attr.aria-label]="'Spending by category' | t">
-      <h2 class="card-title">
-        {{ 'Spending by category · {monthName}' | t: { monthName: spendingMonthName() } }}
-      </h2>
-      @if (spending().length > 0) {
-        <ul class="list">
-          @for (line of spending(); track line.name) {
-            <li class="spend">
-              <span class="spend-text">
-                <span>{{ line.name | t }}</span>
-                <span class="ui-tabular">{{ money(line.cents) }} · {{ line.percent }}%</span>
-              </span>
-              <span class="track" aria-hidden="true">
-                <span class="fill" [style.width.%]="line.percent"></span>
-              </span>
-            </li>
-          }
-        </ul>
-      } @else if (isLoaded()) {
-        <p class="ui-muted empty">
-          @if (isCurrentSpending()) {
-            {{ 'Nothing spent this month yet.' | t }}
-          } @else {
-            {{ 'Nothing spent in {monthName}.' | t: { monthName: spendingMonthName() } }}
-          }
-        </p>
-      }
-    </section>
+  <section class="ui-card card" [attr.aria-label]="'Spending by income split' | t">
+    <h2 class="card-title">
+      {{ 'Spending by income split · {monthName}' | t: { monthName: spendingMonthName() } }}
+    </h2>
+    @if (isLoaded()) {
+      <app-split-chart [spending]="spending()" />
+    }
+  </section>
 
-    <section class="ui-card card" [attr.aria-label]="'Upcoming' | t">
-      <h2 class="card-title">
-        <span>{{ 'Upcoming' | t }}</span>
-        <a class="see-all" routerLink="/finances/bills">{{ 'To pay & receive' | t }}</a>
-      </h2>
-      @if (dues().length > 0) {
-        <ul class="list">
-          @for (item of dues(); track item.key) {
-            <li class="row">
-              <span class="text">
-                <span class="description">{{ item.description }}</span>
-                <span class="detail">{{ dueText(item) | t }}</span>
-              </span>
-              <span class="amount ui-tabular">{{ dueAmount(item) | t }}</span>
-            </li>
-          }
-        </ul>
-      } @else if (isLoaded()) {
-        <p class="ui-muted empty">{{ 'Nothing to pay or receive.' | t }}</p>
-      }
-    </section>
-  </div>
+  <section class="ui-card card" [attr.aria-label]="'Upcoming' | t">
+    <h2 class="card-title">
+      <span>{{ 'Upcoming' | t }}</span>
+      <a class="see-all" routerLink="/finances/bills">{{ 'To pay & receive' | t }}</a>
+    </h2>
+    @if (dues().length > 0) {
+      <ul class="list">
+        @for (item of dues(); track item.key) {
+          <li class="row">
+            <span class="text">
+              <span class="description">{{ item.description }}</span>
+              <span class="detail">{{ dueText(item) | t }}</span>
+            </span>
+            <span class="amount ui-tabular">{{ dueAmount(item) | t }}</span>
+          </li>
+        }
+      </ul>
+    } @else if (isLoaded()) {
+      <p class="ui-muted empty">{{ 'Nothing to pay or receive.' | t }}</p>
+    }
+  </section>
 
   <section class="ui-card card" [attr.aria-label]="'Received and spent' | t">
     <h2 class="card-title">{{ 'Received and spent · last 6 months' | t }}</h2>

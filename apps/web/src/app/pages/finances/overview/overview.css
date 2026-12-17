@@ -69,12 +69,6 @@
   color: var(--color-mint);
 }
 
-.columns {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
-  gap: 24px;
-}
-
 .chart {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -207,31 +201,11 @@
   gap: 12px;
 }
 
-.spend {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.spend-text,
 .row {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-}
-
-.track {
-  height: 6px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.fill {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: var(--color-mint);
 }
 
 .text {
@@ -277,9 +251,5 @@
 
   .card {
     padding: 16px;
-  }
-
-  .columns {
-    grid-template-columns: minmax(0, 1fr);
   }
 }

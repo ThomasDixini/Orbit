@@ -1,0 +1,36 @@
+@if (columns().length === 0) {
+  <p class="ui-muted empty">
+    {{ 'No income split yet.' | t }}
+    <a routerLink="/finances/income-split">{{ 'Set up your income split' | t }}</a>
+  </p>
+} @else {
+  <p class="legend">
+    <span><span class="mark planned" aria-hidden="true"></span>{{ 'Defined' | t }}</span>
+    <span><span class="mark spent" aria-hidden="true"></span>{{ 'Spent' | t }}</span>
+  </p>
+  <ul class="parts">
+    @for (column of columns(); track column.id) {
+      <li class="part">
+        <span class="bars" aria-hidden="true">
+          <span class="bar planned" [style.height.%]="column.plannedHeight"></span>
+          <span class="bar spent" [style.height.%]="column.spentHeight"></span>
+        </span>
+        <span class="name">{{ column.name }}</span>
+        <span class="figure ui-tabular">{{ column.spent }}</span>
+        <span class="detail ui-tabular">{{ 'of {planned}' | t: { planned: column.planned } }}</span>
+        <span class="detail ui-tabular" [class.over]="column.isOver">
+          @if (column.isOver) {
+            ⚠ {{ 'Over by {amount}' | t: { amount: column.difference } }}
+          } @else {
+            {{ '{amount} left' | t: { amount: column.difference } }}
+          }
+        </span>
+      </li>
+    }
+  </ul>
+}
+@if (outside(); as amount) {
+  <p class="ui-muted outside">
+    {{ 'Spent outside the split: {amount}' | t: { amount: amount } }}
+  </p>
+}

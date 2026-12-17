@@ -10,6 +10,7 @@ import { OverviewStore } from '../../../core/finances/overview-store';
 import { formatBalance, formatMoney, formatSignedMoney } from '../../../core/finances/money';
 import { Transaction } from '../../../core/finances/transaction';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
+import { SplitChart } from './split-chart/split-chart';
 
 /** One month of the chart with the bar heights worked out. */
 interface FlowColumn {
@@ -33,13 +34,13 @@ interface MonthDetail {
 
 /**
  * Finances overview: where the money stands (balances, open invoices, this month), received against
- * spent over six months, spending by category, the latest transactions and what is due next. A month
+ * spent over six months, spending against the income split, the latest transactions and what is due next. A month
  * of the chart can be picked, as on the investments charts: its figures show under the chart and the
- * spending by category follows it.
+ * spending against the split follows it.
  */
 @Component({
   selector: 'app-finances-overview',
-  imports: [TranslatePipe, PageHeading, LoadFailed, RouterLink],
+  imports: [TranslatePipe, PageHeading, LoadFailed, RouterLink, SplitChart],
   providers: [OverviewStore],
   templateUrl: './overview.html',
   styleUrl: './overview.css',
@@ -65,18 +66,15 @@ export class Overview {
     this.store.flow().map((month, index) => this.column(month, index)),
   );
   protected readonly monthDetail = computed(() => this.describePickedMonth());
-  /** The month the spending by category shows: the one picked, or the current one. */
+  /** The month the spending by income split shows: the one picked, or the current one. */
   private readonly spendingIndex = computed(
     () => this.pickedIndex() ?? this.store.months.length - 1,
   );
   protected readonly spending = computed(
-    () => this.store.spendingByMonth()[this.spendingIndex()] ?? [],
+    () => this.store.splitByMonth()[this.spendingIndex()] ?? { parts: [], outsideCents: 0 },
   );
   protected readonly spendingMonthName = computed(() =>
     this.monthName(this.store.months[this.spendingIndex()], 'MMMM'),
-  );
-  protected readonly isCurrentSpending = computed(
-    () => this.spendingIndex() === this.store.months.length - 1,
   );
   protected readonly inAccounts = computed(() =>
     this.show(formatBalance(this.store.totals().bankBalanceCents, this.locale)),
