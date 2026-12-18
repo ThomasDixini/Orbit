@@ -93,6 +93,9 @@ class FakePage:
     def title(self) -> str:
         return "Apply"
 
+    def wait_for_load_state(self, state: str) -> None:
+        return None
+
     def goto(self, address: str, wait_until: str) -> None:
         self.visited.append(address)
 
@@ -144,7 +147,37 @@ class DescribeTests(unittest.TestCase):
         self.assertEqual(apply_browser.describe(entry(1, tag="button", kind="", label="Next")), '[1] button "Next"')
 
 
+class RedirectingFrame(FakeFrame):
+    """A frame that is destroyed by a redirect for the first reads."""
+
+    def __init__(self, failures: int, message: str = "Execution context was destroyed") -> None:
+        super().__init__([entry(1)])
+        self.failures = failures
+        self.message = message
+
+    def evaluate(self, script: str, start: int) -> list[dict[str, Any]]:
+        if self.failures > 0:
+            self.failures -= 1
+            raise RuntimeError(self.message)
+        return super().evaluate(script, start)
+
+
 class SnapshotTests(unittest.TestCase):
+    def test_retries_while_the_page_is_redirecting(self) -> None:
+        text = apply_browser.snapshot(FakePage([RedirectingFrame(failures=2)]))
+
+        self.assertEqual(text.splitlines()[1], '[1] input text "Name"')
+
+    def test_gives_up_when_the_page_never_settles(self) -> None:
+        page = FakePage([RedirectingFrame(failures=apply_browser.SNAPSHOT_ATTEMPTS)])
+
+        self.assertRaisesRegex(RuntimeError, "destroyed", apply_browser.snapshot, page)
+
+    def test_does_not_retry_another_error(self) -> None:
+        frame = RedirectingFrame(failures=1, message="boom")
+
+        self.assertRaisesRegex(RuntimeError, "boom", apply_browser.snapshot, FakePage([frame]))
+
     def test_numbers_controls_on_across_frames(self) -> None:
         first = FakeFrame([entry(1), entry(2)])
         second = FakeFrame([entry(3, tag="button", kind="submit", label="Send")])
@@ -276,6 +309,21 @@ class StartTests(unittest.TestCase):
     def test_says_so_when_no_browser_is_installed(self) -> None:
         with mock.patch.dict(apply_browser.os.environ, {}, clear=True), self.assertRaisesRegex(BrowserError, "No Edge"):
             apply_browser.find_browser(("missing.exe",))
+
+
+class OutputTests(unittest.TestCase):
+    def test_writes_accents_to_a_console_that_cannot(self) -> None:
+        raw = io.BytesIO()
+        console = io.TextIOWrapper(raw, encoding="cp1252", errors="strict")
+
+        apply_browser.use_utf8_output(console)
+        console.write("Currículo ⚠")
+        console.flush()
+
+        self.assertEqual(raw.getvalue().decode("utf-8"), "Currículo ⚠")
+
+    def test_leaves_a_stream_that_cannot_be_reconfigured(self) -> None:
+        self.assertIsNone(apply_browser.use_utf8_output(object()))
 
 
 class CommandLineTests(unittest.TestCase):
