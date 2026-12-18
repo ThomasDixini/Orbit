@@ -120,13 +120,13 @@ class ResumePdfsTests(unittest.TestCase):
 
     def test_refuses_a_path_outside_out(self) -> None:
         for argument in ("secrets.pdf", "../secrets.pdf", str(self.root / "secrets.pdf")):
-            with self.subTest(argument=argument), self.assertRaises(BrowserError):
-                ResumePdfs(self.root).file(argument)
+            with self.subTest(argument=argument):
+                self.assertRaises(BrowserError, ResumePdfs(self.root).file, argument)
 
     def test_refuses_what_is_not_a_pdf_or_does_not_exist(self) -> None:
         for argument in ("out/notes.txt", "out/missing.pdf"):
-            with self.subTest(argument=argument), self.assertRaises(BrowserError):
-                ResumePdfs(self.root).file(argument)
+            with self.subTest(argument=argument):
+                self.assertRaises(BrowserError, ResumePdfs(self.root).file, argument)
 
 
 class DescribeTests(unittest.TestCase):
@@ -168,8 +168,7 @@ class ControlTests(unittest.TestCase):
         self.assertIs(apply_browser.control(page, 4), wanted)
 
     def test_asks_for_a_new_snapshot_when_the_control_is_gone(self) -> None:
-        with self.assertRaisesRegex(BrowserError, "new snapshot"):
-            apply_browser.control(FakePage(), 4)
+        self.assertRaisesRegex(BrowserError, "new snapshot", apply_browser.control, FakePage(), 4)
 
 
 class ActionTests(unittest.TestCase):
@@ -186,8 +185,9 @@ class ActionTests(unittest.TestCase):
     def test_fill_never_types_into_a_password(self) -> None:
         field = FakeLocator(kind="password")
 
-        with self.assertRaisesRegex(BrowserError, "password"):
-            apply_browser.do_fill(self.page_with(field), 1, "secret")
+        page = self.page_with(field)
+
+        self.assertRaisesRegex(BrowserError, "password", apply_browser.do_fill, page, 1, "secret")
 
         self.assertEqual(field.done, [])
 
@@ -251,19 +251,21 @@ class StartTests(unittest.TestCase):
         ):
             answer = apply_browser.start(launch=launched.append, running=lambda: next(states))
 
+        command = next(iter(launched), [""])
         self.assertEqual(
-            (answer.startswith("opened"), launched[0][0], f"--remote-debugging-port={apply_browser.DEBUG_PORT}" in launched[0]),
+            (answer.startswith("opened"), command[0], f"--remote-debugging-port={apply_browser.DEBUG_PORT}" in command),
             (True, "edge.exe", True),
         )
 
     def test_gives_up_when_the_window_never_answers(self) -> None:
-        with tempfile.TemporaryDirectory() as folder, mock.patch.object(
-            apply_browser, "PROFILE_FOLDER", Path(folder)
-        ), mock.patch.object(apply_browser, "find_browser", return_value="edge.exe"), mock.patch.object(
-            apply_browser, "START_TIMEOUT_SECONDS", 0
-        ):
-            with self.assertRaisesRegex(BrowserError, "did not open"):
-                apply_browser.start(launch=lambda command: None, running=lambda: False)
+        folder = self.enterContext(tempfile.TemporaryDirectory())
+        self.enterContext(mock.patch.object(apply_browser, "PROFILE_FOLDER", Path(folder)))
+        self.enterContext(mock.patch.object(apply_browser, "find_browser", return_value="edge.exe"))
+        self.enterContext(mock.patch.object(apply_browser, "START_TIMEOUT_SECONDS", 0))
+
+        self.assertRaisesRegex(
+            BrowserError, "did not open", apply_browser.start, lambda command: None, lambda: False
+        )
 
     def test_finds_the_browser_named_by_the_environment(self) -> None:
         with tempfile.NamedTemporaryFile(suffix=".exe") as exe, mock.patch.dict(
@@ -300,16 +302,15 @@ class CommandLineTests(unittest.TestCase):
 
         self.run_command(["upload", "2", "out/cv.pdf"], FakePage([FakeFrame([], field)]))
 
-        self.assertEqual(field.done[0][0], "files")
+        self.assertEqual([kind for kind, _ in field.done], ["files"])
 
     def test_refuses_an_upload_of_another_file(self) -> None:
-        with self.assertRaises(BrowserError):
-            self.run_command(["upload", "2", "../cv.pdf"], FakePage())
+        self.assertRaises(BrowserError, self.run_command, ["upload", "2", "../cv.pdf"], FakePage())
 
     def test_asks_for_the_number_and_the_value(self) -> None:
         for argv in (["click"], ["click", "abc"], ["fill", "3"]):
-            with self.subTest(argv=argv), self.assertRaises(BrowserError):
-                self.run_command(argv, FakePage())
+            with self.subTest(argv=argv):
+                self.assertRaises(BrowserError, self.run_command, argv, FakePage())
 
     def test_runs_fill_select_open_snapshot_and_read(self) -> None:
         field = FakeLocator()
@@ -338,11 +339,10 @@ class CommandLineTests(unittest.TestCase):
         self.assertEqual((code, "run `start` first" in output.getvalue()), (2, True))
 
     def test_says_so_when_playwright_is_not_installed(self) -> None:
-        with mock.patch.object(apply_browser, "is_running", return_value=True), mock.patch.dict(
-            "sys.modules", {"playwright": None, "playwright.sync_api": None}
-        ), self.assertRaisesRegex(BrowserError, "pip install playwright"):
-            with apply_browser.attached():
-                pass
+        self.enterContext(mock.patch.object(apply_browser, "is_running", return_value=True))
+        self.enterContext(mock.patch.dict("sys.modules", {"playwright": None, "playwright.sync_api": None}))
+
+        self.assertRaisesRegex(BrowserError, "pip install playwright", apply_browser.attached().__enter__)
 
     def test_main_start_prints_the_answer(self) -> None:
         output = io.StringIO()
