@@ -37,6 +37,7 @@ from typing import Any
 DEBUG_PORT = 9333
 START_TIMEOUT_SECONDS = 20
 READ_LIMIT = 6000
+SNAPSHOT_ATTEMPTS = 4
 RESUME_FOLDER_VARIABLE = "ORBIT_RESUME_DIR"
 BROWSER_VARIABLE = "ORBIT_BROWSER_EXE"
 DEFAULT_RESUME_FOLDER = Path.home() / "OpenBot" / "Shared" / "resume"
@@ -127,11 +128,27 @@ def describe(entry: dict[str, Any]) -> str:
     return f'[{entry["ref"]}] {kind} "{entry["label"]}"' + (f" ({', '.join(notes)})" if notes else "")
 
 
-def snapshot(page: Any) -> str:
-    """The page's address and title, then every control with its number, across the page's frames."""
+def collect(page: Any) -> list[dict[str, Any]]:
+    """Every control of every frame, numbered from 1."""
     entries: list[dict[str, Any]] = []
     for frame in page.frames:
         entries += frame.evaluate(SNAPSHOT_SCRIPT, len(entries) + 1)
+    return entries
+
+
+def snapshot(page: Any) -> str:
+    """The page's address and title, then every control with its number, across the page's frames.
+
+    A page that is still redirecting destroys the frame mid-read, so the read waits for it to settle and retries.
+    """
+    for attempt in range(SNAPSHOT_ATTEMPTS):
+        page.wait_for_load_state("domcontentloaded")
+        try:
+            entries = collect(page)
+            break
+        except Exception as error:  # Playwright raises its own Error type, which this script does not import
+            if "context was destroyed" not in str(error) or attempt == SNAPSHOT_ATTEMPTS - 1:
+                raise
     lines = [f"{page.url} | {page.title()}"] + [describe(entry) for entry in entries]
     return "\n".join(lines if entries else lines + ["(nothing to click or fill here)"])
 
@@ -303,5 +320,16 @@ def main(argv: list[str], pdfs: ResumePdfs) -> int:
     return 0
 
 
+def use_utf8_output(stream: Any = None) -> None:
+    """Makes the output UTF-8: a Windows console would fail on the accents of a page or a file name.
+
+    >>> use_utf8_output()
+    """
+    stream = stream or sys.stdout
+    if hasattr(stream, "reconfigure"):
+        stream.reconfigure(encoding="utf-8")
+
+
 if __name__ == "__main__":
+    use_utf8_output()
     sys.exit(main(sys.argv[1:], ResumePdfs.from_environment()))
