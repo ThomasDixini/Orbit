@@ -236,12 +236,12 @@ def start(launch: Callable[[list[str]], None] = subprocess.Popen, running: Calla
 @contextmanager
 def attached() -> Iterator[Any]:
     """The newest tab of the running window, through Playwright."""
+    if not is_running():
+        raise BrowserError("The browser is not open: run `start` first.")
     try:
         from playwright.sync_api import sync_playwright
     except ImportError as error:
         raise BrowserError("Playwright is missing: run `pip install playwright`.") from error
-    if not is_running():
-        raise BrowserError("The browser is not open: run `start` first.")
     with sync_playwright() as playwright:
         browser = playwright.chromium.connect_over_cdp(endpoint())
         pages = browser.contexts[0].pages

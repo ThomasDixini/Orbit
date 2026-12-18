@@ -337,6 +337,13 @@ class CommandLineTests(unittest.TestCase):
 
         self.assertEqual((code, "run `start` first" in output.getvalue()), (2, True))
 
+    def test_says_so_when_playwright_is_not_installed(self) -> None:
+        with mock.patch.object(apply_browser, "is_running", return_value=True), mock.patch.dict(
+            "sys.modules", {"playwright": None, "playwright.sync_api": None}
+        ), self.assertRaisesRegex(BrowserError, "pip install playwright"):
+            with apply_browser.attached():
+                pass
+
     def test_main_start_prints_the_answer(self) -> None:
         output = io.StringIO()
 
