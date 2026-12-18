@@ -1,0 +1,307 @@
+"""A browser the applier can attach files with: the agent's own browser cannot fill a file field.
+
+The OpenBot browser clicks and types but has no command to choose a file, so a resume PDF could never be
+uploaded. This script drives a real Edge (or Chrome) window instead, through Playwright, with a profile folder
+of its own. The user signs in to LinkedIn, Indeed, Gupy... in that window once; the sessions stay in the profile.
+
+Usage, one command at a time, each printing plain text:
+    python apply_browser.py start                      # opens the window (signed-in profile) if it is not open
+    python apply_browser.py open https://...           # goes to a page, then lists what can be used on it
+    python apply_browser.py snapshot                   # lists the fields and buttons, each with a number
+    python apply_browser.py fill 7 "Ana Lima"          # types into field 7
+    python apply_browser.py select 9 "Brasil"          # picks an option of the list 9
+    python apply_browser.py click 12                   # clicks button, link, checkbox or radio 12
+    python apply_browser.py upload 4 "out/Ana Lima - Acme - li-1.pdf"   # attaches the PDF to file field 4
+    python apply_browser.py read                       # the text of the page, to read messages and questions
+    python apply_browser.py stop                       # closes the window
+
+The numbers belong to the latest snapshot: after a page changes, take a new one. `upload` also works on a
+button that opens the file dialog ("Upload resume"). Only a PDF inside `out/` of the resume folder
+(`~/OpenBot/Shared/resume`, or ORBIT_RESUME_DIR) can be attached, and password fields are never touched: the
+user types those. Needs `pip install playwright`; no browser download, it uses the one already installed.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import subprocess
+import sys
+import time
+import urllib.request
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any
+
+DEBUG_PORT = 9333
+START_TIMEOUT_SECONDS = 20
+READ_LIMIT = 6000
+RESUME_FOLDER_VARIABLE = "ORBIT_RESUME_DIR"
+BROWSER_VARIABLE = "ORBIT_BROWSER_EXE"
+DEFAULT_RESUME_FOLDER = Path.home() / "OpenBot" / "Shared" / "resume"
+PROFILE_FOLDER = Path.home() / "OpenBot" / "Shared" / "browser-profile"
+BROWSER_PATHS = (
+    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+    r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+    r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+)
+REF_ATTRIBUTE = "data-orbit-ref"
+
+# Marks every visible control with a number and describes it. File fields count even when the site hides them
+# behind a styled button, and a password field is listed without its value so the agent never reads it.
+SNAPSHOT_SCRIPT = """(start) => {
+  const found = [];
+  const selector = 'input,textarea,select,button,a[href],[role=button],[role=checkbox],[role=radio],[role=combobox]';
+  let next = start;
+  for (const element of document.querySelectorAll(selector)) {
+    const box = element.getBoundingClientRect();
+    const isFile = element.type === 'file';
+    const shown = box.width > 0 && box.height > 0 && getComputedStyle(element).visibility !== 'hidden';
+    if (element.type === 'hidden' || (!shown && !isFile)) continue;
+    const named = (element.labels && element.labels[0] && element.labels[0].innerText)
+      || element.getAttribute('aria-label') || element.placeholder || element.innerText || element.name || '';
+    element.setAttribute('data-orbit-ref', String(next));
+    found.push({
+      ref: next, tag: element.tagName.toLowerCase(), type: element.type || element.getAttribute('role') || '',
+      label: named.trim().replace(/\\s+/g, ' ').slice(0, 80),
+      value: element.type === 'password' ? '' : String(element.value || '').slice(0, 60),
+      checked: element.checked === true, disabled: element.disabled === true, required: element.required === true,
+    });
+    next += 1;
+  }
+  return found;
+}"""
+
+
+class BrowserError(Exception):
+    """Something the agent asked for cannot be done; the message says what to do instead."""
+
+
+class ResumePdfs:
+    """The PDFs the browser may attach: only the ones in `out/` of the resume folder.
+
+    The path comes from an agent, so it must not reach any other file on the PC.
+    """
+
+    def __init__(self, root: Path) -> None:
+        self._out = (root.expanduser() / "out").resolve()
+
+    @classmethod
+    def from_environment(cls) -> ResumePdfs:
+        """The folder named by ORBIT_RESUME_DIR, or the shared OpenBot resume folder."""
+        return cls(Path(os.environ.get(RESUME_FOLDER_VARIABLE) or DEFAULT_RESUME_FOLDER))
+
+    def file(self, argument: str) -> Path:
+        """The PDF an argument names, which must exist inside `out/`.
+
+        >>> ResumePdfs(Path("resume")).file("../secrets.txt")  # doctest: +ELLIPSIS
+        Traceback (most recent call last):
+        apply_browser.BrowserError: Only a PDF inside ... can be attached, received "../secrets.txt"
+        """
+        path = (self._out.parent / argument).resolve()
+        if not path.is_relative_to(self._out) or path.suffix.lower() != ".pdf" or not path.is_file():
+            raise BrowserError(f'Only a PDF inside "{self._out}" can be attached, received "{argument}"')
+        return path
+
+
+def describe(entry: dict[str, Any]) -> str:
+    """One line for a control the snapshot found: its number, what it is and what it holds.
+
+    >>> describe({"ref": 3, "tag": "input", "type": "text", "label": "Phone", "value": "", "checked": False,
+    ...           "disabled": False, "required": True})
+    '[3] input text "Phone" (required)'
+    """
+    kind = f"{entry['tag']} {entry['type']}".strip() if entry["type"] else entry["tag"]
+    notes = [
+        text
+        for text, applies in (
+            (f"value: {entry['value']}", bool(entry["value"]) and entry["type"] != "file"),
+            ("checked", entry["checked"]),
+            ("disabled", entry["disabled"]),
+            ("required", entry["required"]),
+        )
+        if applies
+    ]
+    return f'[{entry["ref"]}] {kind} "{entry["label"]}"' + (f" ({', '.join(notes)})" if notes else "")
+
+
+def snapshot(page: Any) -> str:
+    """The page's address and title, then every control with its number, across the page's frames."""
+    entries: list[dict[str, Any]] = []
+    for frame in page.frames:
+        entries += frame.evaluate(SNAPSHOT_SCRIPT, len(entries) + 1)
+    lines = [f"{page.url} | {page.title()}"] + [describe(entry) for entry in entries]
+    return "\n".join(lines if entries else lines + ["(nothing to click or fill here)"])
+
+
+def control(page: Any, ref: int) -> Any:
+    """The control numbered in the latest snapshot; fails when the page changed since."""
+    for frame in page.frames:
+        found = frame.locator(f'[{REF_ATTRIBUTE}="{ref}"]')
+        if found.count() == 1:
+            return found
+    raise BrowserError(f"Control {ref} is not on the page any more: take a new snapshot.")
+
+
+def refuse_password(target: Any) -> None:
+    """Passwords are the user's to type; the agent never fills one."""
+    if target.evaluate("(element) => element.type") == "password":
+        raise BrowserError("This is a password field. Hand the window to the user to sign in.")
+
+
+def do_fill(page: Any, ref: int, text: str) -> str:
+    """Types text into a field, replacing what it held."""
+    target = control(page, ref)
+    refuse_password(target)
+    target.fill(text)
+    return f"filled [{ref}]"
+
+
+def do_select(page: Any, ref: int, option: str) -> str:
+    """Picks an option of a list by its visible text."""
+    control(page, ref).select_option(label=option)
+    return f"selected {option} in [{ref}]"
+
+
+def do_click(page: Any, ref: int) -> str:
+    """Clicks a button, link, checkbox or radio."""
+    control(page, ref).click()
+    return f"clicked [{ref}]"
+
+
+def do_upload(page: Any, ref: int, pdf: Path) -> str:
+    """Attaches the PDF to a file field, or to the file dialog a button opens."""
+    target = control(page, ref)
+    if target.evaluate("(element) => element.type") == "file":
+        target.set_input_files(str(pdf))
+    else:
+        with page.expect_file_chooser() as chooser:
+            target.click()
+        chooser.value.set_files(str(pdf))
+    return f"attached {pdf.name} to [{ref}]"
+
+
+def do_read(page: Any) -> str:
+    """The text of the page, cut at a size an agent can read."""
+    return str(page.inner_text("body"))[:READ_LIMIT]
+
+
+def do_open(page: Any, address: str) -> str:
+    """Goes to a page and lists what can be used on it."""
+    page.goto(address, wait_until="domcontentloaded")
+    return snapshot(page)
+
+
+def endpoint(port: int = DEBUG_PORT) -> str:
+    """The address Playwright attaches to."""
+    return f"http://127.0.0.1:{port}"
+
+
+def is_running(port: int = DEBUG_PORT) -> bool:
+    """Whether the browser window started by `start` is open."""
+    try:
+        with urllib.request.urlopen(f"{endpoint(port)}/json/version", timeout=2):
+            return True
+    except OSError:
+        return False
+
+
+def find_browser(paths: tuple[str, ...] = BROWSER_PATHS) -> str:
+    """The browser to open: ORBIT_BROWSER_EXE, else the first Edge or Chrome installed."""
+    named = os.environ.get(BROWSER_VARIABLE)
+    candidates = (named, *paths) if named else paths
+    for candidate in candidates:
+        if Path(candidate).is_file():
+            return candidate
+    raise BrowserError(f"No Edge or Chrome found. Set {BROWSER_VARIABLE} to the browser's .exe.")
+
+
+def start(launch: Callable[[list[str]], None] = subprocess.Popen, running: Callable[[], bool] = is_running) -> str:
+    """Opens the window with the signed-in profile unless it is already open."""
+    if running():
+        return "already open"
+    PROFILE_FOLDER.mkdir(parents=True, exist_ok=True)
+    launch([find_browser(), f"--remote-debugging-port={DEBUG_PORT}", f"--user-data-dir={PROFILE_FOLDER}",
+            "--no-first-run", "--no-default-browser-check", "about:blank"])
+    deadline = time.monotonic() + START_TIMEOUT_SECONDS
+    while time.monotonic() < deadline:
+        if running():
+            return "opened: the user signs in to each site in this window once"
+        time.sleep(0.5)
+    raise BrowserError("The browser did not open in time.")
+
+
+@contextmanager
+def attached() -> Iterator[Any]:
+    """The newest tab of the running window, through Playwright."""
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError as error:
+        raise BrowserError("Playwright is missing: run `pip install playwright`.") from error
+    if not is_running():
+        raise BrowserError("The browser is not open: run `start` first.")
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.connect_over_cdp(endpoint())
+        pages = browser.contexts[0].pages
+        yield pages[-1] if pages else browser.contexts[0].new_page()
+
+
+def stop() -> str:
+    """Closes the window, which keeps the sessions in the profile."""
+    from playwright.sync_api import sync_playwright
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.connect_over_cdp(endpoint())
+        browser.new_browser_cdp_session().send("Browser.close")
+    return "closed"
+
+
+def parse_arguments(argv: list[str]) -> argparse.Namespace:
+    """The command line: one command and, for most, the control number and what to put in it."""
+    parser = argparse.ArgumentParser(description="Drive the applier's own browser, which can attach files.")
+    parser.add_argument("command", choices=["start", "stop", "open", "snapshot", "fill", "select", "click", "upload", "read"])
+    parser.add_argument("target", nargs="?", help="The page address for open, else the control number")
+    parser.add_argument("value", nargs="?", help="The text for fill, the option for select, the PDF for upload")
+    return parser.parse_args(argv)
+
+
+def run_on_page(arguments: argparse.Namespace, page: Any, pdfs: ResumePdfs) -> str:
+    """Runs a command that works on the open page."""
+    command, target, value = arguments.command, arguments.target, arguments.value
+    if command == "open":
+        return do_open(page, target)
+    if command == "snapshot":
+        return snapshot(page)
+    if command == "read":
+        return do_read(page)
+    if target is None or not target.isdigit():
+        raise BrowserError(f"{command} needs the control's number from the snapshot.")
+    ref = int(target)
+    if command == "click":
+        return do_click(page, ref)
+    if value is None:
+        raise BrowserError(f"{command} needs a value after the number.")
+    if command == "upload":
+        return do_upload(page, ref, pdfs.file(value))
+    return do_fill(page, ref, value) if command == "fill" else do_select(page, ref, value)
+
+
+def main(argv: list[str], pdfs: ResumePdfs) -> int:
+    """Runs the command line and prints its answer; exit code 2 when the request cannot be done."""
+    arguments = parse_arguments(argv)
+    try:
+        if arguments.command in ("start", "stop"):
+            print(start() if arguments.command == "start" else stop())
+        else:
+            with attached() as page:
+                print(run_on_page(arguments, page, pdfs))
+    except BrowserError as error:
+        print(f"error: {error}")
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:], ResumePdfs.from_environment()))

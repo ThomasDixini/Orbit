@@ -50,9 +50,29 @@ creates an **app password** (Google Account > Security > 2-Step Verification > A
 when you call `openbot.request_api_key` with the name `GMAIL_APP_PASSWORD`, keeping **All agents (Vault)**.
 Find its key file with `list_api_keys`. Never read the file aloud, print it, or copy it anywhere.
 
+### Attaching the PDF: `apply_browser.py`
+
+The OpenBot browser cannot choose a file in an upload field, so **every application that needs the PDF is done in
+the applier's own browser**, driven by `apply_browser.py` next to this file (it opens a real Edge window with a
+profile of its own; no `request_takeover`, no Computer Use). Applications that take no file (an e-mail goes
+through `send_application.py`) do not need it.
+
+```bash
+python apply_browser.py start                     # once per run; already open is fine
+python apply_browser.py open "<job url>"          # goes there and lists every control with a number
+python apply_browser.py fill 7 "text"             # also: select N "option", click N, read, snapshot
+python apply_browser.py upload 4 "out/<name>.pdf" # a file field, or the button that opens the file dialog
+```
+
+Work the whole form with these commands, in place of the OpenBot browser tools: the numbers come from the latest
+`open` or `snapshot`, so take a new `snapshot` after every click that changes the page. `upload` takes only a PDF
+inside `out/`, and `fill` refuses a password field. If a command says `Playwright is missing`, run
+`pip install playwright` once. After uploading, `snapshot` again and check that the field shows the file.
+
 ### Signing in (done by the user)
 
-The user signs in to each job site and ATS in this agent's browser profile: LinkedIn, Indeed, Glassdoor,
+The user signs in to each site in the **window `apply_browser.py start` opens** (once; the sessions stay in its
+profile), and in this agent's own browser profile for anything else. The sites that matter: LinkedIn, Indeed, Glassdoor,
 Gupy, and any company portal that needs an account. **You never type a password and never create an
 account.** When a site asks for either, the job goes to the "needs your sign-in" list with its link.
 
@@ -102,7 +122,7 @@ Apply to one job at a time, pausing between jobs like a person would, with the p
 [channels.md](channels.md). On every channel:
 
 1. **Contact:** the name, e-mail and phone match `application-answers.json`; fix them if they do not.
-2. **Resume:** upload **this job's PDF** and make sure it is the one selected. Sites often preselect the last
+2. **Resume:** upload **this job's PDF** with `apply_browser.py upload` and make sure it is the one selected. Sites often preselect the last
    resume used, which is another job's. Where the site offers to build a profile from the resume, keep the
    fields the answers file and the PDF support.
 3. **Questions:** answer only from `application-answers.json` and what the user said in this run, with the
