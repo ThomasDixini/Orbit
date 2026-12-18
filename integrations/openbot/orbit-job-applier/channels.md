@@ -24,7 +24,8 @@ the job goes to the "apply yourself" list with the link.
   means its `upload` command.
 - The resume is always **this job's PDF** from `~/OpenBot/Shared/resume/out/`. Remove or replace any resume
   the site preselects.
-- Answers follow step 4 of the skill. **Unknown means skip this job**, without submitting.
+- Answers follow step 4 of the skill: every question gets an answer, and a missing one is decided and recorded,
+  never a reason to leave the job.
 
 ## linkedIn: Easy Apply
 
@@ -33,8 +34,8 @@ the job goes to the "apply yourself" list with the link.
 3. The review page lists everything: check it, then **Submit application**. Leave "follow the company" as
    LinkedIn sets it.
 
-The pages after the first one only show after answering, so unknown questions surface while applying: close
-the form there without submitting, and list the question in the report.
+The pages after the first one only show after answering, so new questions surface while applying: answer each
+as step 4 says and go on.
 
 ## indeed: Indeed's own form
 
