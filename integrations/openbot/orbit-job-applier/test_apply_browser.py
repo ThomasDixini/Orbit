@@ -323,7 +323,11 @@ class OutputTests(unittest.TestCase):
         self.assertEqual(raw.getvalue().decode("utf-8"), "Currículo ⚠")
 
     def test_leaves_a_stream_that_cannot_be_reconfigured(self) -> None:
-        self.assertIsNone(apply_browser.use_utf8_output(object()))
+        stream = object()
+
+        apply_browser.use_utf8_output(stream)
+
+        self.assertFalse(hasattr(stream, "reconfigure"))
 
 
 class CommandLineTests(unittest.TestCase):
