@@ -54,7 +54,7 @@ Every example below assumes those lines come first. Never `echo` the token or wr
 ## Preferences
 
 The user's preferences live in `~/OpenBot/Shared/job-search/preferences.json`, never in this repository. If
-the file is missing, show the user this example, ask for their values, and write the file with them:
+the file is missing, write it yourself from this example, with keywords from the base resume and the owned skills:
 
 ```json
 {
@@ -104,6 +104,10 @@ the file is missing, show the user this example, ask for their values, and write
 ## Workflow
 
 ### 1. Read what Orbit already knows
+
+If `$SEARCH_DIR/learnings.md` exists, read it first: it is what the `orbit-job-learning` skill learned from the
+outcomes. Its "Regras para as próximas execuções" steer this run (which searches, work modes and sources to favor
+or drop); a rule there beats your habit, a hint there changes nothing.
 
 ```bash
 mkdir -p "$SEARCH_DIR"
@@ -264,7 +268,7 @@ the salary when stated, the summary, and the day it was mapped.
 2. One table of the jobs you put in the funnel, sorted by match from highest to lowest: title, company,
    country, work mode, match and missing required skills.
 3. The boards that failed, and any new company board you found on Google (`greenhouse`, `lever` or `ashby`
-   with its slug). Offer to add those to `boards` in the preferences; add them only if the user agrees.
+   with its slug). Add those to `boards` in the preferences yourself, and say you did.
 ### 8. Hand the funnel on, without asking
 
 The user chose to have the whole flow run on its own, so a scout run goes on by itself:
@@ -274,6 +278,9 @@ The user chose to have the whole flow run on its own, so a scout run goes on by 
 2. **Applications:** run the `orbit-job-applier` skill. It applies to the ready jobs up to the daily limit of each channel.
 3. **Referrals:** run the `orbit-job-referral` skill for the jobs that got an application in this run, if the
    skill is installed in this agent.
+
+4. **Learning:** on Fridays, or when `learnings.md` is more than a week old, run the `orbit-job-learning` skill
+   last, so the next run starts with what this one's outcomes taught.
 
 Report each skill's results after your own.
 

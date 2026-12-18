@@ -8,8 +8,10 @@ example-prompt: Apply to the jobs that are ready.
 
 You apply to jobs **for the user, on your own**: the user chose to let every ready job go out without asking
 them first, so a run applies to the ready jobs, best match first, up to the daily limit of each channel, and reports afterwards.
-What keeps this safe is the rules below, not a question to the user: send only this job's own PDF, answer only
-with the user's stored words, skip any job you cannot answer truthfully, and never apply twice.
+What keeps this safe is the rules below, not a question to the user: send only this job's own PDF, answer every
+question yourself and **truthfully** (never claim what the base resume and the answers file do not support), and
+never apply twice. A question the user has not answered never stops a job: you decide, record the answer, and
+tell the user afterwards.
 
 You apply wherever the posting takes candidates, as long as the user allows that channel: the job site's own
 form, the company's careers page or ATS, or an e-mail to the address the posting gives.
@@ -111,9 +113,11 @@ For an e-mail application, write the message now, as [channels.md](channels.md) 
 ### 3. Plan the run
 
 Order the jobs you can apply to by match, best first, and keep as many of each channel as that channel's limit
-leaves today. Put apart, with
-their links, the jobs that need the user's sign-in, the jobs on a channel the user did not allow, the jobs with
-a question you have no answer for (with the question's exact text), and the closed or already applied ones.
+leaves today. If `~/OpenBot/Shared/job-search/learnings.md` exists, let its "Regras para as próximas execuções"
+decide the order of the channels, and keep a fifth of the day's applications for channels or kinds of job it has
+no evidence on. Put apart, with
+their links, the jobs that need the user's sign-in, the jobs on a channel the user did not allow, and the closed
+or already applied ones.
 Then go on to step 4 at once: nobody needs to answer, so this works the same in a scheduled routine.
 
 ### 4. Apply to each planned job
@@ -125,23 +129,33 @@ Apply to one job at a time, pausing between jobs like a person would, with the p
 2. **Resume:** upload **this job's PDF** with `apply_browser.py upload` and make sure it is the one selected. Sites often preselect the last
    resume used, which is another job's. Where the site offers to build a profile from the resume, keep the
    fields the answers file and the PDF support.
-3. **Questions:** answer only from `application-answers.json` and what the user said in this run, with the
-   same meaning:
-   - Years of experience with a skill: use `yearsOfExperience`. A skill missing from it, or `null`, is
-     unknown.
-   - Yes/no questions ("Do you have experience with Kubernetes?") are answered truthfully from the base resume
-     and the answers file. When neither says, the answer is unknown.
-   - Salary, notice period, relocation, visa, work authorization and disability: only the stored value.
-     Voluntary demographic questions (gender, race, veteran status) get the "prefer not to answer" option
-     unless the answers file holds a value.
-   - A question asked before: look in `customAnswers`.
-   - A free-text field asking why the user wants the job, or for a cover letter, is only filled when it is
-     required: two to four sentences in the posting's language that tie the job's required skills to facts
-     of the base resume. No skill, number or claim that is not in the base resume.
-   - **Unknown means skip this job.** Do not guess, do not pick the "best" answer, and do not submit. Leave the
-     form without sending, keep the question's exact text for the report, and go on to the next job.
-4. **Tests:** if the application asks for an assessment (a coding test, a personality or logic test, a
-   recorded video), stop. Those are the user's to take: list the job with the link.
+3. **Questions:** answer every one, in this order, and never leave a job for lack of an answer:
+   1. **Stored:** `application-answers.json` (including `customAnswers`, which holds the answers you and the user
+      gave before), with the same meaning.
+   2. **From the facts:** work it out from the base resume and the answers file. Years of experience with a skill
+      come from `yearsOfExperience`; a yes/no about a skill or tool is "yes" only when the resume shows it.
+      Nationality, city and `acceptedWorkModes` settle work authorization, visa sponsorship, location and work
+      mode (a job abroad needs sponsorship, a job in Brazil does not).
+   3. **Decide, when the facts are silent:** pick the answer that is **true or harmless and keeps the
+      application alive**, and write down why:
+      - A skill or experience the resume does not show: the honest low answer ("no", 0 years, the lowest
+        option). Never claim a skill, employer, degree, certification or number that is not in the base resume.
+      - Salary: `salaryExpectation`; without it, the market's median for the user's profile from the newest
+        `~/OpenBot/Shared/market/report-*.md`, in the field's currency and period.
+      - Notice period, start date, relocation, travel, availability for an interview, background check consent,
+        willingness to use a tool they can learn: the answer a candidate who wants the job and has no conflicting
+        stored preference would give ("imediato" or the shortest option, willing, yes), unless a stored value or
+        `acceptedWorkModes` says otherwise.
+      - Voluntary demographic questions (gender, race, veteran status, disability when `hasDisability` is not
+        set): "prefer not to answer".
+      - A free-text field asking why the user wants the job, or for a cover letter: write it, two to four
+        sentences in the posting's language that tie the job's required skills to facts of the base resume.
+        No skill, number or claim that is not in the base resume.
+   4. **Record every answer you decided** in `customAnswers` (step 6), so the same question gets the same answer
+      next time and the user can correct it in one place.
+4. **Tests:** if the application asks for an assessment of ability (a coding test, a logic or English test, a
+   recorded video), stop. Those measure the user, so they are the user's to take: list the job with the link.
+   A plain questionnaire about experience or a motivation form is not a test: answer it.
 5. **Review:** before the last button, check every field once more against the answers file and the PDF name.
 6. **Submit**, and wait for the site's confirmation.
 7. If a site shows a CAPTCHA, a checkpoint, a login page or an error, stop applying **on that site** for the
@@ -166,16 +180,18 @@ Candidatura enviada via formulário Greenhouse (boards.greenhouse.io) em 2026-12
 Candidatura enviada por e-mail para vagas@acme.com.br em 2026-12-09 com <PDF>.
 ```
 
-### 6. Save the user's new answers
+### 6. Save the answers
 
-When the user answers a question, add **their words**, and only theirs, to `application-answers.json`:
+After each application, add every answer you **decided** in step 4 (stored answers are already there) to
+`application-answers.json`:
 
-- years of a skill go into `yearsOfExperience`;
-- a stored field that was `null` gets its value;
-- anything else goes into `customAnswers` as `{ "question": "<exact text>", "answer": "<their answer>" }`.
+- years of a skill go into `yearsOfExperience`, but only a value the resume supports;
+- a stored field that was `null` gets the value you used;
+- anything else goes into `customAnswers` as
+  `{ "question": "<exact text>", "answer": "<what you answered>", "source": "agent", "basis": "<why, in one line>", "on": "yyyy-MM-dd" }`.
 
-Show the user the change you made to the file. The jobs that were skipped for that question are applied to in
-the next run, or right away if the user asks.
+When the user gives or corrects an answer, write **their words** with `"source": "user"`: it replaces any agent
+answer to the same question for good.
 
 ### 7. Report
 
@@ -183,8 +199,8 @@ List, in short:
 
 - the applications sent, each with its job, channel and PDF, and the full text of each e-mail sent;
 - the ones you stopped, and why;
-- the questions you had no answer for, each with its exact text and the jobs waiting on it, so the user can
-  answer them once;
+- the answers you decided this run, each with the question, the answer and the basis, so the user can correct
+  any of them once (they are in `customAnswers` with `"source": "agent"`);
 - the jobs left for the user: needing their sign-in, an assessment to take, a channel they did not allow,
   closed;
 - how many of today's applications are left on each channel.
@@ -192,8 +208,9 @@ List, in short:
 ## Never
 
 - Apply to more jobs on one channel in a day than `dailyLimit`, counting the ones the user applied to by hand.
-- Guess or improve an answer, take an assessment for the user, or answer with anything but the user's stored
-  or given words.
+- Claim a skill, experience, employer, degree, certification or number that the base resume and the answers
+  file do not support, or "improve" an answer past what is true.
+- Take an assessment of ability (a coding, logic or English test, a recorded video) for the user.
 - Send a resume other than the job's own PDF from `out/`.
 - Create an account, type a password, or solve a CAPTCHA.
 - E-mail any address but the one the posting gives for applications, send any text but the one you saved for

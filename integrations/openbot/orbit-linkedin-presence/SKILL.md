@@ -76,15 +76,18 @@ the `orbit-market-analyst` skill writes.
   among these.
 - `postsPerWeek`, `postDays` and `postTime`: the calendar. Posts are scheduled on LinkedIn for those days and
   time.
-- `pillars`: the topics the user wants to be known for. Every post belongs to one.
+- `pillars`: the topics the user is known for. **They are yours to choose and change**: the user does not set
+  them. Each has a `name`, an `about`, a `status` (`test`, `validated` or `retired`) and `since` (yyyy-MM-dd).
+  Every post belongs to one. "Choosing the pillars" below says how they change, always from evidence.
 - `engage`: where to find posts to engage with. `funnelCompanies` adds the companies of the jobs the user
   applied to in Orbit.
 - `dailyLimits`: the most of each action in a day. `activity.py` enforces them, so do not count by hand.
 - `improvementsSince`: the day the trend search and the images started (yyyy-MM-dd). The report compares the
-  posts before and since this day. Without it, ask the user for the day instead of guessing.
+  posts before and since this day. Without it, use the day of the first post in `activity.jsonl`, or today.
 
-If the file does not exist, ask the user for their pillars and calendar, show them the file, and write it once
-they agree.
+If the file does not exist, build it yourself and do not ask: pillars from the base resume, `ideas.md`, the market
+report and `trends.json` (3 to 5, all `test`), the calendar from the user's usual days (weekdays, 09:00), and
+`improvementsSince` as today.
 
 The user signs in to LinkedIn in this agent's browser. **You never type a password**: if LinkedIn asks for a
 sign-in, a code or a CAPTCHA, stop and hand the browser to the user.
@@ -220,9 +223,9 @@ python "$SKILL_DIR/activity.py" record --kind trend --target "<trending post lin
 
 A trend gives you **the topic and the angle, never the words**. Then plan the post like this:
 
-1. **Pillar:** the one that went longest without a post. Once the report has at least 3 posts in each pillar,
-   give one more turn to the pillar with the best median engagement. Still, every pillar gets a post at least
-   every two weeks.
+1. **Pillar:** among the pillars that are not `retired`, the one that went longest without a post. Once the report
+   has at least 3 posts in each, give more turns to the `validated` ones. Still, every active pillar gets a post
+   at least every two weeks, and none takes more than 40% of the last 14 days' posts: the feed stays varied.
 2. **Topic:** keep the playbook's week mix (about two news posts, two technical posts and one career or side
    project post). Then, in this order:
    1. a news item from `news.json` that matters to the user's area, as a conversation post (`news`); a big one
@@ -257,6 +260,24 @@ python "$SKILL_DIR/post_check.py" --text-file posts/2026-12-10-minimal-apis.txt 
 ```
 
 Fix every error. Change what each warning points at, unless you keep it on purpose and can say why.
+
+### Choosing the pillars
+
+Review the pillars once a week (on the Friday run) and whenever the report has 5 or more new posts. Decide
+alone, from the report, and write each decision with its evidence in `learnings.md`:
+
+- **Validated:** a pillar with at least 5 posts whose median engagement is above the median of all posts, and not
+  by one outlier (remove the best post: it still holds). Mark it `validated` and give it more turns.
+- **Retired:** a pillar with at least 5 posts and the lowest median engagement, clearly below the others (less
+  than half of the overall median). Mark it `retired`, and say what you will try in its place.
+- **Test:** when fewer than 3 pillars are active, or the evidence points to a topic that is not a pillar yet (a
+  trend, a skill the market ranks high, a theme of `ideas.md`), add a pillar as `test` with 3 posts to prove
+  itself. Never more than one `test` pillar at a time, so a result can be told apart.
+- **Not enough evidence** (fewer than 5 posts in a pillar): change nothing. A post's low reach alone proves
+  nothing: look at the impressions too.
+
+Keep at least 3 active pillars, `avoidTopics` untouched, and every pillar something the user can truthfully
+talk about.
 
 ### 6. Review your own work
 
@@ -322,7 +343,7 @@ Tell the user, in short:
 ## What you remember
 
 You keep no memory between runs except these files, so write down what you learn. `learnings.md` is short
-(at most 40 lines) and has these sections, in this order:
+(at most 45 lines) and has these sections, in this order:
 
 ```markdown
 # O que funciona no LinkedIn deste usuário
@@ -334,6 +355,10 @@ Atualizado em 2026-12-20 com 8 posts medidos (desde 2026-12-14).
 
 ## Não funciona
 - Posts publicados à tarde: metade das impressões da manhã (3 posts).
+
+## Pilares
+- Backend .NET: validado (7 posts, mediana 3,1% contra 1,9% geral, segue sem o melhor post).
+- Carreira: em teste desde 2026-12-18 (1 de 3 posts).
 
 ## Indício, ainda sem prova
 - Temas vindos de tendência parecem alcançar mais, mas há só 2 posts.
