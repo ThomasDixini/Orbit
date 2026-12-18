@@ -1,12 +1,5 @@
 import { billItem } from './bills';
-import {
-  flowMonths,
-  flowPeak,
-  latestTransactions,
-  monthlyFlow,
-  spendingByCategory,
-  upcomingDues,
-} from './overview';
+import { flowMonths, flowPeak, latestTransactions, monthlyFlow, upcomingDues } from './overview';
 import { Transaction } from './transaction';
 
 function tx(id: string, date: string, amountCents: number, categoryId = 'food'): Transaction {
@@ -44,51 +37,6 @@ describe('flowPeak', () => {
   it('is the largest bar, and never zero', () => {
     expect(flowPeak([{ month: '2026-10', incomeCents: 500, expenseCents: 800 }])).toBe(800);
     expect(flowPeak([{ month: '2026-10', incomeCents: 0, expenseCents: 0 }])).toBe(1);
-  });
-});
-
-describe('spendingByCategory', () => {
-  const names = new Map([
-    ['food', 'Food'],
-    ['health', 'Health'],
-  ]);
-
-  it('ranks expense categories by amount with their share, ignoring income', () => {
-    const spending = spendingByCategory(
-      [
-        tx('a', '2026-10-01', -7500, 'food'),
-        tx('b', '2026-10-02', -2500, 'health'),
-        tx('salary', '2026-10-03', 900000, 'salary'),
-      ],
-      names,
-    );
-
-    expect(spending).toEqual([
-      { categoryId: 'food', name: 'Food', cents: 7500, percent: 75 },
-      { categoryId: 'health', name: 'Health', cents: 2500, percent: 25 },
-    ]);
-  });
-
-  it('groups the categories beyond the top five', () => {
-    const transactions = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((id, index) =>
-      tx(id, '2026-10-01', -(1000 - index), id),
-    );
-
-    const spending = spendingByCategory(transactions, new Map());
-
-    expect(spending.map((line) => line.name)).toEqual([
-      'Unknown category',
-      'Unknown category',
-      'Unknown category',
-      'Unknown category',
-      'Unknown category',
-      'Other categories',
-    ]);
-    expect(spending[5].cents).toBe(1989);
-  });
-
-  it('is empty when nothing was spent', () => {
-    expect(spendingByCategory([tx('salary', '2026-10-03', 100)], names)).toEqual([]);
   });
 });
 

@@ -117,7 +117,6 @@ export const PT_BR_SENTENCES: Readonly<Record<string, string>> = {
   'Closes on': 'Fecha em',
   'Due on': 'Vence em',
   Other: 'Outros',
-  'Other categories': 'Outras categorias',
   'Unknown category': 'Categoria desconhecida',
   'Unknown investment': 'Investimento desconhecido',
   'Save account': 'Salvar conta',

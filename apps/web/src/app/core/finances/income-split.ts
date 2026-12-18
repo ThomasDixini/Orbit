@@ -255,6 +255,51 @@ export function withPreset(
   return { ...split, parts };
 }
 
+/** What one part was meant to take from a month's income and what its categories really spent. */
+export interface PartSpending {
+  readonly id: string;
+  readonly name: string;
+  readonly plannedCents: number;
+  readonly spentCents: number;
+}
+
+/** A month's expenses laid over the split. */
+export interface SplitSpending {
+  readonly parts: readonly PartSpending[];
+  /** Spent in categories no part has, so nothing drops out of sight. */
+  readonly outsideCents: number;
+}
+
+/**
+ * Adds up the expenses of each part's categories, next to what the split sets for it. Income is ignored.
+ * @example spendingBySplit(split, october).parts[0].spentCents // 34530
+ */
+export function spendingBySplit(
+  split: IncomeSplit,
+  transactions: readonly Transaction[],
+): SplitSpending {
+  const expenses = transactions.filter((transaction) => transaction.amountCents < 0);
+  const assigned = new Set(split.parts.flatMap((part) => part.categoryIds));
+  return {
+    parts: split.parts.map((part) => ({
+      id: part.id,
+      name: part.name,
+      plannedCents: partCents(split.baseIncomeCents, part.percent),
+      spentCents: spentOn(expenses, (categoryId) => part.categoryIds.includes(categoryId)),
+    })),
+    outsideCents: spentOn(expenses, (categoryId) => !assigned.has(categoryId)),
+  };
+}
+
+function spentOn(
+  expenses: readonly Transaction[],
+  isCounted: (categoryId: string) => boolean,
+): number {
+  return expenses
+    .filter((transaction) => isCounted(transaction.categoryId))
+    .reduce((total, transaction) => total - transaction.amountCents, 0);
+}
+
 /**
  * All the money that came in.
  * @example incomeReceivedCents(october) // 1151460

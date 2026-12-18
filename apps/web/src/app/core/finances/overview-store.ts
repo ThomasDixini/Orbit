@@ -16,9 +16,10 @@ import {
   flowPeak,
   latestTransactions,
   monthlyFlow,
-  spendingByCategory,
   upcomingDues,
 } from './overview';
+import { EMPTY_SPLIT, IncomeSplit, spendingBySplit } from './income-split';
+import { IncomeSplitGateway } from './income-split-gateway';
 import { Transaction } from './transaction';
 import { monthOfDay } from './transaction-month';
 import { countedByMonth } from './transfers';
@@ -28,7 +29,7 @@ const NO_AGENDA: BillsAgenda = { bills: [], cardInvoices: [] };
 
 /**
  * What the Finances Overview shows, put together from data that already exists: today's balances, the
- * transactions of the last months and the bills to pay and receive. Provided by the page, so each visit
+ * transactions of the last months, the income split and the bills to pay and receive. Provided by the page, so each visit
  * loads fresh data; nothing is changed from here.
  */
 @Injectable()
@@ -37,7 +38,9 @@ export class OverviewStore {
   private readonly statementsGateway = inject(AccountStatementsGateway);
   private readonly transactionsGateway = inject(TransactionsGateway);
   private readonly billsGateway = inject(BillsGateway);
+  private readonly splitGateway = inject(IncomeSplitGateway);
   private readonly errorHandler = inject(ErrorHandler);
+  private readonly split = signal<IncomeSplit>(EMPTY_SPLIT);
   private readonly statementList = signal<readonly AccountStatement[]>([]);
   private readonly monthTransactions = signal<readonly (readonly Transaction[])[]>([]);
   private readonly agenda = signal<BillsAgenda>(NO_AGENDA);
@@ -69,13 +72,10 @@ export class OverviewStore {
   readonly flow = computed(() => monthlyFlow(this.months, this.countedMonths()));
   readonly flowPeak = computed(() => flowPeak(this.flow()));
   readonly thisMonth = computed(() => this.flow()[this.flow().length - 1]);
-  /** What each month of the chart spent by category, in the same order as `months`. */
-  readonly spendingByMonth = computed(() =>
-    this.countedMonths().map((transactions) =>
-      spendingByCategory(transactions, this.categoryNames()),
-    ),
+  /** Each month of the chart laid over the income split, in the same order as `months`. */
+  readonly splitByMonth = computed(() =>
+    this.countedMonths().map((transactions) => spendingBySplit(this.split(), transactions)),
   );
-  readonly spending = computed(() => this.spendingByMonth().at(-1) ?? []);
   readonly latest = computed(() =>
     latestTransactions(this.monthTransactions().slice(-2).flat(), LATEST_TRANSACTIONS),
   );
@@ -110,8 +110,10 @@ export class OverviewStore {
       statements: this.statementsGateway.statements(this.today),
       transactions: forkJoin(this.months.map((month) => this.transactionsGateway.listMonth(month))),
       agenda: this.billsGateway.agenda(this.today),
+      split: this.splitGateway.get(),
     }).subscribe({
-      next: ({ statements, transactions, agenda }) => {
+      next: ({ statements, transactions, agenda, split }) => {
+        this.split.set(split);
         this.statementList.set(statements);
         this.monthTransactions.set(transactions);
         this.agenda.set(agenda);

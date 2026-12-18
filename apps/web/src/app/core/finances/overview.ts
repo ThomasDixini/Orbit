@@ -5,8 +5,6 @@ import { summarize } from './transaction-summary';
 
 /** How many months the received-against-spent chart covers, the current one included. */
 export const FLOW_MONTHS = 6;
-/** How many categories the spending list names before grouping the rest. */
-export const TOP_CATEGORIES = 5;
 export const LATEST_TRANSACTIONS = 6;
 export const UPCOMING_DUES = 5;
 
@@ -15,16 +13,6 @@ export interface MonthFlow {
   readonly month: string;
   readonly incomeCents: number;
   readonly expenseCents: number;
-}
-
-/** What a category took from the month's spending. */
-export interface CategorySpending {
-  /** Absent on the line that groups the categories beyond the top ones. */
-  readonly categoryId?: string;
-  readonly name: string;
-  readonly cents: number;
-  /** Share of the month's spending, 0–100. */
-  readonly percent: number;
 }
 
 /**
@@ -57,35 +45,6 @@ export function monthlyFlow(
  */
 export function flowPeak(flow: readonly MonthFlow[]): number {
   return Math.max(1, ...flow.flatMap((month) => [month.incomeCents, month.expenseCents]));
-}
-
-/**
- * What the expenses took by category, biggest first: the top categories by name and the rest grouped
- * as "Other categories". Income is ignored.
- * @example spendingByCategory(transactions, new Map([['food', 'Food']]))[0].name // 'Food'
- */
-export function spendingByCategory(
-  transactions: readonly Transaction[],
-  categoryNames: ReadonlyMap<string, string>,
-): CategorySpending[] {
-  const totals = new Map<string, number>();
-  for (const transaction of transactions.filter((current) => current.amountCents < 0)) {
-    const spent = totals.get(transaction.categoryId) ?? 0;
-    totals.set(transaction.categoryId, spent - transaction.amountCents);
-  }
-  const ranked = [...totals].sort((first, second) => second[1] - first[1]);
-  const all = ranked.reduce((sum, [, cents]) => sum + cents, 0);
-  const share = (cents: number): number => (all === 0 ? 0 : Math.round((cents / all) * 100));
-  const top = ranked.slice(0, TOP_CATEGORIES).map(([categoryId, cents]) => ({
-    categoryId,
-    name: categoryNames.get(categoryId) ?? 'Unknown category',
-    cents,
-    percent: share(cents),
-  }));
-  const restCents = ranked.slice(TOP_CATEGORIES).reduce((sum, [, cents]) => sum + cents, 0);
-  return restCents === 0
-    ? top
-    : [...top, { name: 'Other categories', cents: restCents, percent: share(restCents) }];
 }
 
 /**

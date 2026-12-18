@@ -4,6 +4,8 @@ import { provideRouter } from '@angular/router';
 import { Clock } from '../../../core/calendar/clock';
 import { FixedClock } from '../../../core/calendar/fixed-clock';
 import { AccountStatementsGateway } from '../../../core/finances/account-statements-gateway';
+import { FakeIncomeSplitGateway } from '../../../core/finances/fake-income-split-gateway';
+import { IncomeSplitGateway } from '../../../core/finances/income-split-gateway';
 import { BillsGateway } from '../../../core/finances/bills-gateway';
 import { FakeAccountStatementsGateway } from '../../../core/finances/fake-account-statements-gateway';
 import { FakeBillsGateway } from '../../../core/finances/fake-bills-gateway';
@@ -28,11 +30,15 @@ class SilentErrorHandler extends ErrorHandler {
   }
 }
 
-function render(bills = new FakeBillsGateway()): ComponentFixture<Overview> {
+function render(
+  bills = new FakeBillsGateway(),
+  split = new FakeIncomeSplitGateway(),
+): ComponentFixture<Overview> {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
       { provide: BillsGateway, useValue: bills },
+      { provide: IncomeSplitGateway, useValue: split },
       { provide: AccountStatementsGateway, useValue: new FakeAccountStatementsGateway() },
       { provide: TransactionsGateway, useValue: new FakeTransactionsGateway() },
       { provide: FinanceReferencesGateway, useValue: new FakeFinanceReferencesGateway() },
@@ -81,20 +87,24 @@ describe('Finances Overview page', () => {
     expect([labels.length, october]).toEqual([6, 'Oct: received R$9,500.00, spent R$345.30']);
   });
 
-  it('shows the figures of a month picked on the chart and its spending by category', () => {
+  it('shows the figures of a month picked on the chart and its spending by split', () => {
     const fixture = render();
 
     pickColumn(fixture, 'Oct');
 
     expect([
       texts(fixture, '.month-detail dd'),
-      texts(fixture, '[aria-label="Spending by category"] .card-title'),
-      texts(fixture, '.spend-text > span:first-child'),
+      texts(fixture, '[aria-label="Spending by income split"] .card-title'),
+      texts(fixture, '.part .name'),
+      texts(fixture, '.part .figure'),
+      texts(fixture, '.outside'),
       columnStates(fixture),
     ]).toEqual([
       ['R$9,500.00', 'R$345.30', '+R$9,154.70'],
-      ['Spending by category · October'],
-      ['Food', 'Health'],
+      ['Spending by income split · October'],
+      ['Fixed costs', 'Leisure'],
+      ['R$286.40', 'R$0.00'],
+      ['Spent outside the split: R$58.90'],
       ['dimmed', 'dimmed', 'dimmed', 'dimmed', 'selected', 'dimmed'],
     ]);
   });
@@ -108,22 +118,31 @@ describe('Finances Overview page', () => {
     expect([
       texts(fixture, '.month-detail').length,
       texts(fixture, '.month-hint'),
-      texts(fixture, '[aria-label="Spending by category"] .card-title'),
+      texts(fixture, '[aria-label="Spending by income split"] .card-title'),
     ]).toEqual([
       0,
       ['Click a bar to see that month. Click it again to clear.'],
-      ['Spending by category · November'],
+      ['Spending by income split · November'],
     ]);
   });
 
-  it('says when nothing was spent in a past month picked', () => {
-    const fixture = render();
+  it('says how far past its share a part went', () => {
+    const split = new FakeIncomeSplitGateway({
+      baseIncomeCents: 100_000,
+      parts: [{ id: 'fixed', name: 'Fixed costs', percent: 10, color: 0, categoryIds: ['food'] }],
+    });
+    const fixture = render(new FakeBillsGateway(), split);
 
-    pickColumn(fixture, 'Sep');
+    pickColumn(fixture, 'Oct');
 
-    expect(texts(fixture, '[aria-label="Spending by category"] .empty')).toEqual([
-      'Nothing spent in September.',
-    ]);
+    expect(texts(fixture, '.part .over')).toEqual(['⚠ Over by R$186.40']);
+  });
+
+  it('points to the income split when there is none', () => {
+    const split = new FakeIncomeSplitGateway({ baseIncomeCents: 0, parts: [] });
+    const fixture = render(new FakeBillsGateway(), split);
+
+    expect(texts(fixture, 'app-split-chart a')).toEqual(['Set up your income split']);
   });
 
   it('leaves a category marked as a transfer out of received, spent and the month picked', () => {
@@ -162,10 +181,7 @@ describe('Finances Overview page', () => {
     bills.agendaToServe = { bills: [], cardInvoices: [] };
     const fixture = render(bills);
 
-    expect(texts(fixture, '.empty')).toEqual([
-      'Nothing spent this month yet.',
-      'Nothing to pay or receive.',
-    ]);
+    expect(texts(fixture, '.empty')).toEqual(['Nothing to pay or receive.']);
   });
 
   it('offers to try again when the overview does not load', () => {
