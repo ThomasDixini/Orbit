@@ -20,6 +20,8 @@ the job goes to the "apply yourself" list with the link.
 
 - Before applying, the posting must still be open, and the site must not show that the user already applied
   ("Candidatura enviada", "Applied", "Você já se candidatou").
+- Every playbook below is worked in the browser of `apply_browser.py`, the only one that can attach a file; "upload"
+  means its `upload` command.
 - The resume is always **this job's PDF** from `~/OpenBot/Shared/resume/out/`. Remove or replace any resume
   the site preselects.
 - Answers follow step 4 of the skill. **Unknown means skip this job**, without submitting.
