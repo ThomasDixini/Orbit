@@ -58,7 +58,7 @@ public sealed class Routine
         string id, string name, IEnumerable<int> days, string start, string end, IEnumerable<RoutineBlock> blocks) =>
         new(id, name, days.ToList(), start, end, blocks.ToList());
 
-    private static List<int> RequireWeekdays(IEnumerable<int> days)
+    internal static List<int> RequireWeekdays(IEnumerable<int> days)
     {
         var sorted = days.Distinct().Order().ToList();
         var invalid = sorted.Where(day => day is < 0 or >= DaysPerWeek).ToList();

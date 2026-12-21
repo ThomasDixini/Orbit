@@ -259,6 +259,21 @@
   flex: 1 1 100%;
 }
 
+/* The weekdays one block runs on, under its row; every day of the routine selected is the default. */
+.block-days {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.block-days-label {
+  margin-right: 4px;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
 .name-cell {
   display: flex;
   align-items: center;

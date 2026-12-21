@@ -43,6 +43,20 @@ public sealed class SqliteRoutineRepositoryTests : IAsyncLifetime, IDisposable
     }
 
     [Fact]
+    public async Task Save_KeepsTheDaysOfABlock()
+    {
+        var routine = Routine.Create("normal", "Normal", [0, 1, 2, 3, 4], "07:00", "23:00",
+            [RoutineBlock.Create("drawing", "Drawing", "22:00", "23:00", null, [0, 2, 4]),
+             RoutineBlock.Create("dinner", "Dinner", "19:00", "20:00", null)]);
+
+        await _routines.SaveAsync(routine, CancellationToken.None);
+
+        var stored = await _routines.FindAsync("normal", CancellationToken.None);
+        stored!.Blocks.Select(block => (block.Id, string.Join(",", block.Days)))
+            .ShouldBe([("drawing", "0,2,4"), ("dinner", "")]);
+    }
+
+    [Fact]
     public async Task Save_ReplacesBlocksAndKeepsTheRoutinePosition()
     {
         await _routines.SaveAsync(Routines.Weekdays(), CancellationToken.None);

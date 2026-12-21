@@ -9,6 +9,7 @@ import {
   Routine,
   RoutineBlock,
   WEEKDAY_LABELS,
+  blockWeekdays,
   blocksInDayOrder,
   weekdaysLabel,
 } from '../../../core/routines/routine';
@@ -20,6 +21,7 @@ import {
   duplicateRoutine,
   newRoutine,
   removeBlock,
+  toggleBlockDay,
   toggleDay,
   updateBlock,
 } from '../../../core/routines/routine-edits';
@@ -124,6 +126,7 @@ export class RoutineEditor {
       block,
       dotColor: findCategory(this.categories(), block.categoryId)?.color ?? UNCATEGORIZED_COLOR,
       taskCount: this.taskCountOf(block),
+      days: blockWeekdays(block, this.draft() ?? { days: [] }),
     })),
   );
   /** The block whose tasks are open under its row; one at a time keeps the list readable. */
@@ -210,6 +213,13 @@ export class RoutineEditor {
 
   protected changeBlock(blockId: string, changes: BlockChanges): void {
     this.edit((routine) => updateBlock(routine, blockId, changes));
+  }
+
+  /** Whether the block's own days can be picked: a routine of a single day leaves nothing to choose. */
+  protected readonly canPickBlockDays = computed(() => (this.draft()?.days.length ?? 0) > 1);
+
+  protected toggleBlockWeekday(blockId: string, day: number): void {
+    this.edit((routine) => toggleBlockDay(routine, blockId, day));
   }
 
   protected changeBlockCategory(blockId: string, categoryId: string): void {

@@ -1,7 +1,7 @@
 import { formatClock, toMinutes } from '../calendar/time-of-day';
 import { MINUTES_PER_DAY, dayPieces, routineSpan } from './day-clock';
 import { SINGLE_LANE, maxLanes, pieceLanes } from './day-lanes';
-import { Routine, RoutineBlock } from './routine';
+import { Routine, RoutineBlock, blockWeekdays } from './routine';
 
 /** Length given to a freshly added block. */
 const NEW_BLOCK_MINUTES = 60;
@@ -62,6 +62,22 @@ export function updateBlock(routine: Routine, blockId: string, changes: BlockCha
     block.id === blockId ? { ...block, ...changes } : block,
   );
   return { ...routine, blocks };
+}
+
+/**
+ * Adds a weekday to the block's own days, or removes it. A block with every day of its routine selected
+ * stores none (the default), and the last day cannot be removed: a block that never runs is a delete.
+ * @example toggleBlockDay(normal, 'drawing', 1).blocks[0].days // [0, 1, 2, 4]
+ */
+export function toggleBlockDay(routine: Routine, blockId: string, day: number): Routine {
+  const block = routine.blocks.find((candidate) => candidate.id === blockId);
+  if (block === undefined) return routine;
+  const current = blockWeekdays(block, routine);
+  const next = current.includes(day)
+    ? current.filter((candidate) => candidate !== day)
+    : routine.days.filter((candidate) => candidate === day || current.includes(candidate));
+  if (next.length === 0) return routine;
+  return updateBlock(routine, blockId, { days: next.length === routine.days.length ? [] : next });
 }
 
 /**

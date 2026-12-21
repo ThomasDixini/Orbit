@@ -1,6 +1,6 @@
 import { isoDate } from '../calendar/date-label';
 import { minutesOfDay, toMinutes, weekdayIndex } from '../calendar/time-of-day';
-import { Routine } from './routine';
+import { Routine, routineOnWeekday } from './routine';
 import { RoutineRotation, isRotating, leadsInSharedStep, rotationWeek } from './routine-rotation';
 
 /** The routine running at a moment, and whether it began the evening before. */
@@ -38,7 +38,7 @@ export function routinesInEffect(
 }
 
 /**
- * The routine that applies on a day, if any.
+ * The routine that applies on a day, if any, with only the blocks that run on that weekday.
  * @example routineForDay(routines, rotation, new Date(2026, 10, 14))?.name // 'Weekend'
  */
 export function routineForDay(
@@ -47,9 +47,10 @@ export function routineForDay(
   day: Date,
 ): Routine | undefined {
   const weekday = weekdayIndex(day);
-  return routinesInEffect(routines, rotation, isoDate(day)).find((routine) =>
-    routine.days.includes(weekday),
+  const routine = routinesInEffect(routines, rotation, isoDate(day)).find((candidate) =>
+    candidate.days.includes(weekday),
   );
+  return routine === undefined ? undefined : routineOnWeekday(routine, weekday);
 }
 
 /**

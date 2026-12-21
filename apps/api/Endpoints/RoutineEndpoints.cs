@@ -3,7 +3,9 @@ using Orbit.Api.Domain.Routines;
 
 namespace Orbit.Api.Endpoints;
 
-public sealed record RoutineBlockRequest(string Id, string Name, string Start, string End, string? CategoryId = null);
+/// <summary><c>Days</c> left out or empty means the block runs on every day of its routine.</summary>
+public sealed record RoutineBlockRequest(
+    string Id, string Name, string Start, string End, string? CategoryId = null, int[]? Days = null);
 
 /// <summary>Body of <c>PUT /routines/{routineId}</c>; the id comes from the route.</summary>
 public sealed record SaveRoutineRequest(
@@ -11,14 +13,15 @@ public sealed record SaveRoutineRequest(
 {
     public SaveRoutineCommand ToCommand(string routineId) => new(
         routineId, Name, Days, Start, End,
-        Blocks.Select(block => new SaveRoutineBlockCommand(block.Id, block.Name, block.Start, block.End, block.CategoryId))
+        Blocks.Select(block => new SaveRoutineBlockCommand(block.Id, block.Name, block.Start, block.End, block.CategoryId, block.Days))
             .ToList());
 }
 
-public sealed record RoutineBlockResponse(string Id, string Name, string Start, string End, string? CategoryId)
+public sealed record RoutineBlockResponse(
+    string Id, string Name, string Start, string End, string? CategoryId, int[] Days)
 {
     public static RoutineBlockResponse From(RoutineBlock block) =>
-        new(block.Id, block.Name, block.Start, block.End, block.CategoryId);
+        new(block.Id, block.Name, block.Start, block.End, block.CategoryId, [.. block.Days]);
 }
 
 public sealed record RoutineResponse(

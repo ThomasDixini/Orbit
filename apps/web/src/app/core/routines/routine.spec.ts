@@ -1,10 +1,12 @@
 import {
   Routine,
   RoutineBlock,
+  blockWeekdays,
   blocksInDayOrder,
   dailyMinutesByCategory,
   hourTicks,
   plannedMinutes,
+  routineOnWeekday,
   scheduleIssues,
   sortBlocks,
   weekdaysLabel,
@@ -158,5 +160,44 @@ describe('dailyMinutesByCategory', () => {
       ['networking', 120],
       ['study', 90],
     ]);
+  });
+});
+
+describe('blocks with days of their own', () => {
+  const drawing: RoutineBlock = {
+    id: 'drawing',
+    name: 'Drawing',
+    start: '13:30',
+    end: '14:30',
+    categoryId: 'art',
+    days: [0, 2, 4],
+  };
+  const routine: Routine = { ...weekdays, days: [0, 1, 2, 3, 4], blocks: [WORK, drawing] };
+
+  it('runs on every day of the routine when it has none of its own', () => {
+    expect(blockWeekdays(WORK, routine)).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it('runs only on its own days, and never on a day the routine does not run', () => {
+    expect(blockWeekdays(drawing, routine)).toEqual([0, 2, 4]);
+    expect(blockWeekdays({ ...drawing, days: [0, 6] }, routine)).toEqual([0]);
+  });
+
+  it('drops the block from the weekdays it does not run on', () => {
+    expect(routineOnWeekday(routine, 1).blocks.map((block) => block.id)).toEqual(['work']);
+    expect(routineOnWeekday(routine, 2).blocks.map((block) => block.id)).toEqual([
+      'work',
+      'drawing',
+    ]);
+  });
+
+  it('is the same routine when no block has days of its own', () => {
+    const plain: Routine = { ...routine, blocks: [WORK] };
+
+    expect(routineOnWeekday(plain, 1)).toBe(plain);
+  });
+
+  it('counts the weekly minutes of a block by the days it runs on', () => {
+    expect(weeklyMinutesByCategory(routine).get('art')).toBe(60 * 3);
   });
 });

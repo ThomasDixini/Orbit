@@ -92,6 +92,19 @@ public class RoutineTests
         block.CategoryId.ShouldBeNull();
     }
 
+    [Fact]
+    public void BlockCreate_KeepsSortedDistinctDaysAndNoDaysMeansEveryDay()
+    {
+        RoutineBlock.Create("drawing", "Drawing", "22:00", "23:00", null, [4, 0, 2, 2]).Days.ShouldBe([0, 2, 4]);
+        RoutineBlock.Create("lunch", "Lunch", "12:00", "13:00", null).Days.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void BlockCreate_RejectsAWeekdayOutOfRange()
+    {
+        Should.Throw<DomainRuleException>(() => RoutineBlock.Create("b1", "Study", "08:00", "09:00", null, [7]));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("has spaces")]
