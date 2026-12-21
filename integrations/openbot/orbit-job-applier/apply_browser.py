@@ -62,8 +62,10 @@ SIGN_IN_CHECKS = {
     "linkedIn": ("https://www.linkedin.com/feed/", ("/login", "/authwall", "/checkpoint", "/uas/")),
     "indeed": ("https://myjobs.indeed.com/", ("secure.indeed.com", "/account/login", "/auth")),
     "glassdoor": ("https://www.glassdoor.com.br/member/profile/", ("/login", "/profile/login")),
-    "gupy": ("https://candidato.gupy.io/", ("/login", "/signin")),
+    "gupy": ("https://portal.gupy.io/", ("/login", "/signin")),
 }
+# Sites that stay on the same address when signed out and show a sign-in link instead: that link's text.
+SIGN_IN_LINK_TEXT = {"gupy": "Entrar"}
 
 # Marks every visible control with a number and describes it. File fields count even when the site hides them
 # behind a styled button, and a password field is listed without its value so the agent never reads it.
@@ -242,7 +244,11 @@ def do_login_check(page: Any) -> str:
         except Exception as error:  # a site that does not load is reported, the others are still checked
             lines.append(f"{site}: unknown ({str(error).splitlines()[0][:80]})")
             continue
-        lines.append(f"{site}: signed in" if signed_in(site, page.url) else f"{site}: SIGNED OUT (landed on {page.url})")
+        shows_link = site in SIGN_IN_LINK_TEXT and SIGN_IN_LINK_TEXT[site] in page.inner_text("body").splitlines()
+        if signed_in(site, page.url) and not shows_link:
+            lines.append(f"{site}: signed in")
+        else:
+            lines.append(f"{site}: SIGNED OUT (landed on {page.url}{', it shows the sign-in link' if shows_link else ''})")
     return "\n".join(lines)
 
 
