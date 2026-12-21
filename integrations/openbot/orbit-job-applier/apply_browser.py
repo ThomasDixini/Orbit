@@ -13,6 +13,9 @@ Usage, one command at a time, each printing plain text:
     python apply_browser.py click 12                   # clicks button, link, checkbox or radio 12
     python apply_browser.py upload 4 "out/Ana Lima - Acme - li-1.pdf"   # attaches the PDF to file field 4
     python apply_browser.py read                       # the text of the page, to read messages and questions
+    python apply_browser.py press Enter                # presses a key (Enter in a search box, Escape on a popup...)
+    python apply_browser.py wait 3                     # waits up to 30 seconds for the page to settle
+    python apply_browser.py login-check                # which job sites are signed in and which are not
     python apply_browser.py stop                       # closes the window
 
 The numbers belong to the latest snapshot: after a page changes, take a new one. `upload` also works on a
@@ -37,6 +40,9 @@ from typing import Any
 DEBUG_PORT = 9333
 START_TIMEOUT_SECONDS = 20
 READ_LIMIT = 6000
+CLICK_TIMEOUT_MS = 8000
+MAX_WAIT_SECONDS = 30
+SETTLE_MILLISECONDS = 2000
 SNAPSHOT_ATTEMPTS = 4
 RESUME_FOLDER_VARIABLE = "ORBIT_RESUME_DIR"
 BROWSER_VARIABLE = "ORBIT_BROWSER_EXE"
@@ -49,6 +55,15 @@ BROWSER_PATHS = (
     r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
 )
 REF_ATTRIBUTE = "data-orbit-ref"
+
+# A page only a signed-in user can see, and the pieces of an address a site sends visitors to when it wants them
+# to sign in. Landing on one of those after the redirects means the profile is signed out.
+SIGN_IN_CHECKS = {
+    "linkedIn": ("https://www.linkedin.com/feed/", ("/login", "/authwall", "/checkpoint", "/uas/")),
+    "indeed": ("https://myjobs.indeed.com/", ("secure.indeed.com", "/account/login", "/auth")),
+    "glassdoor": ("https://www.glassdoor.com.br/member/profile/", ("/login", "/profile/login")),
+    "gupy": ("https://candidato.gupy.io/", ("/login", "/signin")),
+}
 
 # Marks every visible control with a number and describes it. File fields count even when the site hides them
 # behind a styled button, and a password field is listed without its value so the agent never reads it.
@@ -183,9 +198,52 @@ def do_select(page: Any, ref: int, option: str) -> str:
 
 
 def do_click(page: Any, ref: int) -> str:
-    """Clicks a button, link, checkbox or radio."""
-    control(page, ref).click()
+    """Clicks a button, link, checkbox or radio; when something covers it, clicks it from the page itself."""
+    target = control(page, ref)
+    try:
+        target.click(timeout=CLICK_TIMEOUT_MS)
+    except Exception:  # Playwright's own timeout/intercept errors: a covered button still takes a script click
+        target.evaluate("(element) => element.click()")
+        return f"clicked [{ref}] (the page covered it, so it was clicked from the page)"
     return f"clicked [{ref}]"
+
+
+def do_press(page: Any, key: str) -> str:
+    """Presses a key, for example Enter in a search box or Escape on a popup."""
+    page.keyboard.press(key)
+    return f"pressed {key}"
+
+
+def do_wait(page: Any, seconds: int) -> str:
+    """Waits for a slow page, at most MAX_WAIT_SECONDS."""
+    seconds = min(seconds, MAX_WAIT_SECONDS)
+    page.wait_for_timeout(seconds * 1000)
+    return f"waited {seconds}s"
+
+
+def signed_in(site: str, final_address: str) -> bool:
+    """Whether the address a site ended on shows a signed-in profile (it did not send the visitor to sign in).
+
+    >>> signed_in("linkedIn", "https://www.linkedin.com/feed/")
+    True
+    >>> signed_in("linkedIn", "https://www.linkedin.com/authwall?trk=x")
+    False
+    """
+    return not any(marker in final_address.lower() for marker in SIGN_IN_CHECKS[site][1])
+
+
+def do_login_check(page: Any) -> str:
+    """One line per job site: signed in, or signed out with where the site sent the visitor."""
+    lines = []
+    for site, (address, _) in SIGN_IN_CHECKS.items():
+        try:
+            page.goto(address, wait_until="domcontentloaded")
+            page.wait_for_timeout(SETTLE_MILLISECONDS)
+        except Exception as error:  # a site that does not load is reported, the others are still checked
+            lines.append(f"{site}: unknown ({str(error).splitlines()[0][:80]})")
+            continue
+        lines.append(f"{site}: signed in" if signed_in(site, page.url) else f"{site}: SIGNED OUT (landed on {page.url})")
+    return "\n".join(lines)
 
 
 def do_upload(page: Any, ref: int, pdf: Path) -> str:
@@ -278,7 +336,8 @@ def stop() -> str:
 def parse_arguments(argv: list[str]) -> argparse.Namespace:
     """The command line: one command and, for most, the control number and what to put in it."""
     parser = argparse.ArgumentParser(description="Drive the applier's own browser, which can attach files.")
-    parser.add_argument("command", choices=["start", "stop", "open", "snapshot", "fill", "select", "click", "upload", "read"])
+    parser.add_argument("command", choices=["start", "stop", "open", "snapshot", "fill", "select", "click", "upload", "read",
+                                            "press", "wait", "login-check"])
     parser.add_argument("target", nargs="?", help="The page address for open, else the control number")
     parser.add_argument("value", nargs="?", help="The text for fill, the option for select, the PDF for upload")
     return parser.parse_args(argv)
@@ -293,6 +352,16 @@ def run_on_page(arguments: argparse.Namespace, page: Any, pdfs: ResumePdfs) -> s
         return snapshot(page)
     if command == "read":
         return do_read(page)
+    if command == "login-check":
+        return do_login_check(page)
+    if command == "press":
+        if target is None:
+            raise BrowserError("press needs a key name, for example Enter.")
+        return do_press(page, target)
+    if command == "wait":
+        if target is None or not target.isdigit():
+            raise BrowserError("wait needs a number of seconds.")
+        return do_wait(page, int(target))
     if target is None or not target.isdigit():
         raise BrowserError(f"{command} needs the control's number from the snapshot.")
     ref = int(target)

@@ -73,10 +73,27 @@ inside `out/`, and `fill` refuses a password field. If a command says `Playwrigh
 
 ### Signing in (done by the user)
 
-The user signs in to each site in the **window `apply_browser.py start` opens** (once; the sessions stay in its
-profile), and in this agent's own browser profile for anything else. The sites that matter: LinkedIn, Indeed, Glassdoor,
-Gupy, and any company portal that needs an account. **You never type a password and never create an
-account.** When a site asks for either, the job goes to the "needs your sign-in" list with its link.
+**One window for everything.** The scout, the applier and the referral skill all use the window that
+`apply_browser.py start` opens, so the user signs in to each site **once** and every skill shares it. Do not
+use the OpenBot browser for sites that need a sign-in: its profile is a second one that is never signed in.
+
+**Start every run with `python apply_browser.py login-check`.** It prints, for LinkedIn, Indeed, Glassdoor and
+Gupy, `signed in` or `SIGNED OUT`. Deal with each signed-out site yourself, in this order, and go on with the
+other sites meanwhile:
+
+1. Open the site's sign-in page. If the browser's own password manager already filled the form (the fields
+   show a value), or the page offers "Continue as <the user>" / "Entrar como ...", click that and submit. You
+   are only pressing the button: the saved credentials are the user's and you never read them.
+2. If nothing was prefilled, try the other saved way in: "Sign in with Google" when the profile is already
+   signed in to Google, or a magic link/code the site sends to the user's Gmail (read it through
+   the `orbit-job-followup` inbox tooling, if installed).
+3. Run `login-check` again. Still signed out: put the site on the "needs your sign-in" list **with the exact
+   reason** (what the page showed), write one line to `~/OpenBot/Shared/job-search/needs-signin.md` so the
+   user sees it, and carry on with every other site. Try that site once more at the end of the run.
+
+**You never type a password, never read one, and never create an account.** `fill` refuses password fields.
+A session that drops over and over is a finding: say so in the report (LinkedIn tends to drop automated
+sessions that look like bots, so keep the pace human and the window the same).
 
 ## Workflow
 
@@ -118,6 +135,10 @@ decide the order of the channels, and keep a fifth of the day's applications for
 no evidence on. Put apart, with
 their links, the jobs that need the user's sign-in, the jobs on a channel the user did not allow, and the closed
 or already applied ones.
+**If a channel has room for more applications than it has ready jobs, fill it yourself:** run the
+`orbit-job-scout` skill's search for that channel (it searches wider each round), tailor the new jobs with the
+`orbit-resume-tailor` skill and add them to the plan. Do up to 3 rounds. The goal is that each allowed channel
+reaches its `dailyLimit` every day, not that the run ends when the list runs out.
 Then go on to step 4 at once: nobody needs to answer, so this works the same in a scheduled routine.
 
 ### 4. Apply to each planned job
@@ -158,8 +179,34 @@ Apply to one job at a time, pausing between jobs like a person would, with the p
    A plain questionnaire about experience or a motivation form is not a test: answer it.
 5. **Review:** before the last button, check every field once more against the answers file and the PDF name.
 6. **Submit**, and wait for the site's confirmation.
-7. If a site shows a CAPTCHA, a checkpoint, a login page or an error, stop applying **on that site** for the
-   rest of the run and hand the browser to the user. Other sites can go on.
+7. **When something goes wrong, work it out and try again; do not give up the job or the site.** Use the
+   recovery loop below. Only a CAPTCHA or a security checkpoint pauses a site, and only that site.
+
+#### Recovery loop (an error, a form that will not advance, a missing control)
+
+Up to **3 attempts per job**, each different from the last:
+
+1. **Read what happened:** `read` for the page text (error banners, "required field", "session expired"),
+   then a new `snapshot`.
+2. **Diagnose and fix by cause:**
+   - A required field is empty or invalid: answer it as step 4.3 says (decide, never skip), fix the format
+     (phone with area code, date, number only), then submit again.
+   - A popup or cookie banner covers the page: `press Escape` or click its close/accept-essential button.
+   - A control is gone or numbers shifted: new `snapshot`, find it by its label.
+   - The page is slow or half loaded: `wait 3`, then `snapshot`.
+   - The file did not attach: `upload` again to the right control and `snapshot` to see its name.
+   - The session expired mid-application ("sign in" page): go back to **Signing in** above, then reopen the job.
+   - The posting closed or was already applied to: record that and move on.
+3. **Retry** the step that failed. A new attempt starts from the job's `url` if the form was lost.
+
+After the 3rd failed attempt, or for something only the user can fix (an assessment, a CAPTCHA, an account that
+does not exist), leave **that job only**, then:
+
+- append one line to the job's notes: `Tentativa falhou em yyyy-MM-dd: <cause, in one line>` (the job stays
+  `saved`, so the next run tries again with this line as a hint);
+- append the same to `~/OpenBot/Shared/job-search/apply-failures.jsonl` as
+  `{"job": "<id>", "channel": "<channel>", "on": "<date>", "cause": "<cause>", "fixTried": "<what you tried>"}`;
+- go on to the next job. A cause that repeats on 3 different jobs of a site is a finding for the report.
 
 ### 5. Record it in Orbit
 
@@ -212,7 +259,8 @@ List, in short:
   file do not support, or "improve" an answer past what is true.
 - Take an assessment of ability (a coding, logic or English test, a recorded video) for the user.
 - Send a resume other than the job's own PDF from `out/`.
-- Create an account, type a password, or solve a CAPTCHA.
+- Create an account, type or read a password, or solve a CAPTCHA.
+- Give up a whole site because of one failed job, or leave a failed job without writing its cause.
 - E-mail any address but the one the posting gives for applications, send any text but the one you saved for
   that job, or e-mail the same job twice.
 - Send messages to recruiters, or accept or send connection requests.

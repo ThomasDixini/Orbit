@@ -29,7 +29,8 @@ def entry(ref: int, tag: str = "input", kind: str = "text", label: str = "Name",
 class FakeLocator:
     """One numbered control: remembers what the script did to it."""
 
-    def __init__(self, kind: str = "text", present: bool = True) -> None:
+    def __init__(self, kind: str = "text", present: bool = True, covered: bool = False) -> None:
+        self.covered = covered
         self.kind = kind
         self.present = present
         self.done: list[tuple[str, Any]] = []
@@ -38,6 +39,8 @@ class FakeLocator:
         return 1 if self.present else 0
 
     def evaluate(self, script: str) -> str:
+        if "click()" in script:
+            self.done.append(("script-click", None))
         return self.kind
 
     def fill(self, text: str) -> None:
@@ -46,7 +49,9 @@ class FakeLocator:
     def select_option(self, label: str) -> None:
         self.done.append(("select", label))
 
-    def click(self) -> None:
+    def click(self, **options: Any) -> None:
+        if self.covered:
+            raise RuntimeError("element intercepts pointer events")
         self.done.append(("click", None))
 
     def set_input_files(self, path: str) -> None:
@@ -89,6 +94,10 @@ class FakePage:
         self.text = text
         self.visited: list[str] = []
         self.chosen: list[str] = []
+        self.pressed: list[str] = []
+        self.waited: list[int] = []
+        self.keyboard = self
+        self.redirects: dict[str, str] = {}
 
     def title(self) -> str:
         return "Apply"
@@ -98,6 +107,13 @@ class FakePage:
 
     def goto(self, address: str, wait_until: str) -> None:
         self.visited.append(address)
+        self.url = self.redirects.get(address, "https://jobs.example/apply" if not self.redirects else address)
+
+    def press(self, key: str) -> None:
+        self.pressed.append(key)
+
+    def wait_for_timeout(self, milliseconds: int) -> None:
+        self.waited.append(milliseconds)
 
     def inner_text(self, selector: str) -> str:
         return self.text
@@ -253,6 +269,44 @@ class ActionTests(unittest.TestCase):
 
         self.assertEqual((button.done, page.chosen), ([("click", None)], [str(Path("out/cv.pdf"))]))
 
+    def test_click_falls_back_to_a_script_click_when_something_covers_the_control(self) -> None:
+        button = FakeLocator(kind="submit", covered=True)
+
+        answer = apply_browser.do_click(self.page_with(button), 3)
+
+        self.assertEqual((button.done, "from the page" in answer), ([("script-click", None)], True))
+
+    def test_press_sends_the_key(self) -> None:
+        page = FakePage()
+
+        apply_browser.do_press(page, "Enter")
+
+        self.assertEqual(page.pressed, ["Enter"])
+
+    def test_wait_is_capped(self) -> None:
+        page = FakePage()
+
+        apply_browser.do_wait(page, 600)
+
+        self.assertEqual(page.waited, [apply_browser.MAX_WAIT_SECONDS * 1000])
+
+    def test_login_check_says_which_sites_are_signed_out(self) -> None:
+        page = FakePage()
+        page.redirects = {"https://www.linkedin.com/feed/": "https://www.linkedin.com/authwall?x=1"}
+
+        lines = apply_browser.do_login_check(page).splitlines()
+
+        self.assertEqual(
+            (lines[0].startswith("linkedIn: SIGNED OUT"), lines[1].startswith("indeed: signed in"), len(lines)),
+            (True, True, len(apply_browser.SIGN_IN_CHECKS)),
+        )
+
+    def test_login_check_reports_a_site_that_does_not_load(self) -> None:
+        page = FakePage()
+        page.goto = mock.Mock(side_effect=RuntimeError("net::ERR_TIMED_OUT"))  # type: ignore[method-assign]
+
+        self.assertIn("linkedIn: unknown (net::ERR_TIMED_OUT)", apply_browser.do_login_check(page))
+
     def test_read_cuts_the_page_text(self) -> None:
         page = FakePage(text="x" * (apply_browser.READ_LIMIT + 50))
 
@@ -355,6 +409,18 @@ class CommandLineTests(unittest.TestCase):
         self.run_command(["upload", "2", "out/cv.pdf"], FakePage([FakeFrame([], field)]))
 
         self.assertEqual([kind for kind, _ in field.done], ["files"])
+
+    def test_runs_press_wait_and_login_check(self) -> None:
+        page = FakePage()
+
+        answers = [self.run_command(["press", "Escape"], page), self.run_command(["wait", "2"], page)]
+
+        self.assertEqual((answers, "linkedIn" in self.run_command(["login-check"], page)), (["pressed Escape", "waited 2s"], True))
+
+    def test_refuses_press_and_wait_without_their_argument(self) -> None:
+        for argv in (["press"], ["wait"], ["wait", "soon"]):
+            with self.subTest(argv=argv):
+                self.assertRaises(BrowserError, self.run_command, argv, FakePage())
 
     def test_refuses_an_upload_of_another_file(self) -> None:
         self.assertRaises(BrowserError, self.run_command, ["upload", "2", "../cv.pdf"], FakePage())

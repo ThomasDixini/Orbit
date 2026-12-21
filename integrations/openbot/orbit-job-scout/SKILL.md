@@ -23,8 +23,11 @@ site. Applying belongs to the `orbit-job-applier` skill, which you start at the 
    user pastes the token and keeps **All agents (Vault)**, which is encrypted. "Only this agent" stores the
    token unencrypted, so do not choose it.
 3. Write the preferences file described in **Preferences** below.
-4. Sign in to the job sites yourself in this agent's browser profile. **Never type a password**: if a site
-   asks for one, or shows a checkpoint or CAPTCHA, stop and hand the browser to the user.
+4. Browse with the window `python ../orbit-job-applier/apply_browser.py start` opens (same one the applier uses),
+   so the user signs in once for every skill. Run `login-check` first and follow the "Signing in" section of the
+   `orbit-job-applier` skill for any signed-out site. **Never type or read a password**: a site that still
+   asks for one after that is skipped for this run and noted in the report, never a reason to stop the run. A
+   CAPTCHA or checkpoint pauses only that site.
 
 The token reaches only the job tracker: it can read the user's skills, read and write jobs, and list and
 record market postings. Every other Orbit route answers 403. If any call answers 401, the token is missing
@@ -96,6 +99,8 @@ the file is missing, write it yourself from this example, with keywords from the
   Give `company` when the slug is not the company's name.
 - `browser.sites`: the sites the user chose for the browser search. Visit only those.
 - `funnel`: which mapped jobs also go to the funnel (see step 6).
+- `discovery`: `targetNewJobsPerRun` (how many new jobs a run must map before it may stop searching) and
+  `stacks`, the list this skill keeps itself (see step 3). Add them when missing.
 - `apply`: where the `orbit-job-applier` skill may apply, and how many applications a day on each channel.
   This skill does not read it.
 - `followup`: when the `orbit-job-followup` skill follows up a quiet application, and when it gives up. This skill
@@ -137,16 +142,57 @@ it, and the description as plain text. Map each candidate in step 4. Mention the
 
 ### 3. Layer 2 and 3: job sites and Google (browser)
 
-Visit only the sites in `browser.sites`, with each of `browser.searches` and `browser.locations`. Use each
-site's own search and its "posted in the last N days" filter, matching `maxAgeDays`. Open one job page at a
-time and pause a few seconds between pages, up to `browser.maxPagesPerRun` pages in all.
+**Search the way the user would, and keep going until the target is met.** The target is
+`discovery.targetNewJobsPerRun` new jobs (default 40) mapped in this run. Each round below widens the search; stop
+at the target or after `browser.maxPagesPerRun` pages. Open one job page at a time and pause a few seconds
+between pages.
 
 [sources.md](sources.md) says, for each site, how to search it, which id a job gets and which `source` it
 has. The id must be the one that file gives: it makes recording the same job again update it instead of
 copying it.
 
-Skip a job whose id is already known, whose title holds no keyword or an excluded word, or whose company is
-excluded.
+**Round 1: the jobs section.** Each site in `browser.sites`, each of `browser.searches` and `browser.locations`,
+with the "posted in the last N days" filter (`maxAgeDays`), the "Easy Apply" / "remote" filters on and off, and
+pages 1 to 3 of the results.
+
+**Round 2: the search bars and posts (this finds what the jobs section hides).**
+- LinkedIn's top search bar, on "Posts" sorted by "Latest": `hiring .NET`, `vaga desenvolvedor`,
+  `estamos contratando backend`, `#vagas #dotnet`, `envie seu currículo` with each stack in play. A recruiter's
+  post often holds the e-mail or form link: map it (`source`: `other`; `companySite` when it links to the
+  company's form) and it goes through the `email` or `companySite` channel.
+- LinkedIn "People" and "Companies" search for recruiters and the careers pages of companies that hire the stack;
+  follow a company's "Jobs" tab.
+- Indeed, Glassdoor and Gupy search bars with the plain skill (`C#`, `ASP.NET`, `Azure`), a bare title
+  (`desenvolvedor`, `engenheiro de software`), and the English titles.
+
+**Round 3: Google and company pages.** The queries in [sources.md](sources.md), also with each stack in play and
+with `"vaga" "<stack>" "remoto"`.
+
+**Round 4: widen, still short of the target.** In this order: `maxAgeDays` up to 14, then new title words taken
+from the postings you already mapped (the words their titles use that your searches did not), then the
+**stacks in play** (below), then more locations. Never stop at "the sites showed nothing": say what you tried.
+
+**Stacks in play.** Do not assume the user only wants .NET. Decide the stacks yourself from the base resume, the
+owned skills and the newest `~/OpenBot/Shared/market/report-*.md`:
+- **Core:** the stack the resume is strongest in (today .NET/C#).
+- **Adjacent:** a stack where most of the user's skills carry over and the market has jobs: for a .NET backend
+  person, for example, Java/Kotlin, Node.js/TypeScript, Python, Go, cloud/platform and API engineering, and
+  generic "Software Engineer" or "Backend Engineer" roles where the stack is open or the job lists C# among
+  several. Judge each by **how many of its required skills the user owns** (step 6), not by its name.
+- Write what you chose, and why, to `preferences.json` under `discovery.stacks`
+  (`[{ "name": "...", "kind": "core|adjacent", "why": "...", "jobsFound": 0, "jobsInFunnel": 0 }]`), add each
+  stack's words to `keywords` and `searches`, and update the two counters at the end of the run. A stack that
+  put jobs in the funnel for 2 runs in a row gets more searches; one with 20+ jobs seen and none in the funnel
+  gets dropped. Tell the user in the report which stack you added or dropped and why. The user does not have
+  to decide.
+
+**Teach yourself.** Append one line per search to `$SEARCH_DIR/search-log.jsonl`:
+`{"day": "...", "site": "...", "query": "...", "round": 2, "newJobs": 3, "inFunnel": 1}`. At the start of a run,
+put the queries with the best `inFunnel` first, and invent a few new ones from the vocabulary of the postings
+that did put a job in the funnel.
+
+Skip a job whose id is already known, whose title holds an excluded word, or whose company is excluded. The
+`keywords` are no longer a hard filter in the browser: judge a job by its requirements, not its title.
 
 ### 4. Map each job
 
@@ -230,7 +276,8 @@ posting lists no required skills, use the desired skills instead.
 
 A mapped job goes to the funnel when all of these hold:
 
-- its match is at least `funnel.minMatch`;
+- its match is at least `funnel.minMatch`, or, for a job in an **adjacent** stack, at least `minMatch - 0.15`
+  when the missing required skills are learnable from what the user already has (say so in the notes);
 - its work mode, country and seniority are in the `funnel` lists (`unspecified` seniority passes);
 - its id is not in `known-jobs.json`, and no tracked job has the same company and title, ignoring case,
   accents and punctuation. That would be the same job seen on another site.
