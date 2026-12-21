@@ -301,6 +301,13 @@ class ActionTests(unittest.TestCase):
             (True, True, len(apply_browser.SIGN_IN_CHECKS)),
         )
 
+    def test_login_check_sees_the_sign_in_link_of_a_site_that_keeps_its_address(self) -> None:
+        page = FakePage(text="Vagas\nEntrar\nBuscar")
+
+        lines = apply_browser.do_login_check(page).splitlines()
+
+        self.assertIn("it shows the sign-in link", next(line for line in lines if line.startswith("gupy")))
+
     def test_login_check_reports_a_site_that_does_not_load(self) -> None:
         page = FakePage()
         page.goto = mock.Mock(side_effect=RuntimeError("net::ERR_TIMED_OUT"))  # type: ignore[method-assign]
