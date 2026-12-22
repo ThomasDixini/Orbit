@@ -3,7 +3,8 @@ using Orbit.Api.Domain.Routines;
 
 namespace Orbit.Api.Application.Routines;
 
-public sealed record SaveRoutineBlockCommand(string Id, string Name, string Start, string End, string? CategoryId);
+public sealed record SaveRoutineBlockCommand(
+    string Id, string Name, string Start, string End, string? CategoryId, IReadOnlyList<int>? Days = null);
 
 public sealed record SaveRoutineCommand(
     string Id,
@@ -39,7 +40,7 @@ public sealed class SaveRoutine(IRoutineRepository routines, ICategoryRepository
     private static Routine ToRoutine(SaveRoutineCommand command)
     {
         var blocks = command.Blocks.Select(block =>
-            RoutineBlock.Create(block.Id, block.Name, block.Start, block.End, block.CategoryId));
+            RoutineBlock.Create(block.Id, block.Name, block.Start, block.End, block.CategoryId, block.Days));
         return Routine.Create(command.Id, command.Name, command.Days, command.Start, command.End, blocks);
     }
 

@@ -19,6 +19,11 @@ export interface RoutineBlock {
   /** At or before `start` when the block runs past midnight. */
   readonly end: string;
   readonly categoryId?: string;
+  /**
+   * Weekday indexes (Monday = 0) the block runs on. Missing or empty means every day of its routine, so a
+   * routine saved before blocks had days of their own keeps working unchanged.
+   */
+  readonly days?: readonly number[];
 }
 
 /** A day template (e.g. weekdays) with its hours and blocks. */
@@ -37,6 +42,29 @@ export interface Routine {
 export const MAX_ROUTINE_NAME_LENGTH = 40;
 
 export const WEEKDAY_LABELS: readonly string[] = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/**
+ * Weekdays a block runs on inside its routine: its own when it has some, else every day of the routine.
+ * @example blockWeekdays({ ...drawing, days: [0, 2, 4] }, weekdays) // [0, 2, 4]
+ */
+export function blockWeekdays(
+  block: RoutineBlock,
+  routine: Pick<Routine, 'days'>,
+): readonly number[] {
+  const own = block.days ?? [];
+  return own.length === 0 ? routine.days : routine.days.filter((day) => own.includes(day));
+}
+
+/**
+ * The routine as it runs on one weekday: only the blocks that run that day. The same routine when every
+ * block runs every day, so a routine without block days costs nothing.
+ * @example routineOnWeekday(normal, 1).blocks.some((block) => block.id === 'drawing') // false (drawing is Mon/Wed/Fri)
+ */
+export function routineOnWeekday(routine: Routine, weekday: number): Routine {
+  if (routine.blocks.every((block) => (block.days ?? []).length === 0)) return routine;
+  const blocks = routine.blocks.filter((block) => blockWeekdays(block, routine).includes(weekday));
+  return { ...routine, blocks };
+}
 
 /**
  * Blocks ordered by start time.
@@ -94,7 +122,7 @@ export function weeklyMinutesByCategory(routine: Routine): Map<string, number> {
   const totals = new Map<string, number>();
   for (const block of routine.blocks) {
     if (block.categoryId === undefined) continue;
-    const weekly = blockMinutesWithin(block, routine) * routine.days.length;
+    const weekly = blockMinutesWithin(block, routine) * blockWeekdays(block, routine).length;
     totals.set(block.categoryId, (totals.get(block.categoryId) ?? 0) + weekly);
   }
   return totals;

@@ -238,6 +238,25 @@
                     <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path>
                   </svg>
                 </button>
+                @if (canPickBlockDays()) {
+                  <div
+                    class="block-days"
+                    role="group"
+                    [attr.aria-label]="'Days for {name}' | t: { name: row.block.name }"
+                  >
+                    <span class="block-days-label">{{ 'Runs on' | t }}</span>
+                    @for (day of draft.days; track day) {
+                      <button
+                        class="day block-day"
+                        type="button"
+                        [attr.aria-pressed]="row.days.includes(day)"
+                        (click)="toggleBlockWeekday(row.block.id, day)"
+                      >
+                        {{ weekdayLabels[day] | t }}
+                      </button>
+                    }
+                  </div>
+                }
                 @if (tasksBlockId() === row.block.id) {
                   <app-block-tasks
                     class="block-tasks"

@@ -14,27 +14,35 @@ public sealed class RoutineBlock
     public string End { get; }
     public string? CategoryId { get; }
 
-    private RoutineBlock(string id, string name, string start, string end, string? categoryId)
+    /// <summary>
+    /// Weekday indexes (Monday = 0) the block runs on, in ascending order. Empty means every day of the routine.
+    /// </summary>
+    public IReadOnlyList<int> Days { get; }
+
+    private RoutineBlock(string id, string name, string start, string end, string? categoryId, IReadOnlyList<int> days)
     {
         Id = id;
         Name = name;
         Start = start;
         End = end;
         CategoryId = categoryId;
+        Days = days;
     }
 
     /// <summary>
     /// Builds a valid block, trimming its name.
     /// </summary>
-    /// <example><code>RoutineBlock.Create("csharp", "C# study", "13:30", "15:00", "study").CategoryId; // "study"</code></example>
-    public static RoutineBlock Create(string id, string name, string start, string end, string? categoryId)
+    /// <example><code>RoutineBlock.Create("drawing", "Drawing", "22:00", "23:00", null, [0, 2, 4]).Days.Count; // 3</code></example>
+    public static RoutineBlock Create(
+        string id, string name, string start, string end, string? categoryId, IEnumerable<int>? days = null)
     {
         return new RoutineBlock(
             EntityId.Require(id, "block id"),
             RequiredText.Require(name, MaxNameLength, "block name"),
             ClockTime.Require(start, "block start"),
             ClockTime.Require(end, "block end"),
-            categoryId is null ? null : EntityId.Require(categoryId, "block category id"));
+            categoryId is null ? null : EntityId.Require(categoryId, "block category id"),
+            Routine.RequireWeekdays(days ?? []));
     }
 
     /// <summary>
@@ -42,6 +50,7 @@ public sealed class RoutineBlock
     /// old routine unreadable.
     /// </summary>
     /// <example><code>RoutineBlock.Restore("csharp", "C# study", "13:30", "15:00", "study");</code></example>
-    internal static RoutineBlock Restore(string id, string name, string start, string end, string? categoryId) =>
-        new(id, name, start, end, categoryId);
+    internal static RoutineBlock Restore(
+        string id, string name, string start, string end, string? categoryId, IEnumerable<int>? days = null) =>
+        new(id, name, start, end, categoryId, (days ?? []).ToList());
 }

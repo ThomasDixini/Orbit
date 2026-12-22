@@ -5,10 +5,11 @@ import {
   partitionLaneCount,
   partitionSegments,
   removeBlock,
+  toggleBlockDay,
   toggleDay,
   updateBlock,
 } from './routine-edits';
-import { RoutineBlock } from './routine';
+import { Routine, RoutineBlock } from './routine';
 import { SAMPLE_ROUTINES } from './sample-routines';
 
 const weekdays = SAMPLE_ROUTINES[0];
@@ -148,5 +149,35 @@ describe('duplicateRoutine', () => {
       days: [],
       blocks: [{ ...block, id: 'id-1' }],
     });
+  });
+});
+
+describe('toggleBlockDay', () => {
+  const week: Routine = {
+    ...weekdays,
+    days: [0, 1, 2, 3, 4],
+    blocks: [{ id: 'drawing', name: 'Drawing', start: '22:00', end: '23:00' }],
+  };
+  const daysOf = (routine: Routine): readonly number[] | undefined => routine.blocks[0].days;
+
+  it('narrows a block that ran every day to the rest of the days', () => {
+    expect(daysOf(toggleBlockDay(week, 'drawing', 1))).toEqual([0, 2, 3, 4]);
+  });
+
+  it('adds a day back and stores none once the block runs every day again', () => {
+    const narrowed = toggleBlockDay(week, 'drawing', 1);
+
+    expect(daysOf(toggleBlockDay(narrowed, 'drawing', 1))).toEqual([]);
+  });
+
+  it('keeps the last day: a block that never runs is a delete', () => {
+    let routine = week;
+    for (const day of [1, 2, 3, 4]) routine = toggleBlockDay(routine, 'drawing', day);
+
+    expect(daysOf(toggleBlockDay(routine, 'drawing', 0))).toEqual([0]);
+  });
+
+  it('leaves the routine alone for a block that is not there', () => {
+    expect(toggleBlockDay(week, 'missing', 1)).toBe(week);
   });
 });

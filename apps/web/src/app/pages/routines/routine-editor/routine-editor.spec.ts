@@ -221,6 +221,27 @@ describe('RoutineEditor', () => {
     expect(saveButton(fixture).disabled).toBe(true);
   });
 
+  it('saves the days a block runs on', async () => {
+    const fixture = createEditor();
+    // The first block's chips follow the five weekdays: untoggle Tuesday and Thursday.
+    click(fixture, '.block-day', 1);
+    click(fixture, '.block-day', 3);
+
+    await save(fixture);
+
+    expect(routinesGateway.saved[0].blocks[0].days).toEqual([0, 2, 4]);
+  });
+
+  it('shows a block as running every day until some of its days are taken off', () => {
+    const fixture = createEditor();
+
+    const pressed = [...element(fixture).querySelectorAll('.block-day')]
+      .slice(0, 5)
+      .map((chip) => chip.getAttribute('aria-pressed'));
+
+    expect(pressed).toEqual(['true', 'true', 'true', 'true', 'true']);
+  });
+
   // Regression: linking a block to a category was lost because routines were never persisted.
   it('saves a block linked to a category through the gateway', async () => {
     const fixture = createEditor();

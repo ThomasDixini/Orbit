@@ -103,6 +103,8 @@ export const PT_BR_ROUTINES: Readonly<Record<string, string>> = {
   Settings: 'Configurações',
   'Routine name': 'Nome da rotina',
   'Days of the week': 'Dias da semana',
+  'Days for {name}': 'Dias de {name}',
+  'Runs on': 'Roda em',
   'Day start': 'Início do dia',
   'Day end': 'Fim do dia',
   'Delete "{Untitled}" and its blocks?': 'Excluir "{Untitled}" e seus blocos?',

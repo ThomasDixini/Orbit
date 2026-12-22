@@ -191,3 +191,18 @@ describe('dayClashes', () => {
     expect(dayClashes([NORMAL, WEEKEND], NO_ROTATION, WEEKEND)).toEqual([]);
   });
 });
+
+describe('routineForDay with a block that runs on some days', () => {
+  const DRAWING = { id: 'drawing', name: 'Drawing', start: '22:00', end: '23:00', days: [0, 2, 4] };
+  const WITH_DRAWING: Routine = { ...NORMAL, blocks: [...NORMAL.blocks, DRAWING] };
+  const hasDrawing = (day: Date): boolean | undefined =>
+    routineForDay([WITH_DRAWING], NO_ROTATION, day)?.blocks.some((block) => block.id === 'drawing');
+
+  it('keeps the block on its days and takes it off the others', () => {
+    expect([
+      hasDrawing(new Date(2026, 10, 2)),
+      hasDrawing(new Date(2026, 10, 3)),
+      hasDrawing(new Date(2026, 10, 4)),
+    ]).toEqual([true, false, true]);
+  });
+});

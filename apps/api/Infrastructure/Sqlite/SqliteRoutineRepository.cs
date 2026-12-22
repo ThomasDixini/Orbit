@@ -7,7 +7,7 @@ namespace Orbit.Api.Infrastructure.Sqlite;
 
 /// <summary>
 /// Routines stored in the <c>routines</c> table (weekdays kept as "0,1,2") and their blocks in
-/// <c>routine_blocks</c>, ordered by <c>position</c>.
+/// <c>routine_blocks</c>, ordered by <c>position</c> (a block's own weekdays are kept the same way, empty for every day).
 /// </summary>
 public sealed class SqliteRoutineRepository(SqliteConnectionFactory connections) : IRoutineRepository
 {
@@ -21,7 +21,7 @@ public sealed class SqliteRoutineRepository(SqliteConnectionFactory connections)
         var connection = lease.Connection;
         var blocks = await SqliteCommands.QueryAsync(
             connection,
-            "SELECT routine_id, id, name, start_time, end_time, category_id FROM routine_blocks WHERE user_id = $user ORDER BY routine_id, position",
+            "SELECT routine_id, id, name, start_time, end_time, category_id, days FROM routine_blocks WHERE user_id = $user ORDER BY routine_id, position",
             ToBlockRow,
             cancellationToken,
             ("$user", connections.UserId));
@@ -39,7 +39,7 @@ public sealed class SqliteRoutineRepository(SqliteConnectionFactory connections)
         await using var lease = await connections.LeaseAsync(cancellationToken);
         var blocks = await SqliteCommands.QueryAsync(
             lease.Connection,
-            "SELECT routine_id, id, name, start_time, end_time, category_id FROM routine_blocks WHERE user_id = $user AND routine_id = $id ORDER BY position",
+            "SELECT routine_id, id, name, start_time, end_time, category_id, days FROM routine_blocks WHERE user_id = $user AND routine_id = $id ORDER BY position",
             ToBlockRow,
             cancellationToken,
             ("$user", connections.UserId), ("$id", routineId));
@@ -111,19 +111,20 @@ public sealed class SqliteRoutineRepository(SqliteConnectionFactory connections)
         return SqliteCommands.ExecuteAsync(
             connection,
             """
-            INSERT INTO routine_blocks (user_id, routine_id, id, position, name, start_time, end_time, category_id)
-            VALUES ($user, $routineId, $id, $position, $name, $start, $end, $categoryId)
+            INSERT INTO routine_blocks (user_id, routine_id, id, position, name, start_time, end_time, category_id, days)
+            VALUES ($user, $routineId, $id, $position, $name, $start, $end, $categoryId, $days)
             """,
             cancellationToken,
             ("$user", userId), ("$routineId", routineId), ("$id", block.Id), ("$position", position), ("$name", block.Name),
-            ("$start", block.Start), ("$end", block.End), ("$categoryId", block.CategoryId));
+            ("$start", block.Start), ("$end", block.End), ("$categoryId", block.CategoryId),
+            ("$days", string.Join(DaySeparator, block.Days)));
     }
 
     private static BlockRow ToBlockRow(SqliteDataReader reader)
     {
         var block = RoutineBlock.Restore(
             reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4),
-            reader.IsDBNull(5) ? null : reader.GetString(5));
+            reader.IsDBNull(5) ? null : reader.GetString(5), ParseDays(reader.GetString(6)));
         return new BlockRow(reader.GetString(0), block);
     }
 
