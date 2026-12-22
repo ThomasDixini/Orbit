@@ -37,7 +37,23 @@ class PlanTests(unittest.TestCase):
         keys = [search.key for search in search_plan.all_searches({}, TODAY)]
 
         self.assertEqual(len(keys), len(set(keys)))
-        self.assertEqual(len(keys), 6 * len(search_plan.STACK_TERMS))
+        self.assertEqual(len(keys), 6 * len(search_plan.STARTER_STACKS))
+
+    def test_searches_the_stacks_and_sites_the_agent_chose_and_not_the_dropped_ones(self) -> None:
+        stacks = [
+            {"name": "Data", "kind": "adjacent", "terms": ["Python", "Data Engineer"]},
+            {"name": "PHP", "kind": "dropped", "terms": ["PHP"]},
+        ]
+        sites = [
+            {"name": "acme", "url": "https://acme.test/jobs?q={term}"},
+            {"name": "broken", "url": "https://acme.test/jobs"},
+        ]
+
+        searches = search_plan.all_searches({"discovery": {"stacks": stacks, "sites": sites}}, TODAY)
+
+        self.assertEqual({search.key.split("|")[1] for search in searches}, {"Data"})
+        self.assertIn(search_plan.Search("acme|Data|site", "https://acme.test/jobs?q=Python"), searches)
+        self.assertNotIn("broken|Data|site", [search.key for search in searches])
 
     def test_skips_today_and_puts_new_then_fruitful_searches_first(self) -> None:
         searches = [search_plan.Search(key, "u") for key in ("done", "poor", "rich", "new")]

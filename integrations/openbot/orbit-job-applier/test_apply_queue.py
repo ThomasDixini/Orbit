@@ -71,6 +71,24 @@ class QueueTests(unittest.TestCase):
 
         self.assertEqual([entry["id"] for entry in queue["ready"]], ["li-3", "li-2", "li-1"])
 
+    def test_orders_by_the_chance_the_analysis_gives_not_by_the_skills_matched(self) -> None:
+        self.with_resume("li-1", "li-2")
+        long_shot = saved("li-1", "Análise: chance baixa (30%). Lidera três times.\nMatch: 5/5 (100%).")
+        likely = saved("li-2", "Análise: chance alta (80%). Sênior só no título.\nMatch: 3/5 (60%).")
+
+        queue = self.queue([long_shot, likely])
+
+        self.assertEqual([entry["match"] for entry in queue["ready"]], [80, 30])
+
+    def test_puts_companies_not_applied_to_yet_first(self) -> None:
+        self.with_resume("li-1", "li-2")
+        again = {**saved("li-1", "(100%)"), "company": "BTG"}
+        fresh = {**saved("li-2", "(60%)"), "company": "Globex"}
+
+        queue = self.queue([again, fresh, {**saved("li-3", status="applied"), "company": "BTG"}])
+
+        self.assertEqual([entry["id"] for entry in queue["ready"]], ["li-2", "li-1"])
+
     def test_parks_closed_and_user_only_jobs_from_their_notes(self) -> None:
         jobs = [
             saved("li-1", "Verificado em 2026-12-22: N\u00e3o aceita candidaturas agora"),

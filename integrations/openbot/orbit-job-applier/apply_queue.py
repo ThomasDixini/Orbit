@@ -106,7 +106,8 @@ def build_queue(
     resumes: pathlib.Path,
     today: datetime.date,
 ) -> dict[str, list[dict[str, Any]]]:
-    """Splits the saved jobs; ready ones are ordered fresh first, then by match."""
+    """Splits the saved jobs; ready ones go new companies first, then the ones that never failed, then by match."""
+    applied_to = {plain(job.get("company", "")) for job in jobs if job.get("status") != "saved"}
     queue: dict[str, list[dict[str, Any]]] = {"ready": [], "needsResume": [], "parked": []}
     for job in (job for job in jobs if job.get("status") == "saved"):
         attempts = attempts_of(job, failures)
@@ -119,7 +120,9 @@ def build_queue(
         else:
             queue["ready" if has_resume(job["id"], resumes) else "needsResume"].append(entry)
     for name in ("ready", "needsResume"):
-        queue[name].sort(key=lambda entry: (entry["failedBefore"], -entry["match"]))
+        queue[name].sort(
+            key=lambda entry: (plain(entry["company"]) in applied_to, entry["failedBefore"], -entry["match"])
+        )
     return queue
 
 

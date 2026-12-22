@@ -21,10 +21,10 @@ to make a recruiter call. The posting leads; the base resume supplies the real e
   the headings.
 - **Rewritten for every posting**: the summary and the bullets. Reordering the base bullets is not tailoring:
   the script refuses a resume whose bullets copy the base one or another job's.
-- **A bullet is real work.** It tells what the base resume says was done, from the angle this posting cares about.
-  Never write work that did not happen: the interviewer asks about every bullet, and an invented one loses the
-  interview it won. A skill the posting wants and the base resume does not show may go in the tech stack and the
-  study list, never in a bullet.
+- **A bullet is real work, told the way this job wants to hear it.** The user's experience and personality stay
+  theirs; the angle, the order, the emphasis and the words are the job's.
+- **A skill the user has not used yet: you judge, job by job, whether to show it.** Never by habit. See
+  "Skills not used yet" below.
 
 ## Files
 
@@ -56,7 +56,8 @@ curl -s -H "Authorization: Bearer $ORBIT_TOKEN" "$ORBIT_API_URL/jobs"
 ```
 
 Find the job by `id`. Its `requirements` (required and desired skills) and `notes` (match, summary) are
-only a start: they are often incomplete. **Always open the job's `url` and read the whole posting**: what the
+only a start: the analysis on the first line of the notes says what the job really needs, and the lists are often
+incomplete. **Always open the job's `url` and read the whole posting**: what the
 person will do, the must-have and nice-to-have skills, and its wording ("APIs RESTful" versus "APIs REST",
 "mensageria" versus "filas"). If the page does not open, search the title and company for the same posting
 elsewhere. With no posting to read, there is no resume: say so in the report.
@@ -128,6 +129,23 @@ Write `~/OpenBot/Shared/resume/tailored/<job id>.json`:
   does not help.
 - `**bold**` marks words to stand out: the job's key skills and the results. `[label](url)` makes a link.
 
+**Skills not used yet.** For each skill of the posting that the base resume does not show, decide:
+
+- **Is it worth showing?** Yes when the posting leans on it (a duty, a must-have, repeated in the text) and the user
+  could speak about it after a few days of study. No when it is one item of a long wish list, or when an honest
+  first question would sink the interview.
+- **Is it close to something real?** Kubernetes sits next to Docker, Kafka next to RabbitMQ, FastAPI next to
+  ASP.NET Core, PostgreSQL next to SQL Server, another language next to C#. If nothing in the base leads to it,
+  leave it to the study list. These are examples: judge the pairs yourself.
+- **Where does it show best?** In the tech stack; in the summary, when it is the job's main stack ("em transição
+  para Python"); or at the end of the bullet whose work leads to it.
+
+Declare each one you show in the text: `"stretch": [{ "skill": "Kubernetes", "from": "Docker", "why": "the job runs
+on it; the user deploys containers" }]`. The sentence tells the real work first and then where it leads: "Publiquei
+backend, frontend e banco em **containers Docker** na mesma VPS, base direta para **Kubernetes**". It never says
+the user ran, built or deployed with that skill: that is the first thing an interviewer digs into, and the script
+refuses it. One or two per resume; more reads as a wish list.
+
 A skill of the posting that the base resume does not show goes into the Orbit notes as a **study list**
 (step 4), so the user can read up before the interview.
 
@@ -166,7 +184,8 @@ prints one JSON line:
   - At least 60% of the bullets, and the first 3, are rewritten; at most half repeat another job's resume.
   - The summary is not the base one and names 3 must-have skills; each must-have skill the base resume tells work
     with is in the summary or a bullet.
-  - No bullet names a skill of the posting that the base resume does not show.
+  - A skill the base resume does not show is in the summary or a bullet only as a declared `stretch`, tied to real
+    work by a phrase such as "base direta para", "em transição para", "mesmos conceitos de" or "estudando".
   - The tech stack is not empty.
   - The resume is at most 5% longer than the base resume, so it stays on one page. Shorten or drop bullets.
 
@@ -197,7 +216,8 @@ do anything. If they edit the .docx in Word, they save the PDF again with the sa
 ## Never
 
 - Add a job, project, company, title, date, degree, certification or number that is not in `base-resume.json`.
-  In the tech stack, skills follow the posting; in the bullets, only work the base resume tells.
+  In the tech stack, skills follow the posting; in the bullets, only work the base resume tells, and stretches
+  said as such.
 - Edit `base-resume.json`, a `base-resume.<language>.json` or a template. Tell the user what is missing
   instead; only they can add facts. A draft translation goes only to a new `.draft.json` file.
 - Write a resume from a base resume the user has not reviewed, or translate one yourself and build from it.

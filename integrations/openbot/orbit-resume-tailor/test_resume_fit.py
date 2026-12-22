@@ -8,7 +8,7 @@ import unittest
 
 import resume_fit
 from resume_content import Bullet, Entry, Resume, TailoringError
-from resume_fit import Posting, check_fit, gaps, mentions
+from resume_fit import Posting, Stretch, check_fit, gaps, mentions
 
 
 def load_tests(loader: unittest.TestLoader, tests: unittest.TestSuite, ignore: str | None) -> unittest.TestSuite:
@@ -38,9 +38,11 @@ BASE = resume(
 FITTING = resume("C# engineer for critical systems: SQL Server tuning, REST APIs and support.", SUPPORT, SPEED, APIS)
 
 
-def problems_of(tailored: Resume, posting: Posting = POSTING, others: dict[str, list[str]] | None = None) -> str:
+def problems_of(
+    tailored: Resume, posting: Posting = POSTING, others: dict[str, list[str]] | None = None, *stretches: Stretch
+) -> str:
     try:
-        check_fit(BASE, tailored, posting, others or {})
+        check_fit(BASE, tailored, posting, others or {}, stretches)
     except TailoringError as error:
         return str(error)
     return ""
@@ -72,6 +74,28 @@ class CheckFitTests(unittest.TestCase):
         without_sql = resume(summary, SUPPORT.replace("SQL Server ", ""), SPEED.replace("SQL Server ", ""), APIS)
 
         self.assertIn("only in the stack: ['SQL Server']", problems_of(without_sql))
+
+    def test_accepts_a_skill_not_used_yet_when_real_work_is_said_to_lead_to_it(self) -> None:
+        bridged = resume(FITTING.summary, SUPPORT, SPEED, APIS + " The same concepts apply to Kafka.")
+        stretch = Stretch("Kafka", "REST APIs", "both move data between systems")
+
+        self.assertEqual(problems_of(bridged, POSTING, None, stretch), "")
+        self.assertIn('claims work with "Kafka"', problems_of(bridged))
+
+    def test_a_stretch_does_not_let_a_bullet_claim_the_work(self) -> None:
+        claimed = resume(FITTING.summary, SUPPORT, SPEED, APIS + " Ran Kafka in production.")
+
+        problems = problems_of(claimed, POSTING, None, Stretch("Kafka", "REST APIs", "close"))
+
+        self.assertIn('claims work with "Kafka"', problems)
+
+    def test_refuses_a_stretch_from_a_skill_the_base_does_not_show(self) -> None:
+        self.assertIn('received from "Docker"', problems_of(FITTING, POSTING, None, Stretch("Kafka", "Docker", "x")))
+
+    def test_refuses_a_summary_claiming_a_skill_the_base_does_not_show(self) -> None:
+        claimed = dataclasses.replace(FITTING, summary=FITTING.summary + " Kafka specialist.")
+
+        self.assertIn('claims work with "Kafka"', problems_of(claimed))
 
     def test_refuses_a_bullet_claiming_work_the_base_does_not_show(self) -> None:
         invented = resume(FITTING.summary, SUPPORT, SPEED, APIS + " Events went through Kafka.")

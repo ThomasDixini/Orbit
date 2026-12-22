@@ -24,7 +24,7 @@ from pathlib import Path
 from pdf_export import WordPdfExporter
 from resume_content import Resume, TailoringError, load_base, load_tailoring, tailor
 from resume_docx import DocxTemplate
-from resume_fit import Posting, check_fit
+from resume_fit import Posting, Stretch, check_fit
 
 UNSAFE_FILE_CHARACTERS = re.compile(r'[<>:"/\\|?*\x00-\x1f]+')
 RESUME_FOLDER_VARIABLE = "ORBIT_RESUME_DIR"
@@ -93,7 +93,9 @@ def build(arguments: argparse.Namespace, folder: ResumeFolder) -> tuple[Path, li
     tailoring = load_tailoring(tailoring_file)
     resume = tailor(base.resume, tailoring)
     others = bullets_of_other_jobs(base.resume, tailoring_file, tailoring.job_id)
-    gaps = check_fit(base.resume, resume, Posting.of(tailoring.posting), others)
+    gaps = check_fit(
+        base.resume, resume, Posting.of(tailoring.posting), others, Stretch.all_of(tailoring.stretch)
+    )
     output = output_path(folder.file(arguments.out_dir), base.candidate, tailoring.company, tailoring.job_id)
     DocxTemplate(folder.file(arguments.template), base.template_layout).render(resume, output)
     return output, gaps

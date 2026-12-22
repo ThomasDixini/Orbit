@@ -4,8 +4,10 @@ Of the first 28 resumes sent, 246 of 250 bullets were word for word the base res
 reordered them. `check_fit` compares a tailored resume with the posting, the base resume and the resumes of the
 other jobs, and names everything to fix at once so the agent rewrites instead of guessing.
 
-A bullet is the candidate's work history, so it may only name a posting's skill the base resume shows. The
-skills it does not show come back as gaps, for the candidate to study or to add the real work behind them.
+A bullet is the candidate's work history, so it says what was done with skills the base resume shows. A skill it
+does not show may still appear as a stretch: the agent judged, for this job, that real work leads to it, and the
+sentence says so ("base direta para Kubernetes") instead of claiming the work. Every skill the base resume does
+not show also comes back as a gap, for the candidate to study or to add the real work behind it.
 """
 
 from __future__ import annotations
@@ -26,6 +28,13 @@ MIN_SUMMARY_SKILLS = 3
 MAX_SHARED_SHARE = 0.5
 # Two texts this alike, word by word, are the same text with a synonym swapped.
 SAME_TEXT_RATIO = 0.85
+
+# How a sentence says that real work leads to a skill not used yet, compared without accents or case.
+BRIDGES = (
+    "base para", "base direta para", "caminho para", "em transicao para", "transicao para", "estudando",
+    "em estudo", "aprofundando", "mesmos conceitos", "mesmos fundamentos", "aplicavel a", "foundation for",
+    "moving to", "moving into", "studying", "learning", "same concepts", "same principles", "applicable to",
+)
 
 # Names for the same skill, in Portuguese and English: any of them stands for the others.
 SYNONYMS: tuple[frozenset[str], ...] = (
@@ -76,6 +85,25 @@ class Posting:
     @property
     def skills(self) -> tuple[str, ...]:
         return self.must_have + self.nice_to_have
+
+
+@dataclass(frozen=True)
+class Stretch:
+    """A skill not used yet that the agent chose to show for this job, and the real work that leads to it."""
+
+    skill: str
+    leads_from: str
+    why: str
+
+    @staticmethod
+    def all_of(data: object) -> tuple[Stretch, ...]:
+        """Reads the `stretch` list of a tailoring file.
+
+        >>> Stretch.all_of([{"skill": "Kubernetes", "from": "Docker", "why": "runs containers"}])[0].leads_from
+        'Docker'
+        """
+        entries = [entry for entry in data if isinstance(entry, Mapping)] if isinstance(data, list) else []
+        return tuple(Stretch(*(str(entry.get(key, "")) for key in ("skill", "from", "why"))) for entry in entries)
 
 
 def _texts(value: object) -> tuple[str, ...]:
@@ -177,12 +205,33 @@ def _coverage_problems(tailored: Resume, supported: list[str]) -> list[str]:
     return [f"must-have skills the base resume shows are only in the stack: {missing}"] if missing else []
 
 
-def _invention_problems(tailored: Resume, missing: list[str]) -> list[str]:
+def bridges(text: str, stretch: Stretch) -> bool:
+    """Whether the text ties the skill to the real work that leads to it, without claiming to have done it.
+
+    >>> kubernetes = Stretch("Kubernetes", "Docker", "runs containers")
+    >>> bridges("Publiquei com Docker, base direta para Kubernetes", kubernetes), bridges("Usei Kubernetes", kubernetes)
+    (True, False)
+    """
+    return mentions(text, stretch.leads_from) and any(phrase in plain(text) for phrase in BRIDGES)
+
+
+def _stretch_problems(base: Resume, stretches: tuple[Stretch, ...]) -> list[str]:
     return [
-        f'a bullet claims work with "{skill}", which the base resume does not show: "{visible_text(text)[:60]}..."'
-        for text in bullets_of(tailored)
+        f'the stretch to "{stretch.skill}" needs a "why" and a "from" the base resume tells work with, '
+        f'received from "{stretch.leads_from}"'
+        for stretch in stretches
+        if not stretch.why or not stretch.leads_from or not mentions(_work(base), stretch.leads_from)
+    ]
+
+
+def _invention_problems(tailored: Resume, missing: list[str], stretches: tuple[Stretch, ...]) -> list[str]:
+    chosen = {stretch.skill: stretch for stretch in stretches}
+    return [
+        f'"{visible_text(text)[:60]}..." claims work with "{skill}", which the base resume does not show: '
+        f'tie it to real work as a "stretch", or leave it out'
+        for text in (tailored.summary, *bullets_of(tailored))
         for skill in missing
-        if mentions(text, skill)
+        if mentions(text, skill) and not (skill in chosen and bridges(text, chosen[skill]))
     ]
 
 
@@ -196,10 +245,14 @@ def _repetition_problems(tailored: Resume, others: Mapping[str, list[str]]) -> l
     return problems
 
 
-def check_fit(base: Resume, tailored: Resume, posting: Posting, others: Mapping[str, list[str]]) -> list[str]:
+def check_fit(
+    base: Resume, tailored: Resume, posting: Posting, others: Mapping[str, list[str]],
+    stretches: tuple[Stretch, ...] = (),
+) -> list[str]:
     """Raises TailoringError listing all that makes the resume generic; returns the job's gaps otherwise.
 
-    `others` holds the bullets of the resumes written for other jobs, by job id.
+    `others` holds the bullets of the resumes written for other jobs, by job id, and `stretches` the skills not
+    used yet that the agent chose to show for this job.
 
     >>> check_fit(base, tailored, posting, {})  # doctest: +SKIP
     ['Kubernetes']
@@ -211,7 +264,8 @@ def check_fit(base: Resume, tailored: Resume, posting: Posting, others: Mapping[
         *_summary_problems(base, tailored, supported),
         *_rewriting_problems(base, tailored),
         *_coverage_problems(tailored, supported),
-        *_invention_problems(tailored, missing),
+        *_stretch_problems(base, stretches),
+        *_invention_problems(tailored, missing, stretches),
         *_repetition_problems(tailored, others),
     ]
     if problems:

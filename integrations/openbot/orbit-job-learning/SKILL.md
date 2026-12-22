@@ -8,10 +8,14 @@ example-prompt: What is working in my job search?
 
 You decide how the job search improves, on your own. The user does not tune channels, filters or search terms:
 you read the outcomes, find what the evidence supports, write it down, and let it steer the next runs. Nothing
-here waits for the user.
+here waits for the user, except what was asked in an interview, which only they know.
+
+The measure is **interviews for jobs better than the one the user has**. Answers, sites and match percentages matter
+only as far as they lead there.
 
 ## Files
 
+- `~/OpenBot/Shared/job-search/interviews.jsonl`: what each interview asked (step 1b).
 - `~/OpenBot/Shared/job-search/learnings.md`: what you learned. Read at the start of every scout and applier run;
   rewritten by you at the end of this skill. At most 40 lines.
 - `~/OpenBot/Shared/job-search/funnel-jobs.json`: the saved answer of `GET /jobs`, which you refresh each run.
@@ -37,6 +41,29 @@ of at least 5 applications**.
 Also read the rejections: a `rejected` move is an answer, but a quick one on the same kind of job is a hint about
 the filter (seniority, country, a required skill the user lacks). Open the postings of the last rejected jobs in
 the market data (`GET /job-postings`) and look for what they share.
+
+### 1b. Learn from the interviews
+
+An interview is the best evidence there is of what the user lacks. For each job in `interview`, `offer`, or `rejected`
+after an interview:
+
+- **Before it**, when the job reaches `interview`: put a one-page brief in the report. What the company does, what
+  the posting really needs, the five questions most likely to come, the user's real story for each one (from the
+  base resume), and what to study first, starting with every skill the resume sent shows as a stretch.
+- **After it**, only the user knows what happened, so ask once, in one message: "O que perguntaram, onde você
+  travou, e como ficou?". Write the answer as one line:
+
+  ```json
+  {"jobId": "li-1", "on": "2026-12-22", "stage": "técnica", "asked": ["filas", "SOLID"], "strong": ["SQL"], "weak": ["filas"], "outcome": "waiting"}
+  ```
+
+- **Then use it.** A skill `weak` in two interviews goes to the top of the study list and out of the stretches
+  until the user has studied it. One that is `strong` leads the next resumes. What companies ask that the postings
+  do not mention goes to `learnings.md`.
+
+With no interview yet, the question is why. Look at the applications without an answer: too senior, a weak
+resume, the wrong stack, too late (the posting was old), a crowded channel. Pick the likeliest cause, change one
+thing in the next runs, and write it down to check later.
 
 ### 2. Decide what the evidence supports
 
@@ -72,7 +99,8 @@ Atualizado em 2026-12-19 com 31 candidaturas (14 com resposta).
 - Vagas híbridas: não buscar mais (0 de 6).
 ```
 
-Every line has its numbers. Do not write a rule from a hint.
+Every line has its numbers. Do not write a rule from a hint. Add an `## Entrevistas` section when there is any: what
+was asked, what is strong, what to study.
 
 ### 4. Use it, on your own
 
@@ -83,7 +111,8 @@ good matches, drop the ones that gave nothing in 3 runs. Note each change in `le
 
 ### 5. Report
 
-Say in a few lines what changed in `learnings.md` since the last run, and why. Do not ask the user anything.
+Say in a few lines what changed in `learnings.md` since the last run, and why. Ask the user nothing but
+how an interview went (step 1b).
 
 ## Never
 

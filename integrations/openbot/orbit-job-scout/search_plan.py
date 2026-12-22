@@ -1,7 +1,8 @@
-"""Says which searches a scout run has to do, as ready-to-open links, and whether it has done enough.
+"""Turns the stacks and sites the agent chose into ready-to-open searches, and says whether a run did enough.
 
-The script decides so a run cannot skip the boolean searches or the posts: the agent opens each link,
-logs what it found, and may only end when `status` says the run is complete.
+What to look for is the agent's call: `discovery.stacks` and `discovery.sites` in the preferences, which it
+rewrites as it learns the market. The script only makes sure no run skips the boolean searches or the posts:
+the agent opens each link, logs what it found, and may only end when `status` says the run is complete.
 
 Usage:
     python search_plan.py plan --preferences preferences.json --log search-log.jsonl
@@ -24,16 +25,17 @@ MANDATORY_SEARCHES = 20
 DEFAULT_MAX_AGE_DAYS = 7
 SECONDS_PER_DAY = 86400
 
-STACK_TERMS: dict[str, tuple[str, ...]] = {
+# Used only until the agent writes stacks of its own in the preferences.
+STARTER_STACKS: dict[str, tuple[str, ...]] = {
     "dotnet": (".NET", "C#", "ASP.NET"),
+    "python": ("Python", "Django", "FastAPI"),
     "java": ("Java", "Kotlin", "Spring"),
     "node": ("Node.js", "TypeScript", "NestJS"),
-    "python": ("Python", "Go", "Golang"),
     "backend": ("Backend", "Back-end", "Software Engineer"),
 }
 ROLE_TERMS = ("desenvolvedor", "developer", "engenheiro", "engineer", "programador")
 HIRING_TERMS = ("vaga", "vagas", "contratando", "hiring", "oportunidade")
-EXCLUDED_TERMS = ("estágio", "intern", "frontend")
+DEFAULT_EXCLUDED = ("estágio", "intern")
 
 
 class Search(NamedTuple):
@@ -53,15 +55,29 @@ def any_of(terms: tuple[str, ...]) -> str:
     return "(" + " OR ".join(quoted) + ")"
 
 
-def jobs_query(stack: str) -> str:
+def stacks_of(preferences: dict[str, Any]) -> dict[str, tuple[str, ...]]:
+    """The search terms of each stack the agent chose, in its order; the starter ones when it chose none.
+
+    >>> stacks_of({"discovery": {"stacks": [{"name": "Dados", "terms": ["Python", "ETL"]}]}})
+    {'Dados': ('Python', 'ETL')}
+    """
+    chosen = {
+        str(stack["name"]).replace("|", "/"): tuple(stack["terms"])
+        for stack in preferences.get("discovery", {}).get("stacks", [])
+        if stack.get("terms") and stack.get("kind") != "dropped"
+    }
+    return chosen or STARTER_STACKS
+
+
+def jobs_query(terms: tuple[str, ...], excluded: tuple[str, ...]) -> str:
     """The boolean query of the LinkedIn jobs search for one stack."""
-    excluded = any_of(EXCLUDED_TERMS)
-    return f"{any_of(STACK_TERMS[stack])} AND {any_of(ROLE_TERMS)} NOT {excluded}"
+    query = f"{any_of(terms)} AND {any_of(ROLE_TERMS)}"
+    return f"{query} NOT {any_of(excluded)}" if excluded else query
 
 
-def posts_query(stack: str) -> str:
+def posts_query(terms: tuple[str, ...]) -> str:
     """The boolean query that finds people posting that they are hiring for one stack."""
-    return f"{any_of(HIRING_TERMS)} AND {any_of(STACK_TERMS[stack])}"
+    return f"{any_of(HIRING_TERMS)} AND {any_of(terms)}"
 
 
 def link(base: str, **parameters: str) -> str:
@@ -69,22 +85,23 @@ def link(base: str, **parameters: str) -> str:
     return f"{base}?{urllib.parse.urlencode(parameters)}"
 
 
-def linkedin_searches(stack: str, max_age_days: int) -> list[Search]:
+def linkedin_searches(
+    stack: str, terms: tuple[str, ...], excluded: tuple[str, ...], max_age_days: int
+) -> list[Search]:
     """The boolean jobs search (Brazil and remote) and the newest-posts search of one stack."""
     window = f"r{max_age_days * SECONDS_PER_DAY}"
     jobs = "https://www.linkedin.com/jobs/search/"
     posts = "https://www.linkedin.com/search/results/content/"
-    query = jobs_query(stack)
+    query = jobs_query(terms, excluded)
     return [
         Search(f"linkedin-jobs|{stack}|Brasil", link(jobs, keywords=query, location="Brasil", f_TPR=window)),
         Search(f"linkedin-jobs|{stack}|Remote", link(jobs, keywords=query, f_WT="2", f_TPR=window)),
-        Search(f"linkedin-posts|{stack}|Brasil", link(posts, keywords=posts_query(stack), sortBy='"date_posted"')),
+        Search(f"linkedin-posts|{stack}|Brasil", link(posts, keywords=posts_query(terms), sortBy='"date_posted"')),
     ]
 
 
-def other_searches(stack: str, max_age_days: int, today: datetime.date) -> list[Search]:
+def other_searches(stack: str, term: str, max_age_days: int, today: datetime.date) -> list[Search]:
     """Gupy, Indeed and Google (company career pages) for one stack."""
-    term = STACK_TERMS[stack][0]
     since = today - datetime.timedelta(days=max_age_days)
     google = f'(site:gupy.io OR site:jobs.lever.co OR site:job-boards.greenhouse.io) "{term}" after:{since}'
     indeed = link("https://br.indeed.com/jobs", q=term, fromage=str(max_age_days))
@@ -95,11 +112,30 @@ def other_searches(stack: str, max_age_days: int, today: datetime.date) -> list[
     ]
 
 
+def discovered_searches(sites: list[dict[str, str]], stack: str, term: str) -> list[Search]:
+    """The sites the agent found and kept, each with a search address holding `{term}`.
+
+    >>> discovered_searches([{"name": "acme", "url": "https://acme.test/jobs?q={term}"}], "dados", "ETL")[0].url
+    'https://acme.test/jobs?q=ETL'
+    """
+    return [
+        Search(f"{site['name']}|{stack}|site", site["url"].replace("{term}", urllib.parse.quote(term)))
+        for site in sites
+        if site.get("url", "").startswith("https://") and "{term}" in site["url"]
+    ]
+
+
 def all_searches(preferences: dict[str, Any], today: datetime.date) -> list[Search]:
     """Every search of a run: all LinkedIn ones first, stack by stack, then the other sites."""
     max_age_days = int(preferences.get("maxAgeDays", DEFAULT_MAX_AGE_DAYS))
-    linkedin = [search for stack in STACK_TERMS for search in linkedin_searches(stack, max_age_days)]
-    others = [search for stack in STACK_TERMS for search in other_searches(stack, max_age_days, today)]
+    excluded = tuple(preferences.get("excludeWords", DEFAULT_EXCLUDED))
+    sites = preferences.get("discovery", {}).get("sites", [])
+    linkedin: list[Search] = []
+    others: list[Search] = []
+    for stack, terms in stacks_of(preferences).items():
+        linkedin += linkedin_searches(stack, terms, excluded, max_age_days)
+        others += discovered_searches(sites, stack, terms[0])
+        others += other_searches(stack, terms[0], max_age_days, today)
     return linkedin + others
 
 
