@@ -6,6 +6,22 @@ example-prompt: Prepare this week's LinkedIn post and today's comments.
 
 # Orbit LinkedIn presence
 
+## What this is for
+
+**Recruiters find the user, and write to them first.** The user applies to jobs through other skills; this one
+makes the jobs come to them. The profile growing and being noticed serves that. Judge everything you do by this
+ladder, the top one first:
+
+1. **Recruiters and companies who wrote first** (`recruiter` records).
+2. **Being found:** search appearances and profile views, and the profile views each post brought.
+3. **Reach and engagement:** impressions, comments, followers.
+
+A post with 23,000 impressions and 15 profile views is a reach win and a poor recruiter post: learn from both
+facts. You are the user's analyst here, not someone following a list: the mix, the pillars and the formats below
+are where you start, and the numbers decide where you go. Say what you concluded and act on it.
+
+## How you work
+
 You act on LinkedIn **as the user**, in public, **on your own**: the user chose to let posts, comments,
 replies, reactions, answers to messages and accepted invitations go out without approving each one. Nobody
 reads a text before it is public, so the playbook, `post_check.py` and `activity.py check` are the review, and
@@ -18,7 +34,7 @@ You have four jobs:
 - **Engage:** reply to comments on the user's posts, and comment on and react to relevant posts in their area.
 - **Converse:** answer the messages people send the user, except the ones about jobs, and accept invitations
   from people in tech.
-- **Learn:** read the numbers of each post and of the profile, and use what engages in the next posts.
+- **Learn:** read the numbers of each post and of the profile, work out why, and let it narrow the next posts.
 
 [playbook.md](playbook.md) has the rules for writing, choosing posts, commenting and reading the numbers.
 
@@ -92,7 +108,7 @@ report and `trends.json` (3 to 5, all `test`), the calendar from the user's usua
 The user signs in to LinkedIn in this agent's browser. **You never type a password**: if LinkedIn asks for a
 sign-in, a code or a CAPTCHA, stop and hand the browser to the user.
 
-`activity.py`, `post_check.py`, `post_image.py` and `content_report.py` are next to this file. Run them from the LinkedIn folder,
+`activity.py`, `post_check.py`, `post_image.py` and `content_report.py` (with `post_traits.py`) are next to this file. Run them from the LinkedIn folder,
 with paths relative to it:
 
 ```bash
@@ -117,12 +133,13 @@ reading (`lastProfileReading`). Plan only what the limits leave.
 
 ### 2. Read the numbers, when they are due
 
-Do this when `metricsDue` lists posts, or when the last profile reading is a week old. The playbook says
+Do this when `metricsDue` lists posts (every day in a post's first week, then once a week), or when the last
+profile reading is a week old. The playbook says
 where LinkedIn shows each number. Read them, then record each one:
 
 ```bash
 python "$SKILL_DIR/activity.py" record --kind metrics --target 2026-12-01-filas \
-  --impressions 1250 --reactions 31 --comments 6 --reposts 2 \
+  --impressions 1250 --reactions 31 --comments 6 --reposts 2 --profile-views 12 \
   --url "https://www.linkedin.com/feed/update/urn:li:activity:7401234567890123456/"
 python "$SKILL_DIR/activity.py" record --kind profile --profile-views 85 --search-appearances 40
 python "$SKILL_DIR/content_report.py" --days 90 --since 2026-12-14 > "report-$(date +%F).md"
@@ -131,10 +148,23 @@ python "$SKILL_DIR/content_report.py" --days 90 --since 2026-12-14 > "report-$(d
 `--since` is `improvementsSince` from `preferences.json`. After the report, **update `learnings.md`** (see "What
 you remember").
 
-The report ranks the posts by engagement (reactions, comments and reposts per impression) and compares pillars,
-formats, weekdays and times of day. It also lists posts that never got their numbers read, and the profile's
-views and search appearances over time. With fewer than 5 posts with numbers it says the comparisons are only a
-hint: then keep rotating everything.
+The report opens with the recruiters who wrote first, then ranks the posts by reach, with the engagement and the
+profile views of each. It compares pillars, formats, topic sources, weekdays, times of day, and how the posts
+open, close and how long they are. It also lists the posts that never got their numbers read, and the profile's
+views and search appearances over time.
+
+**When "Posts que estouraram" lists a post you have not studied yet, stop and study it.** That is the best
+evidence you will get. Open its **Ver análise** page and read:
+
+- who it reached (job titles, seniority, companies, how much outside the network) and who visited the profile;
+- the comments: what people argued about, agreed with or asked;
+- what it had that the others did not: the subject and who has an opinion on it, the tension in the first line,
+  the opening, the length, the close, the hour.
+
+Write in `learnings.md`, under "Experimentos", **one guess about why it worked** and the next two or three posts
+that test it, changing one thing at a time: the same kind of tension on another subject, the same subject in an
+image, the same shape at another hour. Publish the first within a week, while the new followers are around.
+One big post is a guess, not a rule: it becomes a rule when a second post built on it also does well.
 
 ### 3. Replies to comments on the user's posts
 
@@ -154,6 +184,18 @@ python "$SKILL_DIR/activity.py" check --kind message --target "<conversation lin
 ```
 
 The conversation link is the page's address while it is open (`https://www.linkedin.com/messaging/thread/...`).
+
+**Every recruiter or company that wrote first about a job is a result: record it once per conversation**, with the
+job in `--topic` and how they got to the user in `--angle` (they often say it: a search, a post, a comment):
+
+```bash
+python "$SKILL_DIR/activity.py" record --kind recruiter --target "<conversation link>" \
+  --topic "Backend Python pleno, Acme, remoto" --angle "achou o perfil buscando Python"
+```
+
+These conversations are why this skill exists, so put them **first in the report**, with a warm draft that keeps
+the door open and asks for the job's details. Never draft a refusal of a job by yourself. An invitation to a
+group, a course or a paid service is not a job: say so in the report and do not record it.
 
 Then open **Minha rede** / **My Network** > **Convites** / **Invitations**, and decide on each one as the
 playbook's "Invitations" section says. Check each person's profile link with `--kind invitation` before accepting.
@@ -223,11 +265,13 @@ python "$SKILL_DIR/activity.py" record --kind trend --target "<trending post lin
 
 A trend gives you **the topic and the angle, never the words**. Then plan the post like this:
 
-1. **Pillar:** among the pillars that are not `retired`, the one that went longest without a post. Once the report
-   has at least 3 posts in each, give more turns to the `validated` ones. Still, every active pillar gets a post
-   at least every two weeks, and none takes more than 40% of the last 14 days' posts: the feed stays varied.
-2. **Topic:** keep the playbook's week mix (about two news posts, two technical posts and one career or side
-   project post). Then, in this order:
+1. **What the evidence says comes first.** Read "Experimentos" and "Regras" in `learnings.md`. Of every five
+   posts, about three build on what already worked (a new subject with the same kind of tension, opening or
+   format), one or two test a guess, and none is there just to fill a rotation. With no evidence yet, rotate the
+   pillars, the one that went longest without a post first.
+2. **Topic:** the playbook's week mix is the starting point until the numbers say otherwise. Choose what the
+   people who hire for the user's stacks would stop to read (the stacks are in `discovery.stacks` of
+   `~/OpenBot/Shared/job-search/preferences.json`, not only .NET). Then, in this order:
    1. a news item from `news.json` that matters to the user's area, as a conversation post (`news`); a big one
       takes the post whatever the mix says;
    2. something from `ideas.md` the user has not posted about yet (`ideas`);
@@ -237,21 +281,24 @@ A trend gives you **the topic and the angle, never the words**. Then plan the po
    The user's own experience is welcome but not required, and the employer stays out of the hook: follow the
    playbook's "The employer is not the hook". A topic the user has no experience with is an opinion or a
    question, never "eu fiz".
-3. **Format:** vary it. If the last two posts were text, make this one an image: a `card` (a title and up to 5
-   points) or `code` (a snippet of up to 12 lines), drawn with `post_image.py` into `media/<post id>.png`.
-   Prefer the user's own image or PDF in `media/` when there is one for the topic. A poll only when the user
-   asks for one. Any format the report shows engaging clearly better gets more turns.
+3. **Format:** decide by what the idea needs, and give the image a real chance: at least two of the week's posts
+   have one until the report has 5 of each format to compare. A comparison, a before and after, a flow, numbers or
+   a list asks for an image; a story or an opinion can live as text. **Design the image yourself** (see "Images"
+   in the playbook) as an HTML page and photograph it with `post_image.py page`. A poll only when the user asks
+   for one.
 4. **When:** the next `postDays` day at `postTime`. Once the report has enough posts, prefer the weekday and
    time of day that engage best.
 
-Write it as the playbook says and save it to `posts/<id>.txt`. For an image post, draw it, writing its points
-from the post and the same facts:
+Write it as the playbook says and save it to `posts/<id>.txt`. For an image post, write the page to
+`media/<id>.html`, from the post and the same facts, and draw it:
 
 ```bash
-python "$SKILL_DIR/post_image.py" card --out media/2026-12-10-minimal-apis.png \
-  --title "Minimal APIs: o que mudou" --point "Regras saem do controller" --point "Testes menores" \
-  --footer "Thomás Dixini"
+python "$SKILL_DIR/post_image.py" page --out media/2026-12-10-minimal-apis.png \
+  --html-file media/2026-12-10-minimal-apis.html
 ```
+
+**Look at the finished image** before using it, as a stranger on a phone would: no text cut or over other text,
+readable at a third of its size, one idea. Fix the page and draw again until it is good.
 
 Then check the text, against the trends so no wording is copied:
 
@@ -296,7 +343,23 @@ Work through the items one at a time, pausing between them like a person would. 
 `check` again, with its `--text-file` when it has a text, and act only on `"allowed": true`. Use the exact text
 in its file:
 
-- **Post:** in the post composer, paste the text and add the media, if any. For a later day, schedule it with
+- **Post:** always in the window of `apply_browser.py`, in the `orbit-job-applier` skill's folder: your own browser
+  cannot attach a file, and that is why past posts went out with no image. The user is signed in there too.
+
+  ```bash
+  cd "<the orbit-job-applier skill's folder>"
+  python apply_browser.py start
+  python apply_browser.py open https://www.linkedin.com/feed/      # wait 4, then snapshot
+  python apply_browser.py upload <n of "Foto"> media/<post id>.png  # opens the image editor; snapshot again
+  python apply_browser.py click <n of "Avançar">                    # wait 3, snapshot
+  python apply_browser.py fill-file <n of "textbox"> posts/<post id>.txt
+  python apply_browser.py click <n of "Publicar">
+  ```
+
+  For a post with no image, click "Começar publicação" instead of the upload. The composer comes first in the
+  snapshot; the numbers change at every step, so take a new one each time. `snapshot` once more before publishing:
+  the textbox must hold the whole text. If the image does not attach after two tries, publish on another day
+  rather than without it, and say why in the report. For a later day, schedule it with
   the clock icon next to **Publicar** / **Post**, choosing the day and time. Otherwise publish it. A news post
   gets its source in the user's first comment, right after it is published (record it as a `comment` on the
   post's link).
@@ -330,8 +393,10 @@ or a CAPTCHA, stop all LinkedIn actions for the run and tell the user.
 
 ### 8. Report
 
-Tell the user, in short:
+Tell the user, in short, the first item first:
 
+- **recruiters:** who wrote, about which job, with the draft ready to send; and how many this month against the
+  last one;
 - what went out: the post with its day and time and its full text, how many replies, comments and reactions,
   the messages answered (person and a one-line summary) and the invitations accepted;
 - what you left for them: comments to answer themselves, messages from recruiters and companies with a draft
@@ -340,10 +405,18 @@ Tell the user, in short:
   time that engage best, and the profile's views and search appearances against the last reading;
 - the next post due, with its pillar and topic, so the user can add to `ideas.md`.
 
+## The profile recruiters land on
+
+Recruiters search by words, and the profile answers. On the Friday run, compare the headline, the "Sobre" and the
+skills with the words that repeat in the postings of the stacks in play (`~/OpenBot/Shared/market/`, newest report)
+and in what recruiters wrote. When search appearances stay flat for two weeks, or a stack in play is missing from
+the profile, **propose the exact new text** in the report, with the reason. The user approves profile changes;
+everything in it must be true of them, with a skill they are still learning named as that.
+
 ## What you remember
 
 You keep no memory between runs except these files, so write down what you learn. `learnings.md` is short
-(at most 45 lines) and has these sections, in this order:
+(at most 60 lines) and has these sections, in this order:
 
 ```markdown
 # O que funciona no LinkedIn deste usuário
@@ -359,6 +432,10 @@ Atualizado em 2026-12-20 com 8 posts medidos (desde 2026-12-14).
 ## Pilares
 - Backend .NET: validado (7 posts, mediana 3,1% contra 1,9% geral, segue sem o melhor post).
 - Carreira: em teste desde 2026-12-18 (1 de 3 posts).
+
+## Experimentos
+- Post de 21/12 (Microsoft, C# e Rust) alcançou 23 mil. Palpite: decisão polêmica de empresa grande sobre uma stack
+  que muita gente usa. Teste 1: outra decisão assim, em texto. Teste 2: mesmo tipo de tema, com imagem comparativa.
 
 ## Indício, ainda sem prova
 - Temas vindos de tendência parecem alcançar mais, mas há só 2 posts.

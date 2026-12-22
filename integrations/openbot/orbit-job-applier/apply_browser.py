@@ -9,6 +9,7 @@ Usage, one command at a time, each printing plain text:
     python apply_browser.py open https://...           # goes to a page, then lists what can be used on it
     python apply_browser.py snapshot                   # lists the fields and buttons, each with a number
     python apply_browser.py fill 7 "Ana Lima"          # types into field 7
+    python apply_browser.py fill-file 7 posts/2026-12-10-x.txt   # types a LinkedIn text exactly as its file has it
     python apply_browser.py select 9 "Brasil"          # picks an option of the list 9
     python apply_browser.py click 12                   # clicks button, link, checkbox or radio 12
     python apply_browser.py upload 4 "out/Ana Lima - Acme - li-1.pdf"   # attaches the PDF to file field 4
@@ -20,7 +21,8 @@ Usage, one command at a time, each printing plain text:
 
 The numbers belong to the latest snapshot: after a page changes, take a new one. `upload` also works on a
 button that opens the file dialog ("Upload resume"). Only a PDF inside `out/` of the resume folder
-(`~/OpenBot/Shared/resume`, or ORBIT_RESUME_DIR) can be attached, and password fields are never touched: the
+(`~/OpenBot/Shared/resume`, or ORBIT_RESUME_DIR) or an image or PDF inside `media/` of the LinkedIn folder
+(`~/OpenBot/Shared/linkedin`, or ORBIT_LINKEDIN_DIR) can be attached, and password fields are never touched: the
 user types those. Needs `pip install playwright`; no browser download, it uses the one already installed.
 """
 
@@ -45,8 +47,12 @@ MAX_WAIT_SECONDS = 30
 SETTLE_MILLISECONDS = 2000
 SNAPSHOT_ATTEMPTS = 4
 RESUME_FOLDER_VARIABLE = "ORBIT_RESUME_DIR"
+LINKEDIN_FOLDER_VARIABLE = "ORBIT_LINKEDIN_DIR"
 BROWSER_VARIABLE = "ORBIT_BROWSER_EXE"
+MEDIA_TYPES = (".png", ".jpg", ".jpeg", ".pdf")
+TEXT_FOLDERS = ("posts", "drafts")
 DEFAULT_RESUME_FOLDER = Path.home() / "OpenBot" / "Shared" / "resume"
+DEFAULT_LINKEDIN_FOLDER = Path.home() / "OpenBot" / "Shared" / "linkedin"
 PROFILE_FOLDER = Path.home() / "OpenBot" / "Shared" / "browser-profile"
 BROWSER_PATHS = (
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
@@ -68,12 +74,16 @@ SIGN_IN_CHECKS = {
 SIGN_IN_LINK_TEXT = {"gupy": "Entrar"}
 
 # Marks every visible control with a number and describes it. File fields count even when the site hides them
-# behind a styled button, and a password field is listed without its value so the agent never reads it.
+# behind a styled button, and a password field is listed without its value so the agent never reads it. LinkedIn
+# keeps its post window inside a shadow root and writes in a contenteditable box, so both are looked into.
 SNAPSHOT_SCRIPT = """(start) => {
   const found = [];
-  const selector = 'input,textarea,select,button,a[href],[role=button],[role=checkbox],[role=radio],[role=combobox]';
+  const selector = 'input,textarea,select,button,a[href],[role=button],[role=checkbox],[role=radio],[role=combobox],'
+    + '[contenteditable=true]';
+  const within = (root) => [...root.querySelectorAll('*')].flatMap(
+    (element) => [element, ...(element.shadowRoot ? within(element.shadowRoot) : [])]);
   let next = start;
-  for (const element of document.querySelectorAll(selector)) {
+  for (const element of within(document).filter((candidate) => candidate.matches(selector))) {
     const box = element.getBoundingClientRect();
     const isFile = element.type === 'file';
     const shown = box.width > 0 && box.height > 0 && getComputedStyle(element).visibility !== 'hidden';
@@ -82,7 +92,7 @@ SNAPSHOT_SCRIPT = """(start) => {
       || element.getAttribute('aria-label') || element.placeholder || element.innerText || element.name || '';
     element.setAttribute('data-orbit-ref', String(next));
     found.push({
-      ref: next, tag: element.tagName.toLowerCase(), type: element.type || element.getAttribute('role') || '',
+      ref: next, tag: element.tagName.toLowerCase(), type: element.type || element.getAttribute('role') || (element.isContentEditable ? 'textbox' : ''),
       label: named.trim().replace(/\\s+/g, ' ').slice(0, 80),
       value: element.type === 'password' ? '' : String(element.value || '').slice(0, 60),
       checked: element.checked === true, disabled: element.disabled === true, required: element.required === true,
@@ -97,31 +107,47 @@ class BrowserError(Exception):
     """Something the agent asked for cannot be done; the message says what to do instead."""
 
 
-class ResumePdfs:
-    """The PDFs the browser may attach: only the ones in `out/` of the resume folder.
+class SharedFiles:
+    """The files the browser may use: resumes in `out/`, post images in `media/`, LinkedIn texts in `posts/` and `drafts/`.
 
     The path comes from an agent, so it must not reach any other file on the PC.
     """
 
-    def __init__(self, root: Path) -> None:
-        self._out = (root.expanduser() / "out").resolve()
+    def __init__(self, resume: Path, linkedin: Path) -> None:
+        self._resume = resume.expanduser().resolve()
+        self._linkedin = linkedin.expanduser().resolve()
 
     @classmethod
-    def from_environment(cls) -> ResumePdfs:
-        """The folder named by ORBIT_RESUME_DIR, or the shared OpenBot resume folder."""
-        return cls(Path(os.environ.get(RESUME_FOLDER_VARIABLE) or DEFAULT_RESUME_FOLDER))
+    def from_environment(cls) -> SharedFiles:
+        """The folders ORBIT_RESUME_DIR and ORBIT_LINKEDIN_DIR name, or the shared OpenBot ones."""
+        return cls(
+            Path(os.environ.get(RESUME_FOLDER_VARIABLE) or DEFAULT_RESUME_FOLDER),
+            Path(os.environ.get(LINKEDIN_FOLDER_VARIABLE) or DEFAULT_LINKEDIN_FOLDER),
+        )
 
-    def file(self, argument: str) -> Path:
-        """The PDF an argument names, which must exist inside `out/`.
+    def attachment(self, argument: str) -> Path:
+        """The resume PDF or post image an argument names, which must exist inside its folder.
 
-        >>> ResumePdfs(Path("resume")).file("../secrets.txt")  # doctest: +ELLIPSIS
+        >>> SharedFiles(Path("resume"), Path("linkedin")).attachment("../secrets.txt")  # doctest: +ELLIPSIS
         Traceback (most recent call last):
-        apply_browser.BrowserError: Only a PDF inside ... can be attached, received "../secrets.txt"
+        apply_browser.BrowserError: Expected a file in out/ (.pdf) or media/ (...), received "../secrets.txt"
         """
-        path = (self._out.parent / argument).resolve()
-        if not path.is_relative_to(self._out) or path.suffix.lower() != ".pdf" or not path.is_file():
-            raise BrowserError(f'Only a PDF inside "{self._out}" can be attached, received "{argument}"')
-        return path
+        resume, media = (self._resume / argument).resolve(), (self._linkedin / argument).resolve()
+        if resume.is_relative_to(self._resume / "out") and resume.suffix.lower() == ".pdf" and resume.is_file():
+            return resume
+        if media.is_relative_to(self._linkedin / "media") and media.suffix.lower() in MEDIA_TYPES and media.is_file():
+            return media
+        raise BrowserError(
+            f'Expected a file in out/ (.pdf) or media/ ({", ".join(MEDIA_TYPES)}), received "{argument}"'
+        )
+
+    def text(self, argument: str) -> str:
+        """The exact text of a post, comment or message the agent wrote to a file."""
+        path = (self._linkedin / argument).resolve()
+        inside = any(path.is_relative_to(self._linkedin / folder) for folder in TEXT_FOLDERS)
+        if not inside or path.suffix.lower() != ".txt" or not path.is_file():
+            raise BrowserError(f'Expected a .txt in {" or ".join(TEXT_FOLDERS)}, received "{argument}"')
+        return path.read_text(encoding="utf-8").strip()
 
 
 def describe(entry: dict[str, Any]) -> str:
@@ -252,16 +278,16 @@ def do_login_check(page: Any) -> str:
     return "\n".join(lines)
 
 
-def do_upload(page: Any, ref: int, pdf: Path) -> str:
-    """Attaches the PDF to a file field, or to the file dialog a button opens."""
+def do_upload(page: Any, ref: int, file: Path) -> str:
+    """Attaches the file to a file field, or to the file dialog a button opens."""
     target = control(page, ref)
     if target.evaluate("(element) => element.type") == "file":
-        target.set_input_files(str(pdf))
+        target.set_input_files(str(file))
     else:
         with page.expect_file_chooser() as chooser:
             target.click()
-        chooser.value.set_files(str(pdf))
-    return f"attached {pdf.name} to [{ref}]"
+        chooser.value.set_files(str(file))
+    return f"attached {file.name} to [{ref}]"
 
 
 def do_read(page: Any) -> str:
@@ -342,14 +368,14 @@ def stop() -> str:
 def parse_arguments(argv: list[str]) -> argparse.Namespace:
     """The command line: one command and, for most, the control number and what to put in it."""
     parser = argparse.ArgumentParser(description="Drive the applier's own browser, which can attach files.")
-    parser.add_argument("command", choices=["start", "stop", "open", "snapshot", "fill", "select", "click", "upload", "read",
+    parser.add_argument("command", choices=["start", "stop", "open", "snapshot", "fill", "fill-file", "select", "click", "upload", "read",
                                             "press", "wait", "login-check"])
     parser.add_argument("target", nargs="?", help="The page address for open, else the control number")
-    parser.add_argument("value", nargs="?", help="The text for fill, the option for select, the PDF for upload")
+    parser.add_argument("value", nargs="?", help="The text for fill, the option for select, the file for upload and fill-file")
     return parser.parse_args(argv)
 
 
-def run_on_page(arguments: argparse.Namespace, page: Any, pdfs: ResumePdfs) -> str:
+def run_on_page(arguments: argparse.Namespace, page: Any, files: SharedFiles) -> str:
     """Runs a command that works on the open page."""
     command, target, value = arguments.command, arguments.target, arguments.value
     if command == "open":
@@ -376,11 +402,13 @@ def run_on_page(arguments: argparse.Namespace, page: Any, pdfs: ResumePdfs) -> s
     if value is None:
         raise BrowserError(f"{command} needs a value after the number.")
     if command == "upload":
-        return do_upload(page, ref, pdfs.file(value))
+        return do_upload(page, ref, files.attachment(value))
+    if command == "fill-file":
+        return do_fill(page, ref, files.text(value))
     return do_fill(page, ref, value) if command == "fill" else do_select(page, ref, value)
 
 
-def main(argv: list[str], pdfs: ResumePdfs) -> int:
+def main(argv: list[str], files: SharedFiles) -> int:
     """Runs the command line and prints its answer; exit code 2 when the request cannot be done."""
     arguments = parse_arguments(argv)
     try:
@@ -388,7 +416,7 @@ def main(argv: list[str], pdfs: ResumePdfs) -> int:
             print(start() if arguments.command == "start" else stop())
         else:
             with attached() as page:
-                print(run_on_page(arguments, page, pdfs))
+                print(run_on_page(arguments, page, files))
     except BrowserError as error:
         print(f"error: {error}")
         return 2
@@ -407,4 +435,4 @@ def use_utf8_output(stream: Any = None) -> None:
 
 if __name__ == "__main__":
     use_utf8_output()
-    sys.exit(main(sys.argv[1:], ResumePdfs.from_environment()))
+    sys.exit(main(sys.argv[1:], SharedFiles.from_environment()))

@@ -75,7 +75,7 @@ user's goes there too.
 **Formats:**
 
 - **Text** is the default.
-- **Image:** drawn with `post_image.py` (see "Images"), or a file the user put in `media/`. Describe in the post
+- **Image:** designed by you with `post_image.py page` (see "Images"), or a file the user put in `media/`. Describe in the post
   what the image shows.
 - **Document** (a PDF carousel) only with a file the user put in `media/`.
 - **Poll:** only when the user asks. It has a question and 2 to 4 options, checked like any text.
@@ -131,16 +131,21 @@ The aim is to write about what people in the user's area are reading now, in the
 
 ## Images
 
-An image post tends to stop the scroll more than text alone. Draw one with `post_image.py` when the idea is a
-list of points (a `card`: a title and up to 5 short points) or a small piece of code (`code`: up to 12 lines of
-at most 52 characters).
+An image stops the scroll when it says something at a glance. You design it: `post_image.py page` photographs an
+HTML page you write, 1080x1350, so any layout is possible.
 
-- The text of the image says what the post says, shorter. It follows the same facts rules: no numbers or tools
-  the facts do not support.
-- The post text still stands alone, and says what the image shows. The post text is checked with
-  `post_check.py` as usual.
+- **Pick the form from the idea:** two columns for a comparison, a before and after, boxes and arrows (SVG) for a
+  flow, one huge number with a line under it, a short annotated piece of code, a small bar chart with its source.
+  A title with five bullets is the last resort.
+- **One idea, few words:** a title of up to 10 words at 76px or more, and nothing under 28px. Leave air.
+- **Vary the look** between posts (colors, layout), keeping the user's name small at the bottom. Two posts in a row
+  never share a template.
+- **Everything inside the file:** CSS and SVG in the page, system fonts, no links, no scripts. Never a logo, a
+  photo or a drawing taken from someone else, and never a picture that pretends to be a real screenshot or photo.
+- The text of the image follows the same facts rules as the post: no numbers or tools the facts do not support.
+- The post text still stands alone. It is checked with `post_check.py` as usual.
 - The user may replace the image with their own file in `media/`; use that one instead.
-- Do not make an image for every post: alternate with text so the profile does not look automated.
+- `card` and `code` still draw a quick one when a page is not worth it.
 
 ## Choosing posts to engage with
 
@@ -221,8 +226,9 @@ for a referral is the `orbit-job-referral` skill's job.
 
 - **A post's numbers:** open the post on the user's profile (**Atividade** / **Activity** > **Publicações** /
   **Posts**) and choose **Ver análise** / **View analytics**, or the impressions count under the post. Read
-  the impressions, reactions, comments and reposts. Read a post's numbers once it is 2 days old, then once a
-  week until it is 30 days old.
+  the impressions, reactions, comments, reposts and "Visualizações do perfil a partir desta publicação"
+  (`--profile-views`). Read them every day in a post's first week, then once a week until it is 30 days old.
+  `https://www.linkedin.com/analytics/creator/content/` lists the posts and who they reach.
 - **The profile:** `https://www.linkedin.com/dashboard/` shows the profile views and the search appearances.
   Record them as the dashboard shows them, once a week, so the readings compare. LinkedIn states the period
   each number covers.
@@ -234,12 +240,15 @@ for a referral is the `orbit-job-referral` skill's job.
 The `engagement` of a post is its reactions, comments and reposts per impression. The impressions show the
 reach. Read the report like this:
 
-- **Pillar:** a pillar whose median engagement beats the others' by half or more, with at least 3 posts each,
-  gets more turns. It never takes all of them.
-- **Format and time:** the same for formats, weekdays and times of day. Move `postDays` or `postTime` only when
-  the user agrees.
-- **Best posts:** look at the hook, the length and the close of the top posts, and copy what they share, not
-  their topic.
+- **Reach and engagement are two results.** A post seen by thousands always has a lower rate: never call it worse
+  for that. Reach says the subject travels; the rate says the readers cared; profile views say they wanted to know
+  who wrote it.
+- **Pillar, format, time, opening, close:** with at least 3 posts on each side and a gap of half or more, give the
+  better one more turns. You may move `postDays` and `postTime` yourself on that evidence; say so in the report.
+- **Best posts:** look at the subject's tension, the hook, the length and the close of the top posts, and reuse
+  what they share, not their topic.
+- **Reach that brings nobody:** when a post travels and few people open the profile, the next one on that vein says
+  what the user does with it, in a line of real experience, so the reader has a reason to look.
 - **Profile:** the views and search appearances that grow after posts show the posts help the user to be found.
   Tell the user when they grow or drop for three readings in a row.
 - **Comments made:** compare the weeks with more comments by the user with the profile's views. Suggest

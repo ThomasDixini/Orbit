@@ -14,8 +14,10 @@ Usage:
     python activity.py record --kind trend --target "<trending post link>" --topic "Minimal APIs" \
         --angle "a mistake and its lesson" --reactions 840 --comments 96
     python activity.py record --kind metrics --target 2026-12-10-minimal-apis --impressions 1200 \
-        --reactions 30 --comments 4 --reposts 1
+        --reactions 30 --comments 4 --reposts 1 --profile-views 15
     python activity.py record --kind profile --profile-views 85 --search-appearances 40
+    python activity.py record --kind recruiter --target "<conversation link>" --topic "Backend Python, Acme" \
+        --angle "found the profile searching for Python"
 
 Every path is relative to the LinkedIn folder (`~/OpenBot/Shared/linkedin` unless ORBIT_LINKEDIN_DIR names
 another), and the script refuses a path outside it. The log is `activity.jsonl` there, one action per line, and
@@ -260,6 +262,15 @@ def trend_entry(arguments: argparse.Namespace, folder: LinkedInFolder, now: date
     )
 
 
+def recruiter_entry(arguments: argparse.Namespace, folder: LinkedInFolder, now: datetime) -> Entry:
+    """A recruiter or company that wrote to the user first: the job in `topic`, how they got there in `angle`."""
+    return Entry(
+        kind="recruiter", target=require_link(arguments.target), day=now.date().isoformat(), at=stamp(now),
+        topic=require_words(arguments.topic, "--topic", MAX_TREND_WORDS),
+        angle=require_words(arguments.angle, "--angle", MAX_TREND_WORDS),
+    )
+
+
 def metrics_entry(arguments: argparse.Namespace, folder: LinkedInFolder, now: datetime) -> Entry:
     """A reading of one post's numbers. The last reading of a post is the one that counts."""
     return Entry(
@@ -269,6 +280,7 @@ def metrics_entry(arguments: argparse.Namespace, folder: LinkedInFolder, now: da
         reactions=require_count(arguments.reactions, "--reactions"),
         comments=require_count(arguments.comments, "--comments"),
         reposts=require_count(arguments.reposts, "--reposts"),
+        profileViews=require_count(arguments.profile_views or 0, "--profile-views"),
     )
 
 
@@ -285,7 +297,7 @@ Builder = Callable[[argparse.Namespace, LinkedInFolder, datetime], Entry]
 BUILDERS: dict[str, Builder] = {
     "post": post_entry, "comment": text_entry, "reply": text_entry, "reaction": reaction_entry,
     "message": text_entry, "invitation": invitation_entry, "metrics": metrics_entry, "profile": profile_entry,
-    "trend": trend_entry,
+    "trend": trend_entry, "recruiter": recruiter_entry,
 }
 
 
@@ -368,14 +380,20 @@ def posts_in_week(history: list[Entry], day: date) -> int:
 
 
 def metrics_due(history: list[Entry], day: date) -> list[str]:
-    """The posts of 2 to 30 days ago whose numbers were never read, or not in the last week."""
+    """The posts of 1 to 30 days ago whose numbers are old: a day old in a post's first week, then a week old.
+
+    A post that takes off does it in its first days, so those are read every day.
+    """
     today = day.isoformat()
     measured = {entry["target"]: entry["day"] for entry in history if entry["kind"] == "metrics"}
     published = [
         entry for entry in history
-        if entry["kind"] == "post" and days_before(today, 30) <= entry["day"] <= days_before(today, 2)
+        if entry["kind"] == "post" and days_before(today, 30) <= entry["day"] <= days_before(today, 1)
     ]
-    return [post["target"] for post in published if measured.get(post["target"], "") <= days_before(today, 7)]
+    return [
+        post["target"] for post in published
+        if measured.get(post["target"], "") <= days_before(today, 1 if post["day"] >= days_before(today, 7) else 7)
+    ]
 
 
 def day_summary(history: list[Entry], limits: dict[str, int], day: date) -> dict[str, object]:
@@ -445,8 +463,8 @@ def parse_arguments(argv: list[str]) -> argparse.Namespace:
     parser.add_argument(
         "--topic-source", default="", help=f"Where a post's topic came from: {', '.join(TOPIC_SOURCES)}"
     )
-    parser.add_argument("--topic", default="", help="What a trending post is about")
-    parser.add_argument("--angle", default="", help="Why a trending post worked")
+    parser.add_argument("--topic", default="", help="What a trending post, or a recruiter's job, is about")
+    parser.add_argument("--angle", default="", help="Why a trending post worked, or how a recruiter got to the user")
     parser.add_argument("--url", default="", help="The link of the user's post, for metrics")
     counts = ("--impressions", "--reactions", "--comments", "--reposts", "--profile-views", "--search-appearances")
     for option in counts:
