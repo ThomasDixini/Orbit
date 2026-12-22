@@ -103,22 +103,29 @@ sessions that look like bots, so keep the pace human and the window the same).
 curl -s -H "Authorization: Bearer $ORBIT_TOKEN" "$ORBIT_API_URL/jobs"
 ```
 
-A job is **ready** when all of these hold:
+**Do not pick the jobs yourself: the queue script does**, so no run keeps opening the same dead ends.
 
-- its `status` is `saved`;
-- its notes name a resume (`Currículo: .../out/<name>.docx`);
-- **the PDF with the same name exists** in `out/`.
+```bash
+curl -s -H "Authorization: Bearer $ORBIT_TOKEN" "$ORBIT_API_URL/jobs" > "$HOME/OpenBot/Shared/job-search/known-jobs.json"
+python "<this skill's folder>/apply_queue.py" list --jobs "$HOME/OpenBot/Shared/job-search/known-jobs.json" \
+  --failures "$HOME/OpenBot/Shared/job-search/apply-failures.jsonl" --resumes "$HOME/OpenBot/Shared/resume/out"
+```
 
-A `saved` job with no resume, or with a .docx and no PDF, is not ready yet: run the `orbit-resume-tailor` skill
-for it first (it writes both), then count it as ready. If the tailor cannot build it, leave the job and say why
-in the report.
+It answers three lists:
+
+- `ready`: apply to these, in this order.
+- `needsResume`: run the `orbit-resume-tailor` skill for **every one of them** (it writes the .docx and the PDF),
+  then run `list` again. A saved job without a resume is work for this run, not a job to skip. If the tailor
+  cannot build one, say why in the report.
+- `parked`: do not open these. Report them once, grouped by `reason`, with their links.
 
 ### 2. Check each ready job before applying
 
 Open the job's `url` and find out, as [channels.md](channels.md) explains:
 
 - **Already applied?** Do not apply again; tell the user, who may want to move the job in Orbit.
-- **Closed?** The posting no longer accepts applications. Leave it, and tell the user.
+- **Closed?** The posting no longer accepts applications. Record it with `apply_queue.py fail ... --kind closed`
+  so it never comes back, and tell the user.
 - **The channel:** the job site's own form, the company site it sends you to (follow the "Apply" link and note
   where it lands), or an e-mail address the posting gives for applications.
 - **Sign-in:** whether that site needs an account the agent's browser is not signed in to.
@@ -203,9 +210,11 @@ After the 3rd failed attempt, or for something only the user can fix (an assessm
 does not exist), leave **that job only**, then:
 
 - append one line to the job's notes: `Tentativa falhou em yyyy-MM-dd: <cause, in one line>` (the job stays
-  `saved`, so the next run tries again with this line as a hint);
-- append the same to `~/OpenBot/Shared/job-search/apply-failures.jsonl` as
-  `{"job": "<id>", "channel": "<channel>", "on": "<date>", "cause": "<cause>", "fixTried": "<what you tried>"}`;
+  `saved`; an `error` is tried once more on another day, with this line as a hint);
+- record it with the queue script, which parks the job when it should not be retried:
+  `python apply_queue.py fail <id> --failures "$HOME/OpenBot/Shared/job-search/apply-failures.jsonl"
+  --channel <channel> --kind <kind> --cause "<cause>" --tried "<what you tried>"`. `<kind>` is `closed` (the
+  posting is gone), `user` (account, CAPTCHA, assessment or data only they have) or `error` (worth one more day);
 - go on to the next job. A cause that repeats on 3 different jobs of a site is a finding for the report.
 
 ### 5. Record it in Orbit

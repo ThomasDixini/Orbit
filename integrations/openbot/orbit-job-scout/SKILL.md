@@ -142,6 +142,27 @@ it, and the description as plain text. Map each candidate in step 4. Mention the
 
 ### 3. Layer 2 and 3: job sites and Google (browser)
 
+**The script decides what to search; you run it.** Nobody has to tell you to use boolean searches or to read
+posts: they are in the plan. Start here, before any search of your own:
+
+```bash
+python "<this skill's folder>/search_plan.py" plan --preferences "$SEARCH_DIR/preferences.json" \
+  --log "$SEARCH_DIR/search-log.jsonl"
+```
+
+It prints one search per line, `key<TAB>link`, in the order to run them: LinkedIn boolean job searches and
+LinkedIn posts first, then Gupy, Indeed and Google, for .NET and the adjacent stacks. Open each link with
+`apply_browser.py open`, map what is new, and **log the search right away**, even when it found nothing:
+
+```bash
+python "<this skill's folder>/search_plan.py" log --log "$SEARCH_DIR/search-log.jsonl" \
+  --key "linkedin-posts|dotnet|Brasil" --new 3 --funnel 1
+```
+
+Before ending this step, run `search_plan.py status` with the same `--preferences` and `--log`. **While it
+prints `INCOMPLETE`, go on with the next search of the plan.** Put its line in your report. The rounds below
+say how to read each kind of result and what to try beyond the plan.
+
 **Search the way the user would, and keep going until the target is met.** The target is
 `discovery.targetNewJobsPerRun` new jobs (default 40) mapped in this run. Each round below widens the search; stop
 at the target or after `browser.maxPagesPerRun` pages. Open one job page at a time and pause a few seconds
@@ -186,10 +207,8 @@ owned skills and the newest `~/OpenBot/Shared/market/report-*.md`:
   gets dropped. Tell the user in the report which stack you added or dropped and why. The user does not have
   to decide.
 
-**Teach yourself.** Append one line per search to `$SEARCH_DIR/search-log.jsonl`:
-`{"day": "...", "site": "...", "query": "...", "round": 2, "newJobs": 3, "inFunnel": 1}`. At the start of a run,
-put the queries with the best `inFunnel` first, and invent a few new ones from the vocabulary of the postings
-that did put a job in the funnel.
+**Teach yourself.** The plan already puts the searches that filled the funnel first. Invent a few more from the
+vocabulary of the postings that did put a job in the funnel, and log them with `search_plan.py log` too.
 
 Skip a job whose id is already known, whose title holds an excluded word, or whose company is excluded. The
 `keywords` are no longer a hard filter in the browser: judge a job by its requirements, not its title.
