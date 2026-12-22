@@ -87,7 +87,7 @@ class QueueTests(unittest.TestCase):
         path = self.folder / "preferences.json"
         path.write_text(json.dumps({"funnel": {"nearPlaces": ["Campinas"]}}), encoding="utf-8")
 
-        self.assertEqual((apply_queue.read_near_places(path), apply_queue.read_near_places(None)), (["Campinas"], []))
+        self.assertEqual(apply_queue.read_near_places(path), ["Campinas"])
 
     def test_orders_by_the_chance_the_analysis_gives_not_by_the_skills_matched(self) -> None:
         self.with_resume("li-1", "li-2")
@@ -145,14 +145,14 @@ class MainTests(unittest.TestCase):
         self.jobs = self.folder / "jobs.json"
         self.failures = self.folder / "failures.jsonl"
 
-    def run_main(self, *arguments: str) -> str:
+    def run_main(self, *arguments: str, exit_code: int = 0) -> str:
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
-            self.assertEqual(apply_queue.main(list(arguments)), 0)
+            self.assertEqual(apply_queue.main(list(arguments), self.folder, self.folder / "resume"), exit_code)
         return output.getvalue()
 
     def listing(self) -> str:
-        paths = ["--jobs", str(self.jobs), "--failures", str(self.failures), "--resumes", str(self.folder)]
+        paths = ["--jobs", str(self.jobs), "--failures", str(self.failures), "--resumes", "out"]
         return self.run_main("list", *paths, "--today", "2026-12-23")
 
     def test_a_recorded_failure_parks_the_job_in_the_next_list(self) -> None:
@@ -163,6 +163,36 @@ class MainTests(unittest.TestCase):
         )
 
         self.assertEqual(json.loads(self.listing())["parked"][0]["reason"], "closed")
+
+    def test_parks_a_far_hybrid_job_with_the_places_of_the_preferences(self) -> None:
+        job = {**saved("li-1", "Location: Recife, PE"), "workMode": "hybrid"}
+        self.jobs.write_text(json.dumps([job]), encoding="utf-8")
+        preferences = {"funnel": {"nearPlaces": ["Campinas"]}}
+        (self.folder / "preferences.json").write_text(json.dumps(preferences), encoding="utf-8")
+
+        printed = self.run_main(
+            "list", "--jobs", "jobs.json", "--failures", "failures.jsonl", "--resumes", "out",
+            "--preferences", "preferences.json",
+        )
+
+        self.assertEqual(json.loads(printed)["parked"][0]["reason"], "hybrid, far from the user")
+
+    def test_refuses_a_path_outside_the_folders(self) -> None:
+        self.jobs.write_text("[]", encoding="utf-8")
+        inside = {"--jobs": "jobs.json", "--failures": "failures.jsonl", "--resumes": "out"}
+
+        for option in (*inside, "--preferences"):
+            with self.subTest(option=option):
+                paths = [part for pair in {**inside, option: "../outside"}.items() for part in pair]
+                self.assertIn("Expected a path inside", json.loads(self.run_main("list", *paths, exit_code=2))["error"])
+
+    def test_records_no_failure_outside_the_folder(self) -> None:
+        self.run_main(
+            "fail", "li-1", "--failures", "../outside.jsonl", "--channel", "gupy",
+            "--kind", "error", "--cause", "x", "--tried", "y", exit_code=2,
+        )
+
+        self.assertFalse((self.folder.parent / "outside.jsonl").exists())
 
     def test_refuses_a_jobs_file_that_is_not_the_list(self) -> None:
         self.jobs.write_text(json.dumps({"detail": "unauthorized"}), encoding="utf-8")

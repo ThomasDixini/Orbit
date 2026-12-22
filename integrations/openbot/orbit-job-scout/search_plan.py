@@ -8,6 +8,9 @@ Usage:
     python search_plan.py plan --preferences preferences.json --log search-log.jsonl
     python search_plan.py log --log search-log.jsonl --key "linkedin-posts|dotnet|Brasil" --new 3 --funnel 1
     python search_plan.py status --preferences preferences.json --log search-log.jsonl
+
+Both files are inside the job-search folder (`~/OpenBot/Shared/job-search` unless ORBIT_JOBSEARCH_DIR names
+another). A path outside it is refused: it prints the reason and exits with 2.
 """
 
 from __future__ import annotations
@@ -15,11 +18,14 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import os
 import pathlib
 import sys
 import urllib.parse
 from typing import Any, NamedTuple
 
+FOLDER_VARIABLE = "ORBIT_JOBSEARCH_DIR"
+DEFAULT_FOLDER = pathlib.Path.home() / "OpenBot" / "Shared" / "job-search"
 DEFAULT_TARGET = 40
 MANDATORY_SEARCHES = 20
 DEFAULT_MAX_AGE_DAYS = 7
@@ -139,6 +145,24 @@ def all_searches(preferences: dict[str, Any], today: datetime.date) -> list[Sear
     return linkedin + others
 
 
+class PlanError(Exception):
+    """Something the script refuses, with the value that broke the rule."""
+
+
+def path_inside(folder: pathlib.Path, argument: str) -> pathlib.Path:
+    """The file an argument names, which must be inside the folder.
+
+    >>> path_inside(pathlib.Path("job-search"), "../secrets.json")  # doctest: +ELLIPSIS
+    Traceback (most recent call last):
+    search_plan.PlanError: Expected a path inside ...
+    """
+    root = folder.expanduser().resolve()
+    path = (root / pathlib.Path(argument).expanduser()).resolve()
+    if not path.is_relative_to(root):
+        raise PlanError(f'Expected a path inside "{root}", received "{argument}"')
+    return path
+
+
 def read_log(path: pathlib.Path) -> list[dict[str, Any]]:
     """The logged searches; lines written in another shape are ignored."""
     if not path.exists():
@@ -184,11 +208,11 @@ def record(path: pathlib.Path, key: str, new_jobs: int, in_funnel: int, today: d
         stream.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
-def parse(argv: list[str] | None) -> argparse.Namespace:
+def parse(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Plan and check a job scout run.")
     parser.add_argument("command", choices=["plan", "log", "status"])
-    parser.add_argument("--preferences", type=pathlib.Path)
-    parser.add_argument("--log", type=pathlib.Path, required=True)
+    parser.add_argument("--preferences", default="preferences.json")
+    parser.add_argument("--log", required=True)
     parser.add_argument("--key")
     parser.add_argument("--new", type=int, default=0)
     parser.add_argument("--funnel", type=int, default=0)
@@ -196,14 +220,14 @@ def parse(argv: list[str] | None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def main(argv: list[str] | None = None) -> int:
-    """Runs one command; `status` exits with 1 while the run is incomplete."""
-    arguments = parse(argv)
+def run(arguments: argparse.Namespace, folder: pathlib.Path) -> int:
+    """Runs one command; `status` answers 1 while the run is incomplete."""
+    log_file = path_inside(folder, arguments.log)
     if arguments.command == "log":
-        record(arguments.log, arguments.key, arguments.new, arguments.funnel, arguments.today)
+        record(log_file, arguments.key, arguments.new, arguments.funnel, arguments.today)
         return 0
-    preferences = json.loads(arguments.preferences.read_text(encoding="utf-8"))
-    log = read_log(arguments.log)
+    preferences = json.loads(path_inside(folder, arguments.preferences).read_text(encoding="utf-8"))
+    log = read_log(log_file)
     if arguments.command == "status":
         line, complete = progress(preferences, log, arguments.today)
         print(line)
@@ -213,5 +237,14 @@ def main(argv: list[str] | None = None) -> int:
     return 0
 
 
+def main(argv: list[str], folder: pathlib.Path) -> int:
+    """Runs the command line; exits with 2 when a path is refused."""
+    try:
+        return run(parse(argv), folder)
+    except PlanError as error:
+        print(error)
+        return 2
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:], pathlib.Path(os.environ.get(FOLDER_VARIABLE) or DEFAULT_FOLDER)))

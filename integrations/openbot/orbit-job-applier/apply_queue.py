@@ -9,6 +9,10 @@ Usage:
         --preferences preferences.json
     python apply_queue.py fail li-1 --failures apply-failures.jsonl --channel linkedIn \
         --kind closed --cause "posting closed" --tried "opened the page"
+
+The PDFs are inside the resume folder (`~/OpenBot/Shared/resume`, or ORBIT_RESUME_DIR) and every other file inside
+the job-search folder (`~/OpenBot/Shared/job-search`, or ORBIT_JOBSEARCH_DIR). A path outside them is refused: it
+prints {"error": ...} and exits with 2.
 """
 
 from __future__ import annotations
@@ -16,12 +20,14 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import os
 import pathlib
 import re
 import sys
 import unicodedata
 from typing import Any
 
+SHARED_FOLDER = pathlib.Path.home() / "OpenBot" / "Shared"
 MAX_FAILED_DAYS = 2
 KINDS = ("closed", "user", "error")
 CLOSED_WORDS = ("encerrad", "fechad", "nao aceita candidaturas", "closed", "expirad")
@@ -38,6 +44,24 @@ ATTEMPT_LINE = re.compile(r"^(tentativa|verificado)")
 DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
 PLACE_LINE = re.compile(r"^(location|local)\s*:")
 MATCH_PERCENT = re.compile(r"\((\d{1,3})%\)")
+
+
+class QueueError(Exception):
+    """Something the script refuses, with the value that broke the rule."""
+
+
+def path_inside(folder: pathlib.Path, argument: str) -> pathlib.Path:
+    """The file an argument names, which must be inside the folder.
+
+    >>> path_inside(pathlib.Path("job-search"), "../secrets.json")  # doctest: +ELLIPSIS
+    Traceback (most recent call last):
+    apply_queue.QueueError: Expected a path inside ...
+    """
+    root = folder.expanduser().resolve()
+    path = (root / pathlib.Path(argument).expanduser()).resolve()
+    if not path.is_relative_to(root):
+        raise QueueError(f'Expected a path inside "{root}", received "{argument}"')
+    return path
 
 
 def plain(text: str) -> str:
@@ -161,10 +185,8 @@ def read_jobs(path: pathlib.Path) -> list[dict[str, Any]]:
     return content
 
 
-def read_near_places(path: pathlib.Path | None) -> list[str]:
+def read_near_places(path: pathlib.Path) -> list[str]:
     """The places the user can go to for a hybrid job; none named means no limit."""
-    if path is None:
-        return []
     return list(json.loads(path.read_text(encoding="utf-8")).get("funnel", {}).get("nearPlaces", []))
 
 
@@ -175,13 +197,13 @@ def record_failure(path: pathlib.Path, entry: dict[str, str]) -> None:
         stream.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
-def parse(argv: list[str] | None) -> argparse.Namespace:
+def parse(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="The application queue.")
     commands = parser.add_subparsers(dest="command", required=True)
     listing = commands.add_parser("list")
-    listing.add_argument("--jobs", type=pathlib.Path, required=True)
-    listing.add_argument("--resumes", type=pathlib.Path, required=True)
-    listing.add_argument("--preferences", type=pathlib.Path)
+    listing.add_argument("--jobs", required=True)
+    listing.add_argument("--resumes", required=True)
+    listing.add_argument("--preferences")
     failing = commands.add_parser("fail")
     failing.add_argument("job")
     failing.add_argument("--channel", required=True)
@@ -189,26 +211,48 @@ def parse(argv: list[str] | None) -> argparse.Namespace:
     failing.add_argument("--cause", required=True)
     failing.add_argument("--tried", required=True)
     for command in (listing, failing):
-        command.add_argument("--failures", type=pathlib.Path, required=True)
+        command.add_argument("--failures", required=True)
         command.add_argument("--today", type=datetime.date.fromisoformat, default=datetime.date.today())
     return parser.parse_args(argv)
 
 
-def main(argv: list[str] | None = None) -> int:
-    """Runs one command."""
-    arguments = parse(argv)
-    if arguments.command == "fail":
-        entry = {"job": arguments.job, "channel": arguments.channel, "on": arguments.today.isoformat()}
-        entry |= {"kind": arguments.kind, "cause": arguments.cause, "fixTried": arguments.tried}
-        record_failure(arguments.failures, entry)
-        return 0
-    failures = read_failures(arguments.failures)
-    near_places = read_near_places(arguments.preferences)
-    queue = build_queue(read_jobs(arguments.jobs), failures, arguments.resumes, arguments.today, near_places)
+def list_queue(arguments: argparse.Namespace, job_search: pathlib.Path, resume: pathlib.Path) -> None:
+    """Prints the saved jobs, split by what to do with each."""
+    jobs = read_jobs(path_inside(job_search, arguments.jobs))
+    failures = read_failures(path_inside(job_search, arguments.failures))
+    preferences = arguments.preferences
+    near_places = read_near_places(path_inside(job_search, preferences)) if preferences else []
+    queue = build_queue(jobs, failures, path_inside(resume, arguments.resumes), arguments.today, near_places)
     # ASCII so a Windows console cannot fail on an accented company name.
     print(json.dumps(queue, indent=1))
+
+
+def fail(arguments: argparse.Namespace, job_search: pathlib.Path) -> None:
+    """Records one failed attempt."""
+    entry = {"job": arguments.job, "channel": arguments.channel, "on": arguments.today.isoformat()}
+    entry |= {"kind": arguments.kind, "cause": arguments.cause, "fixTried": arguments.tried}
+    record_failure(path_inside(job_search, arguments.failures), entry)
+
+
+def main(argv: list[str], job_search: pathlib.Path, resume: pathlib.Path) -> int:
+    """Runs one command; exits with 2 when a path is refused."""
+    arguments = parse(argv)
+    try:
+        if arguments.command == "fail":
+            fail(arguments, job_search)
+        else:
+            list_queue(arguments, job_search, resume)
+    except QueueError as error:
+        print(json.dumps({"error": str(error)}))
+        return 2
     return 0
 
 
+def folder_from(variable: str, name: str) -> pathlib.Path:
+    """A folder of the agents: the one the environment names, or the default."""
+    return pathlib.Path(os.environ.get(variable) or SHARED_FOLDER / name)
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    folders = folder_from("ORBIT_JOBSEARCH_DIR", "job-search"), folder_from("ORBIT_RESUME_DIR", "resume")
+    sys.exit(main(sys.argv[1:], *folders))

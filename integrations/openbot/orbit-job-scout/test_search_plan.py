@@ -72,15 +72,16 @@ class MainTests(unittest.TestCase):
     def setUp(self) -> None:
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.log = pathlib.Path(folder.name) / "log.jsonl"
-        self.preferences = pathlib.Path(folder.name) / "preferences.json"
+        self.folder = pathlib.Path(folder.name)
+        self.log = self.folder / "log.jsonl"
+        self.preferences = self.folder / "preferences.json"
         self.preferences.write_text(json.dumps({"discovery": {"targetNewJobsPerRun": 20}}), encoding="utf-8")
 
     def run_main(self, command: str, *arguments: str) -> tuple[int, str]:
         output = io.StringIO()
         shared = ["--log", str(self.log), "--preferences", str(self.preferences), "--today", "2026-12-23"]
         with contextlib.redirect_stdout(output):
-            code = search_plan.main([command, *shared, *arguments])
+            code = search_plan.main([command, *shared, *arguments], self.folder)
         return code, output.getvalue()
 
     def log_searches(self, keys: list[str], new_each: int) -> None:
@@ -104,6 +105,15 @@ class MainTests(unittest.TestCase):
         self.log_searches(self.planned_keys(), 0)
 
         self.assertEqual(self.run_main("status")[0], 0)
+
+    def test_refuses_files_outside_the_job_search_folder(self) -> None:
+        for command, option in (("plan", "--preferences"), ("status", "--log"), ("log", "--log")):
+            with self.subTest(command=command, option=option):
+                code, printed = self.run_main(command, option, "../outside.json")
+
+                self.assertEqual(code, 2)
+                self.assertIn("Expected a path inside", printed)
+        self.assertFalse((self.folder.parent / "outside.json").exists())
 
 
 if __name__ == "__main__":

@@ -102,7 +102,9 @@ class Stretch:
         >>> Stretch.all_of([{"skill": "Kubernetes", "from": "Docker", "why": "runs containers"}])[0].leads_from
         'Docker'
         """
-        entries = [entry for entry in data if isinstance(entry, Mapping)] if isinstance(data, list) else []
+        if not isinstance(data, list):
+            return ()
+        entries = [entry for entry in data if isinstance(entry, Mapping)]
         return tuple(Stretch(*(str(entry.get(key, "")) for key in ("skill", "from", "why"))) for entry in entries)
 
 

@@ -394,6 +394,12 @@ def run_on_page(arguments: argparse.Namespace, page: Any, files: SharedFiles) ->
         if target is None or not target.isdigit():
             raise BrowserError("wait needs a number of seconds.")
         return do_wait(page, int(target))
+    return run_on_control(arguments, page, files)
+
+
+def run_on_control(arguments: argparse.Namespace, page: Any, files: SharedFiles) -> str:
+    """Runs a command that works on one numbered control of the page."""
+    command, target, value = arguments.command, arguments.target, arguments.value
     if target is None or not target.isdigit():
         raise BrowserError(f"{command} needs the control's number from the snapshot.")
     ref = int(target)
