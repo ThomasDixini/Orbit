@@ -19,9 +19,12 @@ to make a recruiter call. The posting leads; the base resume supplies the real e
 - **Fixed facts, never changed** (a background check can verify them): companies, job titles, dates, education,
   certifications and every number/metric. The script refuses a tailoring that touches the jobs, the numbers or
   the headings.
-- **Flexible, and meant to be bent toward the posting**: the summary, the wording of bullets, and the tech
-  stack. Put in the skills, tools, methodologies and keywords the posting asks for, even when the base resume
-  lacks them, using the posting's exact spelling ("Kubernetes", "CI/CD", "mensageria", "APIs RESTful").
+- **Rewritten for every posting**: the summary and the bullets. Reordering the base bullets is not tailoring:
+  the script refuses a resume whose bullets copy the base one or another job's.
+- **A bullet is real work.** It tells what the base resume says was done, from the angle this posting cares about.
+  Never write work that did not happen: the interviewer asks about every bullet, and an invented one loses the
+  interview it won. A skill the posting wants and the base resume does not show may go in the tech stack and the
+  study list, never in a bullet.
 
 ## Files
 
@@ -53,8 +56,10 @@ curl -s -H "Authorization: Bearer $ORBIT_TOKEN" "$ORBIT_API_URL/jobs"
 ```
 
 Find the job by `id`. Its `requirements` (required and desired skills) and `notes` (match, summary) are
-what the resume must answer. If the job has a `url`, open the posting to catch its wording, such as
-"APIs RESTful" versus "APIs REST", or "mensageria" versus "filas".
+only a start: they are often incomplete. **Always open the job's `url` and read the whole posting**: what the
+person will do, the must-have and nice-to-have skills, and its wording ("APIs RESTful" versus "APIs REST",
+"mensageria" versus "filas"). If the page does not open, search the title and company for the same posting
+elsewhere. With no posting to read, there is no resume: say so in the report.
 
 **The language.** Find the posting with the same `id` in `GET /job-postings?since=<90 days ago>` and read its
 `language` (`pt`, `en`, ...). With no posting, use the language the job page is written in.
@@ -75,50 +80,56 @@ Write `~/OpenBot/Shared/resume/tailored/<job id>.json`:
 {
   "jobId": "li-4100000001",
   "company": "Acme Pagamentos",
-  "summary": "Desenvolvedor Backend .NET com experiência profissional em **C#**, **ASP.NET Core** ...",
+  "posting": {
+    "title": "Desenvolvedor Backend Pleno",
+    "mustHave": ["C#", "APIs RESTful", "SQL Server", "Testes unitários"],
+    "niceToHave": ["Kafka", "Docker"],
+    "duties": ["Evoluir as APIs de pagamento", "Investigar incidentes em produção", "Otimizar consultas"]
+  },
+  "summary": "Desenvolvedor Backend **C#** de sistemas em produção: **APIs RESTful**, otimização de **SQL Server** ...",
   "experience": [
     {
       "id": "vms",
       "bullets": [
-        { "from": "vms-query-refactor" },
-        { "from": "vms-rest-apis", "text": "Desenvolvimento de **APIs RESTful** para ..." }
+        { "from": "vms-production-support", "text": "Investigo incidentes do ERP em produção: parto dos logs ..." },
+        { "from": "vms-rest-apis", "text": "Transformo regras de faturamento e financeiro em **APIs RESTful** ..." }
       ]
     }
   ],
   "techStack": ["C#", "ASP.NET Core", "Entity Framework Core", "SQL Server"],
   "projects": [
-    { "id": "lvsports", "bullets": [{ "from": "lvsports-payments" }] }
+    { "id": "lvsports", "bullets": [{ "from": "lvsports-payments", "text": "Integrei o **Mercado Pago** ..." }] }
   ]
 }
 ```
 
-- **`summary`**: two or three lines in the posting's language that open with the job's title and its top
-  required skills, in the posting's words. Combine real experience with the posting's stack. Any number in it
-  must exist in the base resume. Leave it out to keep the base summary.
-- **`experience`**: every job of the base resume, each with its most relevant bullets first. `from` is the
-  bullet's id in `base-resume.json`. Drop a bullet only when it is irrelevant to this job, and keep at least
-  three bullets for the current job.
-- **`text`** (optional): a rephrasing of the bullet that weaves in the posting's keywords. Keep the original
-  achievement and every number of the original bullet, but you may name the posting's tools and practices
-  where they plausibly fit the same work (e.g. "deploy" becoming "deploy via **CI/CD** em **Kubernetes**",
-  "APIs REST" becoming "**APIs RESTful**" with "mensageria"). Do not add new numbers. Prefer touching the
-  bullets of the most recent and most relevant jobs; keep each bullet believable for its job and seniority.
-- **New bullets**: when the base bullets say little about what the posting asks, add `{ "text": "..." }` with
-  no `from`. It states work the posting's skills would imply (e.g. "Implantação de serviços em **Kubernetes**
-  com pipelines **CI/CD**"), placed in the job or project where it is most believable, under the same
-  seniority and scope. It carries **no numbers**: the script refuses any. The length cap still holds, so a new
-  bullet usually replaces a less relevant one.
-- **`techStack`**: the job's required skills first, then desired ones, all in the posting's spelling, then the
-  base skills still relevant. It may include skills missing from the base resume. Drop what the job ignores.
-  Cover **every** required and desired skill of the posting somewhere (stack, summary or a bullet): that is
-  what takes the ATS match to 100%.
+- **`posting`**: what you read on the job page, in its own words: the title, every must-have and nice-to-have
+  skill, and the main duties. The script checks the resume against it, so a short list here gives a weak resume.
+- **`summary`**: two or three lines in the posting's language that say why this person fits this job: the kind of
+  work the duties describe, with at least three of the must-have skills. Any number in it must exist in the base
+  resume.
+- **`experience`**: every job of the base resume. Pick the 5 or 6 bullets that answer the duties, the strongest
+  answer first. `from` is the bullet's id in `base-resume.json`.
+- **`text`**: the bullet rewritten for this posting. For each one, ask *which duty or requirement does this
+  answer?* and open with that: the result or the problem first, then how it was done, in the posting's words.
+  Keep the fact and its numbers. The same fact has a different angle for each job:
+
+  | The posting cares about | The same race condition fact |
+  |---|---|
+  | Data quality, integrations | Garanti a **integridade dos dados** quando vários usuários gravam ao mesmo tempo, com controle otimista no EF Core. |
+  | High load, performance | Resolvi uma **race condition** crítica entre usuários simultâneos com **concorrência otimista**. |
+  | Production support | Diagnostiquei em produção uma inconsistência intermitente e eliminei a causa raiz, sem novas ocorrências. |
+
+- A bullet with only `text` (no `from`) is for work the base resume tells outside the bullets, such as the ERP
+  modules in the job's description. It carries **no numbers**.
+- **`techStack`**: the job's skills first, in the posting's spelling, then the base skills still relevant. Drop
+  what the job ignores.
 - **`projects`**: the projects that help this job, with their most relevant bullets. Leave out a project that
   does not help.
 - `**bold**` marks words to stand out: the job's key skills and the results. `[label](url)` makes a link.
 
-A required skill the user has not used professionally **does** go into the resume (stack, plus summary or a
-bullet when it fits). It also goes into the Orbit notes as a **study list** (step 4), so the user can read up
-before the interview.
+A skill of the posting that the base resume does not show goes into the Orbit notes as a **study list**
+(step 4), so the user can read up before the interview.
 
 ### 3. Build the .docx and the PDF
 
@@ -138,8 +149,11 @@ The script reads and writes only inside the resume folder, which is `~/OpenBot/S
 It takes about ten seconds more than the .docx alone, because Word opens in the background to draw the PDF. It
 prints one JSON line:
 
-- `{"output": ".../out/<name>.docx", "pdf": ".../out/<name>.pdf"}` means both are built. The job is now ready
-  for the `orbit-job-applier` skill.
+- `{"output": ".../out/<name>.docx", "pdf": ".../out/<name>.pdf", "gaps": ["Kafka"]}` means both are built. The
+  job is now ready for the `orbit-job-applier` skill. `gaps` are the study list.
+- `{"error": "This resume is not written for this job yet. Fix: ..."}` lists everything that makes it generic.
+  Rewrite those parts and run again until it passes. Do not swap a word or two to get past it, do not drop a
+  skill from `posting` to hide a gap, and never build the file another way.
 - `{"error": "..."}` (exit code 2) means nothing usable was built. When the message says Word could not export,
   run it once more (Word may have been busy); if it fails again, tell the user, because no PDF means no
   application. Otherwise the tailoring broke a rule. The message names the value. Fix the tailoring file and run
@@ -148,7 +162,12 @@ prints one JSON line:
   - A bullet with only `text` is new and may contain no numbers.
   - A bullet keeps the numbers of its original (no "40%" becoming "60%"), and the summary only uses numbers
     found in the base resume.
-  - The tech stack is not empty. Its skills are free.
+  - The `posting` holds its title, at least 3 skills and 2 duties.
+  - At least 60% of the bullets, and the first 3, are rewritten; at most half repeat another job's resume.
+  - The summary is not the base one and names 3 must-have skills; each must-have skill the base resume tells work
+    with is in the summary or a bullet.
+  - No bullet names a skill of the posting that the base resume does not show.
+  - The tech stack is not empty.
   - The resume is at most 5% longer than the base resume, so it stays on one page. Shorten or drop bullets.
 
 ### 4. Record it in Orbit
@@ -169,14 +188,16 @@ Keep the notes at 4000 characters or less: shorten older resume lines before cut
 ### 5. Report to the user
 
 Give the path of the PDF and the changes, in short: what leads the summary, which bullets moved up or were
-dropped, and which skills on the resume the user has not used yet (the study list). The user does not need to
+dropped, and which skills on the resume the user has not used yet (the study list). When the same gap shows up in 3 or more jobs, or is a skill the
+user lists in Orbit (`GET /owned-skills`) with no work behind it in the base resume, ask for the real story, once:
+"Você já usou RabbitMQ em algum projeto? O que fez com ele?". Their answer is new material for the base resume. The user does not need to
 do anything. If they edit the .docx in Word, they save the PDF again with the same name, or ask you to run step
 3 with that .docx; the applier always sends the PDF that is in `out/`.
 
 ## Never
 
 - Add a job, project, company, title, date, degree, certification or number that is not in `base-resume.json`.
-  Skills and keywords are the exception: they follow the posting.
+  In the tech stack, skills follow the posting; in the bullets, only work the base resume tells.
 - Edit `base-resume.json`, a `base-resume.<language>.json` or a template. Tell the user what is missing
   instead; only they can add facts. A draft translation goes only to a new `.draft.json` file.
 - Write a resume from a base resume the user has not reviewed, or translate one yourself and build from it.

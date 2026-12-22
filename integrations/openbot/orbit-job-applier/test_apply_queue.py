@@ -7,6 +7,7 @@ import datetime
 import doctest
 import io
 import json
+import os
 import pathlib
 import tempfile
 import unittest
@@ -31,12 +32,27 @@ class QueueTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.folder = pathlib.Path(folder.name)
 
-    def with_resume(self, *job_ids: str) -> None:
+    def with_resume(self, *job_ids: str, posting: dict | None = None) -> None:
+        for folder in ("tailored", "out"):
+            (self.folder / folder).mkdir(exist_ok=True)
         for job_id in job_ids:
-            (self.folder / f"User - Acme - {job_id}.pdf").write_bytes(b"%PDF")
+            content = {"jobId": job_id, "posting": {"title": "Dev"} if posting is None else posting}
+            (self.folder / "tailored" / f"{job_id}.json").write_text(json.dumps(content), encoding="utf-8")
+            (self.folder / "out" / f"User - Acme - {job_id}.pdf").write_bytes(b"%PDF")
 
     def queue(self, jobs: list, failures: list | None = None) -> dict:
-        return apply_queue.build_queue(jobs, failures or [], self.folder, TODAY)
+        return apply_queue.build_queue(jobs, failures or [], self.folder / "out", TODAY)
+
+    def test_a_resume_from_before_the_posting_check_has_to_be_written_again(self) -> None:
+        self.with_resume("li-1", posting={})
+
+        self.assertEqual([entry["id"] for entry in self.queue([saved("li-1")])["needsResume"]], ["li-1"])
+
+    def test_a_pdf_older_than_its_tailoring_has_to_be_built_again(self) -> None:
+        self.with_resume("li-1")
+        os.utime(self.folder / "out" / "User - Acme - li-1.pdf", (0, 0))
+
+        self.assertEqual([entry["id"] for entry in self.queue([saved("li-1")])["needsResume"]], ["li-1"])
 
     def test_splits_ready_from_the_jobs_that_need_a_resume(self) -> None:
         self.with_resume("li-1")

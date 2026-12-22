@@ -75,8 +75,15 @@ def parked_reason(attempts: list[dict[str, str]]) -> str:
 
 
 def has_resume(job_id: str, resumes: pathlib.Path) -> bool:
-    """Whether the job's own PDF exists: its name ends with the job id."""
-    return any(resumes.glob(f"*- {job_id}.pdf"))
+    """Whether the job has a PDF written for its posting, and not older than its tailoring file.
+
+    A tailoring file without a `posting` is from when resumes were copies of the base one: it counts as none.
+    """
+    tailoring = resumes.parent / "tailored" / f"{job_id}.json"
+    if not tailoring.exists() or not json.loads(tailoring.read_text(encoding="utf-8")).get("posting"):
+        return False
+    written = tailoring.stat().st_mtime
+    return any(pdf.stat().st_mtime >= written for pdf in resumes.glob(f"*- {job_id}.pdf"))
 
 
 def summary(job: dict[str, Any], attempts: list[dict[str, str]]) -> dict[str, Any]:

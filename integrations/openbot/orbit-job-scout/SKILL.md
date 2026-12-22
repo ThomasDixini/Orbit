@@ -230,6 +230,10 @@ Skip a job whose id is already known, whose title holds an excluded word, or who
 | `requirements` | The skills the posting asks for (see below) | ≤30 items |
 | `seenOn` | Today's date as `yyyy-MM-dd` | at most tomorrow |
 
+**Open the job page and read it to the end before mapping it.** The title or the search result is not enough:
+a job mapped with only ".NET" gets a false 100% match and a generic resume. A posting nearly always names 5 or
+more skills; with fewer than 4, read it again.
+
 **Requirements.** List concrete, reusable skills such as languages, frameworks, cloud services, databases,
 practices and spoken languages. Leave out soft phrases like "team player".
 

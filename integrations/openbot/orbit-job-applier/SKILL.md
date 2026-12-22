@@ -203,6 +203,8 @@ Up to **3 attempts per job**, each different from the last:
    - The page is slow or half loaded: `wait 3`, then `snapshot`.
    - The file did not attach: `upload` again to the right control and `snapshot` to see its name.
    - The session expired mid-application ("sign in" page): go back to **Signing in** above, then reopen the job.
+   - The form cannot be finished at all: reread the posting for another way in, such as an e-mail address for
+     resumes or the company's own form, and apply there if that channel is allowed.
    - The posting closed or was already applied to: record that and move on.
 3. **Retry** the step that failed. A new attempt starts from the job's `url` if the form was lost.
 

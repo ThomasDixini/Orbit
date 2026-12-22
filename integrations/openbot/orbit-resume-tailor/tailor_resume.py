@@ -8,7 +8,8 @@ Every path is relative to the resume folder, `~/OpenBot/Shared/resume` unless th
 environment variable names another one; an absolute path is accepted only inside that folder.
 `--no-pdf` builds only the .docx, for a PC without Word.
 
-Prints one JSON line: the .docx and PDF paths, or the rule the tailoring broke or why Word failed (exit code 2).
+Prints one JSON line: the .docx and PDF paths with the job's `gaps` (skills the base resume does not show), or
+the rule the tailoring broke, such as a resume too close to the base one, or why Word failed (exit code 2).
 """
 
 from __future__ import annotations
@@ -21,8 +22,9 @@ import sys
 from pathlib import Path
 
 from pdf_export import WordPdfExporter
-from resume_content import TailoringError, load_base, load_tailoring, tailor
+from resume_content import Resume, TailoringError, load_base, load_tailoring, tailor
 from resume_docx import DocxTemplate
+from resume_fit import Posting, check_fit
 
 UNSAFE_FILE_CHARACTERS = re.compile(r'[<>:"/\\|?*\x00-\x1f]+')
 RESUME_FOLDER_VARIABLE = "ORBIT_RESUME_DIR"
@@ -66,14 +68,35 @@ def output_path(out_dir: Path, candidate: str, company: str, job_id: str) -> Pat
     return out_dir / f"{' '.join(name.split())}.docx"
 
 
-def build(arguments: argparse.Namespace, folder: ResumeFolder) -> Path:
-    """Tailors the base resume for the job and renders it; raises TailoringError on a broken rule."""
+def bullets_of_other_jobs(base: Resume, tailoring_file: Path, job_id: str) -> dict[str, list[str]]:
+    """The bullets of the resumes written for other jobs, read from the tailoring files next to this one.
+
+    Only files written for a posting count: the older ones are all copies of the base resume.
+    """
+    originals = {b.id: b.text for entry in (*base.experience, *base.projects) for b in entry.bullets}
+    others: dict[str, list[str]] = {}
+    for path in tailoring_file.parent.glob("*.json"):
+        try:
+            other = load_tailoring(path)
+        except (KeyError, TypeError, ValueError):
+            continue
+        if other.job_id != job_id and other.posting:
+            chosen = [bullet for entry in (*other.experience, *other.projects) for bullet in entry["bullets"]]
+            others[other.job_id] = [b.get("text") or originals.get(b.get("from", ""), "") for b in chosen]
+    return others
+
+
+def build(arguments: argparse.Namespace, folder: ResumeFolder) -> tuple[Path, list[str]]:
+    """Renders the resume for the job; returns its path and the job's gaps. Raises TailoringError on a broken rule."""
     base = load_base(folder.file(arguments.base))
-    tailoring = load_tailoring(folder.file(arguments.tailoring))
+    tailoring_file = folder.file(arguments.tailoring)
+    tailoring = load_tailoring(tailoring_file)
     resume = tailor(base.resume, tailoring)
+    others = bullets_of_other_jobs(base.resume, tailoring_file, tailoring.job_id)
+    gaps = check_fit(base.resume, resume, Posting.of(tailoring.posting), others)
     output = output_path(folder.file(arguments.out_dir), base.candidate, tailoring.company, tailoring.job_id)
     DocxTemplate(folder.file(arguments.template), base.template_layout).render(resume, output)
-    return output
+    return output, gaps
 
 
 def parse_arguments(argv: list[str]) -> argparse.Namespace:
@@ -85,12 +108,12 @@ def parse_arguments(argv: list[str]) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def build_files(arguments: argparse.Namespace, folder: ResumeFolder, exporter: WordPdfExporter) -> dict[str, str]:
-    """Builds the .docx and, unless --no-pdf, its PDF; returns the paths of what was written."""
-    output = build(arguments, folder)
+def build_files(arguments: argparse.Namespace, folder: ResumeFolder, exporter: WordPdfExporter) -> dict[str, object]:
+    """Builds the .docx and, unless --no-pdf, its PDF; returns the paths of what was written and the gaps."""
+    output, gaps = build(arguments, folder)
     if arguments.no_pdf:
-        return {"output": str(output)}
-    return {"output": str(output), "pdf": str(exporter.export(output))}
+        return {"output": str(output), "gaps": gaps}
+    return {"output": str(output), "pdf": str(exporter.export(output)), "gaps": gaps}
 
 
 def main(argv: list[str], folder: ResumeFolder, exporter: WordPdfExporter) -> int:
