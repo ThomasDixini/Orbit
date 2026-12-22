@@ -71,6 +71,24 @@ class QueueTests(unittest.TestCase):
 
         self.assertEqual([entry["id"] for entry in queue["ready"]], ["li-3", "li-2", "li-1"])
 
+    def test_parks_hybrid_jobs_away_from_the_places_the_user_can_go_to(self) -> None:
+        places = {"far": "Local: Barueri, SP", "near": "Location: Jundiaí, SP", "unknown": "Sem local"}
+        jobs = [{**saved(name, place), "workMode": "hybrid"} for name, place in places.items()]
+
+        queue = apply_queue.build_queue(jobs, [], self.folder / "out", TODAY, ["jundiai"])
+
+        self.assertEqual([entry["id"] for entry in queue["needsResume"]], ["near"])
+        self.assertEqual(
+            {entry["id"]: entry["reason"] for entry in queue["parked"]},
+            {"far": "hybrid, far from the user", "unknown": "hybrid, its place is not in the notes"},
+        )
+
+    def test_reads_the_near_places_from_the_preferences(self) -> None:
+        path = self.folder / "preferences.json"
+        path.write_text(json.dumps({"funnel": {"nearPlaces": ["Campinas"]}}), encoding="utf-8")
+
+        self.assertEqual((apply_queue.read_near_places(path), apply_queue.read_near_places(None)), (["Campinas"], []))
+
     def test_orders_by_the_chance_the_analysis_gives_not_by_the_skills_matched(self) -> None:
         self.with_resume("li-1", "li-2")
         long_shot = saved("li-1", "Análise: chance baixa (30%). Lidera três times.\nMatch: 5/5 (100%).")

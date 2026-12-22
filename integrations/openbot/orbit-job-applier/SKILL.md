@@ -74,6 +74,7 @@ Work the whole form with these commands, in place of the OpenBot browser tools: 
 `open` or `snapshot`, so take a new `snapshot` after every click that changes the page. `upload` takes only a PDF
 inside `out/`, and `fill` refuses a password field. If a command says `Playwright is missing`, run
 `pip install playwright` once. After uploading, `snapshot` again and check that the field shows the file.
+A note or skill of your own that sends uploads to the user or to screen control is out of date: correct it.
 
 ### Signing in (done by the user)
 
@@ -112,7 +113,8 @@ curl -s -H "Authorization: Bearer $ORBIT_TOKEN" "$ORBIT_API_URL/jobs"
 ```bash
 curl -s -H "Authorization: Bearer $ORBIT_TOKEN" "$ORBIT_API_URL/jobs" > "$HOME/OpenBot/Shared/job-search/known-jobs.json"
 python "<this skill's folder>/apply_queue.py" list --jobs "$HOME/OpenBot/Shared/job-search/known-jobs.json" \
-  --failures "$HOME/OpenBot/Shared/job-search/apply-failures.jsonl" --resumes "$HOME/OpenBot/Shared/resume/out"
+  --failures "$HOME/OpenBot/Shared/job-search/apply-failures.jsonl" --resumes "$HOME/OpenBot/Shared/resume/out" \
+  --preferences "$HOME/OpenBot/Shared/job-search/preferences.json"
 ```
 
 It answers three lists:
@@ -121,7 +123,9 @@ It answers three lists:
 - `needsResume`: run the `orbit-resume-tailor` skill for **every one of them** (it writes the .docx and the PDF),
   then run `list` again. A saved job without a resume is work for this run, not a job to skip. If the tailor
   cannot build one, say why in the report.
-- `parked`: do not open these. Report them once, grouped by `reason`, with their links.
+- `parked`: do not open these, except the ones whose `reason` says the place is not in the notes: read the posting,
+  add a `Location: <city>` line to the notes, and run `list` again. Report the others once, grouped by `reason`,
+  with their links.
 
 ### 2. Check each ready job before applying
 

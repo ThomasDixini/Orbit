@@ -108,5 +108,5 @@ Keep the reply short. The full tables are in the report file.
 ## Never
 
 - Change, create or delete anything in Orbit.
-- Change the user's own limits (`funnel.workModes`, `funnel.countries`, `apply`) without their yes.
+- Change the user's own limits (`funnel.workModes`, `funnel.nearPlaces`, `funnel.countries`, `apply`) without their yes.
 - Print the token in a report, a file, or a log.

@@ -92,6 +92,7 @@ the file is missing, write it yourself from this example, with keywords from the
   "funnel": {
     "minMatch": 0.6,
     "workModes": ["remote", "hybrid"],
+    "nearPlaces": ["Campinas", "Jundiaí"],
     "countries": ["BR", "US", "PT", "CA", "DE", "IE"],
     "seniorities": ["mid", "senior"]
   },
@@ -110,8 +111,9 @@ the file is missing, write it yourself from this example, with keywords from the
   Give `company` when the slug is not the company's name.
 - `browser.sites`: where the search starts. They are examples: find more, and keep the good ones in
   `discovery.sites`.
-- `funnel`: `workModes` and `countries` are the user's own limits. `minMatch` and `seniorities` only help you sort:
-  the analysis of step 6 decides.
+- `funnel`: `workModes`, `countries` and `nearPlaces` are the user's own limits. A hybrid or on-site job counts only
+  in one of `nearPlaces` (cities and regions the user can get to); anywhere else it must be remote. `minMatch` and
+  `seniorities` only help you sort: the analysis of step 6 decides.
 - `discovery`: yours to write. `targetNewJobsPerRun` (how many new jobs a run must map before it may stop
   searching), `stacks` and `decidedOn` (step 1b), and `sites` (step 3). Add them when missing.
 - `apply`: where the `orbit-job-applier` skill may apply, and how many applications a day on each channel.
@@ -342,9 +344,9 @@ Read the posting as the user's career adviser would and answer, in your own word
 5. **What is the chance of an interview?** `alta`, `média` or `baixa`, with a number from 0 to 100 you can defend.
 
 A job goes to the funnel when the honest answer is "worth the user's name on it": `alta` or `média`, or a `baixa`
-that would be a big step up. Three limits are not up to you: the `workModes` and `countries` of `funnel`, and a job
-already tracked (its id in `known-jobs.json`, or the same company and title, ignoring case, accents and
-punctuation).
+that would be a big step up. Three limits are not up to you: the `workModes`, `nearPlaces` and `countries` of
+`funnel` (a hybrid job far from `nearPlaces` stays in the market only), and a job already tracked (its id in
+`known-jobs.json`, or the same company and title, ignoring case, accents and punctuation).
 
 **Learn from being wrong.** When `learnings.md` shows that jobs you called `alta` get no answer, or that a kind of
 `baixa` gets interviews, change how you judge and write down why.
@@ -376,8 +378,8 @@ curl -s -X PUT "$ORBIT_API_URL/jobs/li-4100000001" \
 The notes are plain text. The first line is your analysis, `Análise: chance <alta|média|baixa> (<n>%).` and the reason
 in one or two sentences: the application queue reads that number, and the resume starts from that reason. Then the
 skills worth showing as a stretch (step 2 of the `orbit-resume-tailor` skill decides how), the match and the missing
-required skills, the location, work mode and seniority, the salary when stated, the summary, and the day it was
-mapped.
+required skills, a `Location:` line with the city, work mode and seniority, the salary when stated, the summary,
+and the day it was mapped.
 
 ### 7. Report to the user
 

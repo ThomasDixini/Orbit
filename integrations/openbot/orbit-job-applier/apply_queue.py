@@ -1,10 +1,12 @@
 """Says which saved jobs to apply to now, which still need a resume and which to stop retrying.
 
 Without this a run opens the same blocked or closed jobs every day. A job is parked when its posting
-closed, when only the user can finish it, or when it failed on two different days.
+closed, when only the user can finish it, when it failed on two different days, or when it asks the user to be
+somewhere far from the places `funnel.nearPlaces` of the preferences names.
 
 Usage:
-    python apply_queue.py list --jobs known-jobs.json --failures apply-failures.jsonl --resumes out/
+    python apply_queue.py list --jobs known-jobs.json --failures apply-failures.jsonl --resumes out/ \
+        --preferences preferences.json
     python apply_queue.py fail li-1 --failures apply-failures.jsonl --channel linkedIn \
         --kind closed --cause "posting closed" --tried "opened the page"
 """
@@ -34,6 +36,7 @@ USER_WORDS = (
 )
 ATTEMPT_LINE = re.compile(r"^(tentativa|verificado)")
 DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
+PLACE_LINE = re.compile(r"^(location|local)\s*:")
 MATCH_PERCENT = re.compile(r"\((\d{1,3})%\)")
 
 
@@ -74,6 +77,22 @@ def parked_reason(attempts: list[dict[str, str]]) -> str:
     return f"failed on {len(failed_days)} days" if len(failed_days) >= MAX_FAILED_DAYS else ""
 
 
+def far_reason(job: dict[str, Any], near_places: list[str]) -> str:
+    """Why the user cannot take a job that is not remote, or an empty string.
+
+    >>> job = {"workMode": "hybrid", "notes": "Local: Barueri, SP · Híbrido"}
+    >>> far_reason(job, ["Campinas"]), far_reason({**job, "workMode": "remote"}, ["Campinas"])
+    ('hybrid, far from the user', '')
+    """
+    if not near_places or job.get("workMode") not in ("hybrid", "onSite"):
+        return ""
+    lines = [plain(line.strip()) for line in (job.get("notes") or "").splitlines()]
+    place = next((line for line in lines if PLACE_LINE.match(line)), "")
+    if any(plain(near) in place for near in near_places):
+        return ""
+    return f"{job['workMode']}, far from the user" if place else f"{job['workMode']}, its place is not in the notes"
+
+
 def has_resume(job_id: str, resumes: pathlib.Path) -> bool:
     """Whether the job has a PDF written for its posting, and not older than its tailoring file.
 
@@ -105,6 +124,7 @@ def build_queue(
     failures: list[dict[str, Any]],
     resumes: pathlib.Path,
     today: datetime.date,
+    near_places: list[str] | None = None,
 ) -> dict[str, list[dict[str, Any]]]:
     """Splits the saved jobs; ready ones go new companies first, then the ones that never failed, then by match."""
     applied_to = {plain(job.get("company", "")) for job in jobs if job.get("status") != "saved"}
@@ -112,7 +132,7 @@ def build_queue(
     for job in (job for job in jobs if job.get("status") == "saved"):
         attempts = attempts_of(job, failures)
         entry = summary(job, attempts)
-        reason = parked_reason(attempts)
+        reason = parked_reason(attempts) or far_reason(job, near_places or [])
         if not reason and any(attempt["on"] == today.isoformat() for attempt in attempts):
             reason = "already tried today"
         if reason:
@@ -141,6 +161,13 @@ def read_jobs(path: pathlib.Path) -> list[dict[str, Any]]:
     return content
 
 
+def read_near_places(path: pathlib.Path | None) -> list[str]:
+    """The places the user can go to for a hybrid job; none named means no limit."""
+    if path is None:
+        return []
+    return list(json.loads(path.read_text(encoding="utf-8")).get("funnel", {}).get("nearPlaces", []))
+
+
 def record_failure(path: pathlib.Path, entry: dict[str, str]) -> None:
     """Appends one failed attempt to the failures file."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -154,6 +181,7 @@ def parse(argv: list[str] | None) -> argparse.Namespace:
     listing = commands.add_parser("list")
     listing.add_argument("--jobs", type=pathlib.Path, required=True)
     listing.add_argument("--resumes", type=pathlib.Path, required=True)
+    listing.add_argument("--preferences", type=pathlib.Path)
     failing = commands.add_parser("fail")
     failing.add_argument("job")
     failing.add_argument("--channel", required=True)
@@ -175,7 +203,8 @@ def main(argv: list[str] | None = None) -> int:
         record_failure(arguments.failures, entry)
         return 0
     failures = read_failures(arguments.failures)
-    queue = build_queue(read_jobs(arguments.jobs), failures, arguments.resumes, arguments.today)
+    near_places = read_near_places(arguments.preferences)
+    queue = build_queue(read_jobs(arguments.jobs), failures, arguments.resumes, arguments.today, near_places)
     # ASCII so a Windows console cannot fail on an accented company name.
     print(json.dumps(queue, indent=1))
     return 0
