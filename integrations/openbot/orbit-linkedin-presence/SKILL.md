@@ -364,7 +364,9 @@ in its file:
   the clock icon next to **Publicar** / **Post**, choosing the day and time. Otherwise publish it. A news post
   gets its source in the user's first comment, right after it is published (record it as a `comment` on the
   post's link).
-- **Reply:** answer under the comment itself, so LinkedIn shows it as a reply.
+- **Reply:** answer under the comment itself, so LinkedIn shows it as a reply. When your browser does not reach a
+  comment (it stops at 200 elements), use the `apply_browser.py` window: `open` the post, `scroll 3`, `snapshot`.
+  Each "Responder" belongs to the person named just above it; send the reply with `fill-file`.
 - **Comment:** comment under the post.
 - **Reaction:** hold or hover the reaction button and pick the reaction.
 - **Message:** answer in the conversation.
