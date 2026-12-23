@@ -430,7 +430,7 @@ class TodayTests(FolderTestCase):
         self.assertEqual(result["postsThisWeek"], 1)
 
     def test_lists_the_posts_whose_numbers_are_due(self) -> None:
-        self.disk.post("2026-12-08-too-new", "Novo demais.", now=NOW - timedelta(days=1))
+        self.disk.post("2026-12-09-too-new", "Novo demais.", now=NOW)
         self.disk.post("2026-12-01-never-read", "Nunca lido.", now=NOW - timedelta(days=8))
         self.disk.post("2026-11-30-read-lately", "Lido há pouco.", now=NOW - timedelta(days=9))
         self.disk.post("2026-11-20-read-long-ago", "Lido há tempo.", now=NOW - timedelta(days=19))
@@ -441,6 +441,15 @@ class TodayTests(FolderTestCase):
         _, result = self.disk.run("today")
 
         self.assertEqual(result["metricsDue"], ["2026-12-01-never-read", "2026-11-20-read-long-ago"])
+
+    def test_reads_a_new_post_every_day_of_its_first_week(self) -> None:
+        self.disk.post("2026-12-08-new", "Novo.", now=NOW - timedelta(days=1))
+        self.disk.post("2026-12-07-read-today", "Lido hoje.", now=NOW - timedelta(days=2))
+        self.disk.metrics("2026-12-07-read-today", 100)
+
+        _, result = self.disk.run("today")
+
+        self.assertEqual(result["metricsDue"], ["2026-12-08-new"])
 
     def test_tells_the_last_reading_of_the_profile(self) -> None:
         reading = ("record", "--kind", "profile", "--profile-views", "1", "--search-appearances", "1")

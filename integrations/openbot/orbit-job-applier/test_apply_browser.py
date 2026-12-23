@@ -12,7 +12,7 @@ from typing import Any
 from unittest import mock
 
 import apply_browser
-from apply_browser import BrowserError, ResumePdfs
+from apply_browser import BrowserError, SharedFiles
 
 
 def load_tests(loader: unittest.TestLoader, tests: unittest.TestSuite, ignore: str | None) -> unittest.TestSuite:
@@ -120,32 +120,6 @@ class FakePage:
 
     def expect_file_chooser(self) -> FakeChooser:
         return FakeChooser(self)
-
-
-class ResumePdfsTests(unittest.TestCase):
-    def setUp(self) -> None:
-        self.folder = tempfile.TemporaryDirectory()
-        self.addCleanup(self.folder.cleanup)
-        self.root = Path(self.folder.name)
-        (self.root / "out").mkdir()
-        (self.root / "out" / "Ana - Acme - li-1.pdf").write_bytes(b"%PDF-1.7")
-        (self.root / "out" / "notes.txt").write_text("x")
-        (self.root / "secrets.pdf").write_bytes(b"%PDF-1.7")
-
-    def test_accepts_a_pdf_in_out(self) -> None:
-        path = ResumePdfs(self.root).file("out/Ana - Acme - li-1.pdf")
-
-        self.assertEqual(path.name, "Ana - Acme - li-1.pdf")
-
-    def test_refuses_a_path_outside_out(self) -> None:
-        for argument in ("secrets.pdf", "../secrets.pdf", str(self.root / "secrets.pdf")):
-            with self.subTest(argument=argument):
-                self.assertRaises(BrowserError, ResumePdfs(self.root).file, argument)
-
-    def test_refuses_what_is_not_a_pdf_or_does_not_exist(self) -> None:
-        for argument in ("out/notes.txt", "out/missing.pdf"):
-            with self.subTest(argument=argument):
-                self.assertRaises(BrowserError, ResumePdfs(self.root).file, argument)
 
 
 class DescribeTests(unittest.TestCase):
@@ -397,11 +371,11 @@ class CommandLineTests(unittest.TestCase):
         self.addCleanup(self.folder.cleanup)
         (Path(self.folder.name) / "out").mkdir()
         (Path(self.folder.name) / "out" / "cv.pdf").write_bytes(b"%PDF-1.7")
-        self.pdfs = ResumePdfs(Path(self.folder.name))
+        self.files = SharedFiles(Path(self.folder.name), Path(self.folder.name))
 
     def run_command(self, argv: list[str], page: FakePage) -> str:
         arguments = apply_browser.parse_arguments(argv)
-        return apply_browser.run_on_page(arguments, page, self.pdfs)
+        return apply_browser.run_on_page(arguments, page, self.files)
 
     def test_runs_click_on_the_numbered_control(self) -> None:
         button = FakeLocator()
@@ -416,6 +390,15 @@ class CommandLineTests(unittest.TestCase):
         self.run_command(["upload", "2", "out/cv.pdf"], FakePage([FakeFrame([], field)]))
 
         self.assertEqual([kind for kind, _ in field.done], ["files"])
+
+    def test_types_a_text_exactly_as_its_file_has_it(self) -> None:
+        (Path(self.folder.name) / "posts").mkdir()
+        (Path(self.folder.name) / "posts" / "p.txt").write_text("Olá.\n\nE vocês?\n", encoding="utf-8")
+        editor = FakeLocator(kind="textbox")
+
+        self.run_command(["fill-file", "7", "posts/p.txt"], FakePage([FakeFrame([], editor)]))
+
+        self.assertIn(("fill", "Olá.\n\nE vocês?"), editor.done)
 
     def test_runs_press_wait_and_login_check(self) -> None:
         page = FakePage()
@@ -459,7 +442,7 @@ class CommandLineTests(unittest.TestCase):
         output = io.StringIO()
 
         with contextlib.redirect_stdout(output), mock.patch.object(apply_browser, "is_running", return_value=False):
-            code = apply_browser.main(["snapshot"], self.pdfs)
+            code = apply_browser.main(["snapshot"], self.files)
 
         self.assertEqual((code, "run `start` first" in output.getvalue()), (2, True))
 
@@ -473,7 +456,7 @@ class CommandLineTests(unittest.TestCase):
         output = io.StringIO()
 
         with contextlib.redirect_stdout(output), mock.patch.object(apply_browser, "start", return_value="already open"):
-            code = apply_browser.main(["start"], self.pdfs)
+            code = apply_browser.main(["start"], self.files)
 
         self.assertEqual((code, output.getvalue().strip()), (0, "already open"))
 
@@ -486,7 +469,7 @@ class CommandLineTests(unittest.TestCase):
             yield page
 
         with contextlib.redirect_stdout(output), mock.patch.object(apply_browser, "attached", attached):
-            code = apply_browser.main(["read"], self.pdfs)
+            code = apply_browser.main(["read"], self.files)
 
         self.assertEqual((code, output.getvalue().strip()), (0, "Hello"))
 

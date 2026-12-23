@@ -91,6 +91,8 @@ class Tailoring:
     experience: tuple[EntryChoice, ...]
     tech_stack: tuple[str, ...]
     projects: tuple[EntryChoice, ...] = field(default_factory=tuple)
+    posting: dict[str, object] = field(default_factory=dict)
+    stretch: list[object] = field(default_factory=list)
 
 
 def visible_text(text: str) -> str:
@@ -136,6 +138,8 @@ def load_tailoring(path: Path) -> Tailoring:
         experience=tuple(data["experience"]),
         tech_stack=tuple(data["techStack"]),
         projects=tuple(data.get("projects", [])),
+        posting=dict(data.get("posting", {})),
+        stretch=list(data.get("stretch", [])),
     )
 
 

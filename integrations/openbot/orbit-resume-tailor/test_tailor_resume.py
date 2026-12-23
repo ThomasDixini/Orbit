@@ -24,7 +24,10 @@ BASE_RESUME = {
     "sectionTitles": {"summary": "Goal", "experience": "Experience", "projects": "Projects", "education": "Education"},
     "summary": "Backend developer with C#.",
     "experience": [
-        {"id": "acme", "heading": "Dev at Acme", "bullets": [{"id": "b1", "text": "Built **APIs**."}]},
+        {"id": "acme", "heading": "Dev at Acme", "bullets": [
+            {"id": "b1", "text": "Built **APIs**."},
+            {"id": "b2", "text": "Analysed and corrected production problems with logs, tracing each one to its root cause."},
+        ]},
     ],
     "techStackLabel": "Stack:",
     "techStack": ["C#", "SQL Server"],
@@ -33,8 +36,17 @@ BASE_RESUME = {
 TAILORING = {
     "jobId": "li-1",
     "company": "Globex",
-    "experience": [{"id": "acme", "bullets": [{"from": "b1"}]}],
+    "summary": "C# developer who builds APIs over SQL Server for payment companies.",
+    "experience": [
+        {"id": "acme", "bullets": [{"from": "b1", "text": "Built the C# **APIs** that partners call, over SQL Server."}]}
+    ],
     "techStack": ["C#"],
+    "posting": {
+        "title": "Payments Developer",
+        "mustHave": ["C#", "SQL Server"],
+        "niceToHave": ["Kafka"],
+        "duties": ["Build partner APIs", "Tune queries"],
+    },
 }
 ARGUMENTS = ["--base", "base-resume.json", "--template", "template.docx", "--tailoring", "li-1.json", "--out-dir", "out"]
 
@@ -102,7 +114,7 @@ class MainTests(unittest.TestCase):
 
         output = self.root / "out" / "Ana Lima - Globex - li-1.docx"
         pdf = self.root / "out" / "Ana Lima - Globex - li-1.pdf"
-        self.assertEqual((exit_code, printed), (0, {"output": str(output), "pdf": str(pdf)}))
+        self.assertEqual((exit_code, printed), (0, {"output": str(output), "pdf": str(pdf), "gaps": ["Kafka"]}))
         self.assertIn("Built", zipfile.ZipFile(output).read("word/document.xml").decode("utf-8"))
 
     def test_builds_only_the_docx_with_no_pdf(self) -> None:
@@ -111,7 +123,7 @@ class MainTests(unittest.TestCase):
 
         exit_code, printed = self.run_main([*ARGUMENTS, "--no-pdf"], word)
 
-        self.assertEqual((exit_code, list(printed)), (0, ["output"]))
+        self.assertEqual((exit_code, list(printed)), (0, ["output", "gaps"]))
         self.assertEqual(word.calls, [])
 
     def test_prints_why_word_failed_and_exits_with_2(self) -> None:
@@ -129,6 +141,25 @@ class MainTests(unittest.TestCase):
 
         self.assertEqual(exit_code, 2)
         self.assertIn("non-empty", printed["error"])
+
+    def test_refuses_a_tailoring_that_copies_the_base_resume_and_builds_nothing(self) -> None:
+        copied = [{"id": "acme", "bullets": [{"from": "b1"}]}]
+        self.write_json("li-1.json", {**TAILORING, "experience": copied})
+
+        exit_code, printed = self.run_main(ARGUMENTS)
+
+        self.assertEqual(exit_code, 2)
+        self.assertIn("1 of 1 bullets copy the base resume", printed["error"])
+        self.assertFalse((self.root / "out").exists())
+
+    def test_refuses_the_bullets_written_for_another_job(self) -> None:
+        self.write_json("li-1.json", TAILORING)
+        self.write_json("li-2.json", {**TAILORING, "jobId": "li-2"})
+
+        exit_code, printed = self.run_main(ARGUMENTS)
+
+        self.assertEqual(exit_code, 2)
+        self.assertIn("already written for li-2", printed["error"])
 
     def test_refuses_a_file_outside_the_resume_folder(self) -> None:
         arguments = [*ARGUMENTS[:5], "../li-1.json", *ARGUMENTS[6:]]

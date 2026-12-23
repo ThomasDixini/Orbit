@@ -91,15 +91,15 @@ class BuildReportTests(unittest.TestCase):
         self.assertIn("- Comentários: 2 · respostas: 1 · reações: 1", summary)
         self.assertIn("Com menos de 5 posts com métricas", summary)
 
-    def test_ranks_the_posts_by_their_last_reading(self) -> None:
+    def test_ranks_the_posts_by_reach_in_their_last_reading(self) -> None:
         rows = section(self.report, "Posts").splitlines()[4:]
 
         self.assertEqual([row.split(" | ")[1] for row in rows], [
-            "Primeira linha de 2026-11-03-filas", "Primeira linha de 2026-11-05-minimal-apis",
+            "Primeira linha de 2026-11-05-minimal-apis", "Primeira linha de 2026-11-03-filas",
             "Primeira linha de 2026-11-10-carrossel",
         ])
         first_row = (
-            "| 03/11/2026 | Primeira linha de 2026-11-03-filas | Arquitetura | Texto | 1.000 | 20 | 8 | 2 | 3,0% |"
+            "| 03/11/2026 | Primeira linha de 2026-11-03-filas | Arquitetura | Texto | 1.000 | 20 | 8 | 2 | 3,0% | 0 |"
         )
         self.assertIn(first_row, self.report)
 
@@ -123,6 +123,28 @@ class BuildReportTests(unittest.TestCase):
 
     def test_shows_the_readings_of_the_profile(self) -> None:
         self.assertIn("| 01/12/2026 | 85 | 40 |", section(self.report, "Perfil"))
+
+    def test_shows_what_a_post_that_broke_out_is_made_of(self) -> None:
+        viral = {**post("2026-12-05-viral", "2026-12-05T08:00"), "text": "Vocês viram isso?\nE agora?"}
+
+        numbers = {**reading("2026-12-05-viral", "2026-12-06", 24000, 90), "profileViews": 15}
+
+        report = build_report([*ENTRIES, viral, numbers], WINDOW)
+
+        row = next(line for line in section(report, "Posts que estouraram").splitlines() if "24.000" in line)
+        self.assertIn("| pergunta | curto (até 600) | termina com pergunta | sábado, 8h | 15 |", row)
+        self.assertNotIn("Posts que estouraram", self.report)
+
+    def test_counts_each_recruiter_once_against_the_month_before(self) -> None:
+        def contact(link: str, day: str) -> Entry:
+            return Entry(kind="recruiter", target=link, day=day, at=day, topic="Backend, Acme", angle="busca")
+
+        contacts = [contact("a", "2026-10-20"), contact("b", "2026-12-01"), contact("b", "2026-12-02")]
+
+        recruiters = section(build_report([*ENTRIES, *contacts], WINDOW), "Recrutadores que te procuraram")
+
+        self.assertIn("- Últimos 30 dias: 1 · 30 dias anteriores: 1", recruiters)
+        self.assertIn("| 01/12/2026 | Backend, Acme | busca |", recruiters)
 
     def test_reports_an_empty_log(self) -> None:
         report = build_report([], WINDOW)

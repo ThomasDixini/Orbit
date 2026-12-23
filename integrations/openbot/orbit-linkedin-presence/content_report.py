@@ -10,7 +10,9 @@ on each side: what the change made at that day did. It also compares the posts b
 
 It reads `activity.jsonl` in the LinkedIn folder (`~/OpenBot/Shared/linkedin` unless ORBIT_LINKEDIN_DIR names
 another). A post's engagement is its reactions, comments and reposts per impression, from the last reading of
-its numbers. Prints Markdown in UTF-8; exit code 2 means the log could not be read.
+its numbers. A post that reached far more people than usual gets a section of its own, with what it is made of,
+because its rate alone would put it near the bottom. Prints Markdown in UTF-8; exit code 2 means the log could
+not be read.
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ from datetime import date, timedelta
 from statistics import median
 
 from activity import ActivityLog, Entry, LinkedInFolder
+from post_traits import breakouts, close_of, hook_of, length_of
 
 WEEKDAYS = ("segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo")
 FORMATS = {
@@ -36,6 +39,8 @@ TOPIC_SOURCES = {
 NO_SOURCE = "Sem origem registrada"
 FEW_POSTS = 5
 PROFILE_ROWS = 8
+RECRUITER_ROWS = 8
+RECRUITER_DAYS = 30
 TREND_ROWS = 8
 CHANGE_THRESHOLD = 1.10
 TITLE_LENGTH = 60
@@ -57,6 +62,8 @@ class PostResult:
     comments: int
     reposts: int
     source: str = NO_SOURCE
+    text: str = ""
+    profile_views: int = 0
 
     @property
     def rate(self) -> float:
@@ -155,6 +162,7 @@ def result_of(post: Entry, reading: Entry) -> PostResult:
         pillar=post.get("pillar") or "Sem pilar", format=FORMATS.get(post.get("format") or "text", "Texto"),
         impressions=reading["impressions"], reactions=reading["reactions"], comments=reading["comments"],
         reposts=reading["reposts"], source=TOPIC_SOURCES.get(post.get("topicSource", ""), NO_SOURCE),
+        text=post.get("text") or "", profile_views=reading.get("profileViews", 0),
     )
 
 
@@ -182,15 +190,53 @@ def summary_section(posts: list[Entry], results: list[PostResult], inside: list[
     return [*lines, ""]
 
 
+def recruiters_section(entries: list[Entry], last: str) -> list[str]:
+    """The recruiters who wrote first in the last 30 days against the 30 before: what the profile is for."""
+    first_contact: dict[str, Entry] = {}
+    for entry in entries:
+        if entry["kind"] == "recruiter" and entry["day"] <= last:
+            first_contact.setdefault(entry["target"], entry)
+    ends = date.fromisoformat(last)
+    recent, earlier = (
+        [c for c in first_contact.values() if Window.ending(ends - timedelta(days=back), RECRUITER_DAYS).holds(c)]
+        for back in (0, RECRUITER_DAYS)
+    )
+    lines = ["## Recrutadores que te procuraram", "",
+             f"- Últimos {RECRUITER_DAYS} dias: {len(recent)} · {RECRUITER_DAYS} dias anteriores: {len(earlier)}", ""]
+    if not recent:
+        return lines
+    rows = [[day_label(c["day"]), c["topic"], c["angle"]] for c in reversed(recent[-RECRUITER_ROWS:])]
+    return [*lines, *table(["Dia", "Vaga", "Como chegou"], rows), ""]
+
+
 def posts_section(results: list[PostResult]) -> list[str]:
-    """Every post with numbers, the most engaging first."""
-    header = ["Dia", "Post", "Pilar", "Formato", "Impressões", "Reações", "Comentários", "Reposts", "Engajamento"]
+    """Every post with numbers, the one that reached the most people first."""
+    header = ["Dia", "Post", "Pilar", "Formato", "Impressões", "Reações", "Comentários", "Reposts", "Engajamento",
+              "Visitas ao perfil"]
     rows = [
         [day_label(r.day), r.title, r.pillar, r.format, number(r.impressions), number(r.reactions),
-         number(r.comments), number(r.reposts), percent(r.rate)]
-        for r in sorted(results, key=lambda result: result.rate, reverse=True)
+         number(r.comments), number(r.reposts), percent(r.rate), number(r.profile_views)]
+        for r in sorted(results, key=lambda result: result.impressions, reverse=True)
     ]
     return ["## Posts", "", *table(header, rows), ""]
+
+
+def breakout_section(results: list[PostResult]) -> list[str]:
+    """The posts that reached at least three times the usual, and what each one is made of."""
+    by_id = {result.post_id: result for result in results}
+    found = [by_id[post_id] for post_id in breakouts([(r.impressions, r.post_id) for r in results])]
+    if not found:
+        return []
+    header = ["Dia", "Primeira linha", "Impressões", "Engajamento", "Origem", "Pilar", "Formato", "Abertura",
+              "Tamanho", "Fecho", "Quando", "Visitas ao perfil"]
+    rows = [
+        [day_label(r.day), r.title, number(r.impressions), percent(r.rate), r.source, r.pillar, r.format,
+         hook_of(r.text), length_of(r.text), close_of(r.text), f"{weekday_of(r.day)}, {r.hour}h",
+         number(r.profile_views)]
+        for r in found
+    ]
+    return ["## Posts que estouraram", "", "Alcançaram pelo menos 3 vezes a mediana dos outros posts.", "",
+            *table(header, rows), ""]
 
 
 def group_section(title: str, results: list[PostResult], label_of: Callable[[PostResult], str]) -> list[str]:
@@ -213,6 +259,9 @@ GROUPS: tuple[tuple[str, Callable[[PostResult], str]], ...] = (
     ("origem do tema", lambda result: result.source),
     ("dia da semana", lambda result: weekday_of(result.day)),
     ("horário", lambda result: period_of(result.hour)),
+    ("abertura", lambda result: hook_of(result.text)),
+    ("tamanho", lambda result: length_of(result.text)),
+    ("fecho", lambda result: close_of(result.text)),
 )
 
 
@@ -315,11 +364,11 @@ def build_report(entries: list[Entry], window: Window, since: str = "") -> str:
     readings = {e["target"]: e for e in entries if e["kind"] == "metrics" and e["day"] <= window.last}
     results = [result_of(post, readings[post["target"]]) for post in posts if post["target"] in readings]
     lines = [f"# LinkedIn: {day_label(window.first)} a {day_label(window.last)}", ""]
-    lines += summary_section(posts, results, inside)
+    lines += recruiters_section(entries, window.last) + summary_section(posts, results, inside)
     if since:
         lines += comparison_section(results, inside, since)
     if results:
-        lines += posts_section(results)
+        lines += breakout_section(results) + posts_section(results)
         for title, label_of in GROUPS:
             lines += group_section(title, results, label_of)
     lines += trends_section(inside) + missing_section(posts, readings, window.last) + profile_section(inside)

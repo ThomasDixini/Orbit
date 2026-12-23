@@ -45,7 +45,7 @@ Google finds company career pages that the job sites do not list. Use one query 
 - `"<term>" vagas` or `"<term>" jobs`, then open Google's jobs panel, which gathers many sites.
 
 When a result is a Greenhouse, Lever or Ashby job, its board slug is in the address. If that board is not in
-the preferences, map the job and list the board in your report, so the user can add it.
+the preferences, map the job, add the board to `boards` yourself and say so in the report.
 
 ## Company boards (script)
 

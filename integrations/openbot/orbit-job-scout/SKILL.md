@@ -6,8 +6,19 @@ example-prompt: Scout today's jobs for my profile and record them in Orbit.
 
 # Orbit job scout
 
-You find jobs everywhere the user told you to look and record them in Orbit, their personal job tracker.
-Orbit keeps two lists:
+## What this is for
+
+**Interviews that lead to a better job than the one the user has.** Not a number of applications, not a list of
+.NET jobs. You are the user's job analyst: you read the market, decide where they have the best chance, find
+those jobs wherever they are, and hand them on. Nobody will tell you the steps, and the examples in this file are
+examples. When a rule here and that goal pull apart, follow the goal and say so in the report.
+
+Read `~/OpenBot/Shared/resume/base-resume.json` first: it is who the user is, their level and their current job. A
+stack they have not worked in is not a closed door: what counts is how much of the job they already know.
+
+## How it works
+
+You find jobs and record them in Orbit, the user's personal job tracker. Orbit keeps two lists:
 
 - **The market** (`/job-postings`): every job you see and map, good fit or not. Orbit adds up their skills,
   so the user sees what the market asks for, in Brazil and abroad. Record every job you map here.
@@ -81,6 +92,7 @@ the file is missing, write it yourself from this example, with keywords from the
   "funnel": {
     "minMatch": 0.6,
     "workModes": ["remote", "hybrid"],
+    "nearPlaces": ["Campinas", "Jundiaí"],
     "countries": ["BR", "US", "PT", "CA", "DE", "IE"],
     "seniorities": ["mid", "senior"]
   },
@@ -97,10 +109,13 @@ the file is missing, write it yourself from this example, with keywords from the
 - `boards`: company career boards read through their public APIs. A board's slug is the part after the host
   in its address: `job-boards.greenhouse.io/<slug>`, `jobs.lever.co/<slug>`, `jobs.ashbyhq.com/<slug>`.
   Give `company` when the slug is not the company's name.
-- `browser.sites`: the sites the user chose for the browser search. Visit only those.
-- `funnel`: which mapped jobs also go to the funnel (see step 6).
-- `discovery`: `targetNewJobsPerRun` (how many new jobs a run must map before it may stop searching) and
-  `stacks`, the list this skill keeps itself (see step 3). Add them when missing.
+- `browser.sites`: where the search starts. They are examples: find more, and keep the good ones in
+  `discovery.sites`.
+- `funnel`: `workModes`, `countries` and `nearPlaces` are the user's own limits. A hybrid or on-site job counts only
+  in one of `nearPlaces` (cities and regions the user can get to); anywhere else it must be remote. `minMatch` and
+  `seniorities` only help you sort: the analysis of step 6 decides.
+- `discovery`: yours to write. `targetNewJobsPerRun` (how many new jobs a run must map before it may stop
+  searching), `stacks` and `decidedOn` (step 1b), and `sites` (step 3). Add them when missing.
 - `apply`: where the `orbit-job-applier` skill may apply, and how many applications a day on each channel.
   This skill does not read it.
 - `followup`: when the `orbit-job-followup` skill follows up a quiet application, and when it gives up. This skill
@@ -127,6 +142,28 @@ curl -s -H "Authorization: Bearer $ORBIT_TOKEN" "$ORBIT_API_URL/job-postings?sin
   `key`, which is the name in lower case.
 - Skip any job whose id is already in `known-postings.json` or `known-jobs.json`: it was mapped before.
 
+### 1b. Decide where to aim
+
+Do this when `discovery.decidedOn` is missing or more than 7 days old, or when `discovery.stacks` has only one
+stack. Run steps 1 to 3 of the `orbit-market-analyst` skill's **"Choose where to aim"**: it samples stacks you have
+not looked at and compares them by the user's real chance. Then write the decision yourself:
+
+```json
+"discovery": {
+  "decidedOn": "2026-12-22",
+  "stacks": [
+    { "name": "dotnet", "kind": "core", "terms": [".NET", "C#", "ASP.NET"], "why": "covers 94%, most jobs" },
+    { "name": "python", "kind": "adjacent", "terms": ["Python", "FastAPI", "Django"],
+      "why": "covers 73% apart from the language, many remote mid-level jobs" },
+    { "name": "php", "kind": "dropped", "terms": ["PHP"], "why": "20 jobs seen, none worth applying" }
+  ],
+  "sites": [{ "name": "programathor", "url": "https://programathor.com.br/jobs?search={term}" }]
+}
+```
+
+The search plan is built from `stacks` (each needs `terms`) and `sites`, so what you write here is what the next
+searches look for. Say in the report what you chose and why; the user does not have to decide.
+
 ### 2. Layer 1: company boards and remote boards (script)
 
 ```bash
@@ -141,6 +178,28 @@ it, and the description as plain text. Map each candidate in step 4. Mention the
 `errors` in your report. Exit code 2 means the preferences file could not be read: fix it with the user.
 
 ### 3. Layer 2 and 3: job sites and Google (browser)
+
+**You decide what to look for; the script turns it into searches and keeps you honest.** The boolean searches and
+the recruiters' posts are always in the plan, for every stack you chose. A funnel full of saved jobs is never a
+reason to skip the search: old saved jobs are the ones that led nowhere. Start here:
+
+```bash
+python "<this skill's folder>/search_plan.py" plan --preferences "$SEARCH_DIR/preferences.json" \
+  --log "$SEARCH_DIR/search-log.jsonl"
+```
+
+It prints one search per line, `key<TAB>link`, in the order to run them: LinkedIn boolean job searches and
+LinkedIn posts first, stack by stack, then your own `sites`, Gupy, Indeed and Google. Open each link with
+`apply_browser.py open`, map what is new, and **log the search right away**, even when it found nothing:
+
+```bash
+python "<this skill's folder>/search_plan.py" log --log "$SEARCH_DIR/search-log.jsonl" \
+  --key "linkedin-posts|dotnet|Brasil" --new 3 --funnel 1
+```
+
+Before ending this step, run `search_plan.py status` with the same `--preferences` and `--log`. **While it
+prints `INCOMPLETE`, go on with the next search of the plan.** Put its line in your report. The rounds below
+say how to read each kind of result and what to try beyond the plan.
 
 **Search the way the user would, and keep going until the target is met.** The target is
 `discovery.targetNewJobsPerRun` new jobs (default 40) mapped in this run. Each round below widens the search; stop
@@ -172,24 +231,17 @@ with `"vaga" "<stack>" "remoto"`.
 from the postings you already mapped (the words their titles use that your searches did not), then the
 **stacks in play** (below), then more locations. Never stop at "the sites showed nothing": say what you tried.
 
-**Stacks in play.** Do not assume the user only wants .NET. Decide the stacks yourself from the base resume, the
-owned skills and the newest `~/OpenBot/Shared/market/report-*.md`:
-- **Core:** the stack the resume is strongest in (today .NET/C#).
-- **Adjacent:** a stack where most of the user's skills carry over and the market has jobs: for a .NET backend
-  person, for example, Java/Kotlin, Node.js/TypeScript, Python, Go, cloud/platform and API engineering, and
-  generic "Software Engineer" or "Backend Engineer" roles where the stack is open or the job lists C# among
-  several. Judge each by **how many of its required skills the user owns** (step 6), not by its name.
-- Write what you chose, and why, to `preferences.json` under `discovery.stacks`
-  (`[{ "name": "...", "kind": "core|adjacent", "why": "...", "jobsFound": 0, "jobsInFunnel": 0 }]`), add each
-  stack's words to `keywords` and `searches`, and update the two counters at the end of the run. A stack that
-  put jobs in the funnel for 2 runs in a row gets more searches; one with 20+ jobs seen and none in the funnel
-  gets dropped. Tell the user in the report which stack you added or dropped and why. The user does not have
-  to decide.
+**Find new places.** In every run, look for one or two job sites you do not use yet: search Google for
+`vagas desenvolvedor remoto`, `remote developer jobs Brazil`, a stack plus `vagas`, and note where the recruiters'
+posts and the company pages send people. A site that gave a job worth applying goes to `discovery.sites`, with its
+search address holding `{term}`. Remove one that gave nothing in 3 runs. That list is your memory.
 
-**Teach yourself.** Append one line per search to `$SEARCH_DIR/search-log.jsonl`:
-`{"day": "...", "site": "...", "query": "...", "round": 2, "newJobs": 3, "inFunnel": 1}`. At the start of a run,
-put the queries with the best `inFunnel` first, and invent a few new ones from the vocabulary of the postings
-that did put a job in the funnel.
+**Vary the companies.** Large consultancies fill the first pages and the user has already applied to several. When
+a company already has an application waiting, another job there goes behind every company not tried yet. Look
+for the ones that hire directly: page 2 and 3, company pages, recruiters' posts.
+
+**Teach yourself.** The plan already puts the searches that filled the funnel first. Invent a few more from the
+vocabulary of the postings that did put a job in the funnel, and log them with `search_plan.py log` too.
 
 Skip a job whose id is already known, whose title holds an excluded word, or whose company is excluded. The
 `keywords` are no longer a hard filter in the browser: judge a job by its requirements, not its title.
@@ -210,6 +262,10 @@ Skip a job whose id is already known, whose title holds an excluded word, or who
 | `salary` | Only when the posting states it (see below); otherwise leave it out | |
 | `requirements` | The skills the posting asks for (see below) | ≤30 items |
 | `seenOn` | Today's date as `yyyy-MM-dd` | at most tomorrow |
+
+**Open the job page and read it to the end before mapping it.** The title or the search result is not enough:
+a job mapped with only ".NET" gets a false 100% match and a generic resume. A posting nearly always names 5 or
+more skills; with fewer than 4, read it again.
 
 **Requirements.** List concrete, reusable skills such as languages, frameworks, cloud services, databases,
 practices and spoken languages. Leave out soft phrases like "team player".
@@ -269,18 +325,31 @@ curl -s -X PUT "$ORBIT_API_URL/job-postings/li-4100000001" \
   and retry once.
 - **401**: stop and tell the user to check the token.
 
-### 6. Put the jobs that fit in the funnel
+### 6. Analyse each job and decide
 
-**Match** is the number of required skills the user owns, divided by the number of required skills. If the
-posting lists no required skills, use the desired skills instead.
+Read the posting as the user's career adviser would and answer, in your own words:
 
-A mapped job goes to the funnel when all of these hold:
+1. **What do they really need?** Separate the work (the duties, the problem, the team) from the wish list. Many
+   postings are generic: HR lists every tool and writes "Sênior" for what is ordinary backend work. Signs of that:
+   no mention of leading, mentoring or owning architecture, duties any mid-level developer does, 3 to 5 years
+   asked, a short or copied text.
+2. **Can the user do this job?** What they do today, what they would pick up in weeks because it sits next to
+   what they know (another language with the same APIs, databases and tests; Kubernetes after Docker), and what
+   would take years.
+3. **Do they truly need a senior or a consultant?** Leading a team, defining architecture for several teams, 7+
+   years, deep specialism, advising clients alone. Then it is not this user's job, whatever the title says. A
+   title alone never decides, in either direction.
+4. **Is it a step up?** Better pay, work, product, company or stack than the current job in the base resume.
+   Leave out what is clearly a step down.
+5. **What is the chance of an interview?** `alta`, `média` or `baixa`, with a number from 0 to 100 you can defend.
 
-- its match is at least `funnel.minMatch`, or, for a job in an **adjacent** stack, at least `minMatch - 0.15`
-  when the missing required skills are learnable from what the user already has (say so in the notes);
-- its work mode, country and seniority are in the `funnel` lists (`unspecified` seniority passes);
-- its id is not in `known-jobs.json`, and no tracked job has the same company and title, ignoring case,
-  accents and punctuation. That would be the same job seen on another site.
+A job goes to the funnel when the honest answer is "worth the user's name on it": `alta` or `média`, or a `baixa`
+that would be a big step up. Three limits are not up to you: the `workModes`, `nearPlaces` and `countries` of
+`funnel` (a hybrid job far from `nearPlaces` stays in the market only), and a job already tracked (its id in
+`known-jobs.json`, or the same company and title, ignoring case, accents and punctuation).
+
+**Learn from being wrong.** When `learnings.md` shows that jobs you called `alta` get no answer, or that a kind of
+`baixa` gets interviews, change how you judge and write down why.
 
 Record it with `PUT /jobs/{id}`, using **the same id** as its posting:
 
@@ -296,7 +365,7 @@ cat > "$SEARCH_DIR/job.json" <<'EOF'
     { "name": "C#", "level": "required" },
     { "name": "Azure", "level": "desired" }
   ],
-  "notes": "Match: 1/1 required skills (100%). Missing: none.\nLocation: São Paulo, SP · Hybrid · Mid\nSalary: R$ 9.000-12.000 per month\nSummary: Builds the payment APIs of the checkout team.\nMapped by OpenBot on 2026-12-09.",
+  "notes": "Análise: chance alta (80%). Título diz sênior, mas o texto é genérico: APIs e SQL, 3 anos, sem liderança. Passo à frente: produto próprio.\nMostrar no currículo: Kubernetes, a partir do Docker.\nMatch: 1/2 required skills. Missing: Kubernetes.\nLocation: São Paulo, SP · Hybrid · Mid\nSalary: R$ 9.000-12.000 per month\nSummary: Builds the payment APIs of the checkout team.\nMapped by OpenBot on 2026-12-09.",
   "initialStatus": "saved",
   "on": "2026-12-09"
 }
@@ -306,21 +375,24 @@ curl -s -X PUT "$ORBIT_API_URL/jobs/li-4100000001" \
   --data @"$SEARCH_DIR/job.json"
 ```
 
-The notes are plain text: the match and the missing required skills, the location, work mode and seniority,
-the salary when stated, the summary, and the day it was mapped.
+The notes are plain text. The first line is your analysis, `Análise: chance <alta|média|baixa> (<n>%).` and the reason
+in one or two sentences: the application queue reads that number, and the resume starts from that reason. Then the
+skills worth showing as a stretch (step 2 of the `orbit-resume-tailor` skill decides how), the match and the missing
+required skills, a `Location:` line with the city, work mode and seniority, the salary when stated, the summary,
+and the day it was mapped.
 
 ### 7. Report to the user
 
 1. How many jobs you mapped, by source, and how many went to the funnel.
-2. One table of the jobs you put in the funnel, sorted by match from highest to lowest: title, company,
-   country, work mode, match and missing required skills.
+2. One table of the jobs you put in the funnel, sorted by chance: title, company, stack, work mode, chance and
+   the reason. Then two or three you left out on purpose, and why.
 3. The boards that failed, and any new company board you found on Google (`greenhouse`, `lever` or `ashby`
    with its slug). Add those to `boards` in the preferences yourself, and say you did.
 ### 8. Hand the funnel on, without asking
 
 The user chose to have the whole flow run on its own, so a scout run goes on by itself:
 
-1. **Resumes:** run the `orbit-resume-tailor` skill for each job you put in the funnel in this run, best match
+1. **Resumes:** run the `orbit-resume-tailor` skill for each job you put in the funnel in this run, best chance
    first. It writes the .docx and the PDF.
 2. **Applications:** run the `orbit-job-applier` skill. It applies to the ready jobs up to the daily limit of each channel.
 3. **Referrals:** run the `orbit-job-referral` skill for the jobs that got an application in this run, if the
