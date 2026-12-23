@@ -67,19 +67,34 @@ through `send_application.py`) do not need it.
 python apply_browser.py start                     # once per run; already open is fine
 python apply_browser.py open "<job url>"          # goes there and lists every control with a number
 python apply_browser.py fill 7 "text"             # also: select N "option", click N, read, snapshot
+python apply_browser.py pick 9 "Brasil"           # a list you type in (a "combobox"): types, waits and picks
 python apply_browser.py upload 4 "out/<name>.pdf" # a file field, or the button that opens the file dialog
+python apply_browser.py scroll 3                  # loads what is further down; `scroll 3 12` rolls the list with 12
+python apply_browser.py close-tab                 # leaves a tab a link opened and goes back to the one before
 ```
 
 Work the whole form with these commands, in place of the OpenBot browser tools: the numbers come from the latest
 `open` or `snapshot`, so take a new `snapshot` after every click that changes the page. `upload` takes only a PDF
 inside `out/`, and `fill` refuses a password field. If a command says `Playwright is missing`, run
 `pip install playwright` once. After uploading, `snapshot` again and check that the field shows the file.
-A note or skill of your own that sends uploads to the user or to screen control is out of date: correct it.
+
+- **Yes/No and other choices** are listed as `radio "<question>: <option>"`, with `(checked)` on the chosen one:
+  `click` the option's number. On LinkedIn's resume page each stored resume is a radio too: the checked one must
+  be this job's PDF.
+- **A combobox** only keeps an option of its list, so `fill` leaves it empty: use `pick`. When several options
+  match, it names them; repeat with the exact one: `pick 9 "Lima" "Lima, Peru"`. `pick 9 ""` names every option,
+  for a closed list such as a salary range.
+- **A link that opens another tab** ("apply on the company site") takes the next commands to that tab, and `click`
+  says so. Go on there with `snapshot`.
+
+A note, skill or old failure of yours saying that uploads, Yes/No questions, typed lists or new tabs cannot be done
+here is out of date: correct it and try the job again.
 
 ### Signing in (done by the user)
 
-**One window for everything.** The scout, the applier and the referral skill all use the window that
-`apply_browser.py start` opens, so the user signs in to each site **once** and every skill shares it. Do not
+**One browser for everything.** The scout, the applier and the referral skill all use the browser that
+`apply_browser.py start` opens, so the user signs in to each site **once** and every skill shares it. Each agent
+gets a window of its own in it, so another agent at work is no reason to wait or to stop. Do not
 use the OpenBot browser for sites that need a sign-in: its profile is a second one that is never signed in.
 
 **Start every run with `python apply_browser.py login-check`.** It prints, for LinkedIn, Indeed, Glassdoor and
@@ -208,6 +223,7 @@ Up to **3 attempts per job**, each different from the last:
      (phone with area code, date, number only), then submit again.
    - A popup or cookie banner covers the page: `press Escape` or click its close/accept-essential button.
    - A control is gone or numbers shifted: new `snapshot`, find it by its label.
+   - A field empties itself or is still "required" after `fill`: it is a list, so use `pick`.
    - The page is slow or half loaded: `wait 3`, then `snapshot`.
    - The file did not attach: `upload` again to the right control and `snapshot` to see its name.
    - The session expired mid-application ("sign in" page): go back to **Signing in** above, then reopen the job.

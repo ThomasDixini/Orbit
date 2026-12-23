@@ -30,7 +30,8 @@ the job goes to the "apply yourself" list with the link.
 ## linkedIn: Easy Apply
 
 1. Click **Easy Apply**. The form has several pages; answer each one, then "Next".
-2. On the resume page, upload this job's PDF and select it. LinkedIn preselects the last resume used.
+2. On the resume page, upload this job's PDF and select it. LinkedIn preselects the last resume used, and an
+   application saved halfway forgets the upload: check which resume radio is `(checked)` every time.
 3. The review page lists everything: check it, then **Submit application**. Leave "follow the company" as
    LinkedIn sets it.
 
