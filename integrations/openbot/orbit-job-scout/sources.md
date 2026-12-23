@@ -24,7 +24,9 @@ script and again on Google is one record.
 
 ## Job sites (browser)
 
-- **LinkedIn**: the Jobs search, with the "Date posted" filter. A job's page has its number in the address.
+- **LinkedIn**: the Jobs search, with the "Date posted" filter. A job's page has its number in the address. A search
+  link needs the place's number (`geoId=106057199` is Brazil): with `location=Brasil` it silently repeats the last
+  place searched. A Posts search takes at most 6 words.
   Read the "About the job" text in full; requirements often sit at the end.
 - **Indeed**: `br.indeed.com` for Brazil, `indeed.com` or the country's site for abroad. Use "Date posted".
   The `jk` value of the job's link is its key.

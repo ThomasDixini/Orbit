@@ -30,14 +30,30 @@ class PlanTests(unittest.TestCase):
         self.assertIn('(".NET" OR "C#" OR "ASP.NET") AND', first)
         self.assertIn("NOT (", first)
         self.assertIn("f_TPR=r864000", first)
-        self.assertEqual(searches[2].key, "linkedin-posts|dotnet|Brasil")
-        self.assertIn("/search/results/content/", searches[2].url)
+        self.assertEqual(searches[3].key, "linkedin-posts|dotnet|Brasil")
+        self.assertIn("/search/results/content/", searches[3].url)
+
+    def test_names_linkedin_places_by_their_number_and_asks_for_remote_jobs(self) -> None:
+        places = [
+            urllib.parse.parse_qs(urllib.parse.urlsplit(search.url).query)
+            for search in search_plan.all_searches({}, TODAY)[:3]
+        ]
+
+        self.assertEqual([place["geoId"] for place in places], [["106057199"], ["91000011"], ["100364837"]])
+        self.assertTrue(all(place["f_WT"] == ["2"] and "location" not in place for place in places))
+
+    def test_keeps_the_posts_query_within_what_linkedin_answers(self) -> None:
+        for terms in (("Go",), ("Python", "Django", "FastAPI", "Flask", "Pandas")):
+            with self.subTest(terms=terms):
+                words = search_plan.posts_query(terms).replace(" AND ", " OR ").split(" OR ")
+
+                self.assertLessEqual(len(words), 6)
 
     def test_covers_every_stack_on_every_site_once(self) -> None:
         keys = [search.key for search in search_plan.all_searches({}, TODAY)]
 
         self.assertEqual(len(keys), len(set(keys)))
-        self.assertEqual(len(keys), 6 * len(search_plan.STARTER_STACKS))
+        self.assertEqual(len(keys), 7 * len(search_plan.STARTER_STACKS))
 
     def test_searches_the_stacks_and_sites_the_agent_chose_and_not_the_dropped_ones(self) -> None:
         stacks = [
