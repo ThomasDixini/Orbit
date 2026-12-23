@@ -12,7 +12,9 @@ from typing import Any
 from unittest import mock
 
 import apply_browser
-from apply_browser import BrowserError, SharedFiles
+import page_controls
+from apply_browser import SharedFiles
+from page_controls import BrowserError
 
 
 def load_tests(loader: unittest.TestLoader, tests: unittest.TestSuite, ignore: str | None) -> unittest.TestSuite:
@@ -38,9 +40,10 @@ class FakeLocator:
     def count(self) -> int:
         return 1 if self.present else 0
 
-    def evaluate(self, script: str) -> str:
+    def evaluate(self, script: str) -> Any:
         if "click()" in script:
             self.done.append(("script-click", None))
+            return self.kind == "radio"
         return self.kind
 
     def fill(self, text: str) -> None:
@@ -98,6 +101,10 @@ class FakePage:
         self.waited: list[int] = []
         self.keyboard = self
         self.redirects: dict[str, str] = {}
+        self.context = mock.Mock()
+
+    def is_closed(self) -> bool:
+        return False
 
     def title(self) -> str:
         return "Apply"
@@ -122,21 +129,6 @@ class FakePage:
         return FakeChooser(self)
 
 
-class DescribeTests(unittest.TestCase):
-    def test_lists_what_the_control_holds(self) -> None:
-        line = apply_browser.describe(entry(5, value="Ana", checked=True, disabled=True, required=True))
-
-        self.assertEqual(line, '[5] input text "Name" (value: Ana, checked, disabled, required)')
-
-    def test_leaves_out_the_name_of_a_chosen_file(self) -> None:
-        line = apply_browser.describe(entry(2, kind="file", label="Resume", value="C:\\fakepath\\cv.pdf"))
-
-        self.assertEqual(line, '[2] input file "Resume"')
-
-    def test_names_a_control_without_type_by_its_tag(self) -> None:
-        self.assertEqual(apply_browser.describe(entry(1, tag="button", kind="", label="Next")), '[1] button "Next"')
-
-
 class RedirectingFrame(FakeFrame):
     """A frame that is destroyed by a redirect for the first reads."""
 
@@ -154,25 +146,25 @@ class RedirectingFrame(FakeFrame):
 
 class SnapshotTests(unittest.TestCase):
     def test_retries_while_the_page_is_redirecting(self) -> None:
-        text = apply_browser.snapshot(FakePage([RedirectingFrame(failures=2)]))
+        text = page_controls.snapshot(FakePage([RedirectingFrame(failures=2)]))
 
         self.assertEqual(text.splitlines()[1], '[1] input text "Name"')
 
     def test_gives_up_when_the_page_never_settles(self) -> None:
-        page = FakePage([RedirectingFrame(failures=apply_browser.SNAPSHOT_ATTEMPTS)])
+        page = FakePage([RedirectingFrame(failures=page_controls.SNAPSHOT_ATTEMPTS)])
 
-        self.assertRaisesRegex(RuntimeError, "destroyed", apply_browser.snapshot, page)
+        self.assertRaisesRegex(RuntimeError, "destroyed", page_controls.snapshot, page)
 
     def test_does_not_retry_another_error(self) -> None:
         frame = RedirectingFrame(failures=1, message="boom")
 
-        self.assertRaisesRegex(RuntimeError, "boom", apply_browser.snapshot, FakePage([frame]))
+        self.assertRaisesRegex(RuntimeError, "boom", page_controls.snapshot, FakePage([frame]))
 
     def test_numbers_controls_on_across_frames(self) -> None:
         first = FakeFrame([entry(1), entry(2)])
         second = FakeFrame([entry(3, tag="button", kind="submit", label="Send")])
 
-        text = apply_browser.snapshot(FakePage([first, second]))
+        text = page_controls.snapshot(FakePage([first, second]))
 
         self.assertEqual(
             (second.started_at, text.splitlines()[0], text.splitlines()[-1]),
@@ -180,7 +172,7 @@ class SnapshotTests(unittest.TestCase):
         )
 
     def test_says_when_there_is_nothing_to_use(self) -> None:
-        self.assertIn("nothing to click or fill", apply_browser.snapshot(FakePage()))
+        self.assertIn("nothing to click or fill", page_controls.snapshot(FakePage()))
 
 
 class ControlTests(unittest.TestCase):
@@ -188,10 +180,10 @@ class ControlTests(unittest.TestCase):
         wanted = FakeLocator()
         page = FakePage([FakeFrame([]), FakeFrame([], wanted)])
 
-        self.assertIs(apply_browser.control(page, 4), wanted)
+        self.assertIs(page_controls.control(page, 4), wanted)
 
     def test_asks_for_a_new_snapshot_when_the_control_is_gone(self) -> None:
-        self.assertRaisesRegex(BrowserError, "new snapshot", apply_browser.control, FakePage(), 4)
+        self.assertRaisesRegex(BrowserError, "new snapshot", page_controls.control, FakePage(), 4)
 
 
 class ActionTests(unittest.TestCase):
@@ -201,7 +193,7 @@ class ActionTests(unittest.TestCase):
     def test_fill_types_the_text(self) -> None:
         field = FakeLocator()
 
-        apply_browser.do_fill(self.page_with(field), 1, "Ana Lima")
+        page_controls.do_fill(self.page_with(field), 1, "Ana Lima")
 
         self.assertEqual(field.done, [("fill", "Ana Lima")])
 
@@ -210,28 +202,28 @@ class ActionTests(unittest.TestCase):
 
         page = self.page_with(field)
 
-        self.assertRaisesRegex(BrowserError, "password", apply_browser.do_fill, page, 1, "secret")
+        self.assertRaisesRegex(BrowserError, "password", page_controls.do_fill, page, 1, "secret")
 
         self.assertEqual(field.done, [])
 
     def test_select_picks_by_visible_text(self) -> None:
         field = FakeLocator()
 
-        apply_browser.do_select(self.page_with(field), 2, "Brasil")
+        page_controls.do_select(self.page_with(field), 2, "Brasil")
 
         self.assertEqual(field.done, [("select", "Brasil")])
 
     def test_click_clicks(self) -> None:
         button = FakeLocator(kind="submit")
 
-        apply_browser.do_click(self.page_with(button), 3)
+        page_controls.do_click(self.page_with(button), 3)
 
         self.assertEqual(button.done, [("click", None)])
 
     def test_upload_sets_the_files_of_a_file_field(self) -> None:
         field = FakeLocator(kind="file")
 
-        answer = apply_browser.do_upload(self.page_with(field), 4, Path("out/cv.pdf"))
+        answer = page_controls.do_upload(self.page_with(field), 4, Path("out/cv.pdf"))
 
         self.assertEqual((field.done, answer), ([("files", str(Path("out/cv.pdf")))], "attached cv.pdf to [4]"))
 
@@ -239,16 +231,23 @@ class ActionTests(unittest.TestCase):
         button = FakeLocator(kind="button")
         page = self.page_with(button)
 
-        apply_browser.do_upload(page, 4, Path("out/cv.pdf"))
+        page_controls.do_upload(page, 4, Path("out/cv.pdf"))
 
         self.assertEqual((button.done, page.chosen), ([("click", None)], [str(Path("out/cv.pdf"))]))
 
     def test_click_falls_back_to_a_script_click_when_something_covers_the_control(self) -> None:
         button = FakeLocator(kind="submit", covered=True)
 
-        answer = apply_browser.do_click(self.page_with(button), 3)
+        answer = page_controls.do_click(self.page_with(button), 3)
 
         self.assertEqual((button.done, "from the page" in answer), ([("script-click", None)], True))
+
+    def test_click_says_how_a_radio_or_checkbox_ended(self) -> None:
+        answers = [
+            page_controls.do_click(self.page_with(FakeLocator(kind=kind)), 3) for kind in ("radio", "checkbox")
+        ]
+
+        self.assertEqual(answers, ["clicked [3]: it is now checked", "clicked [3]: it is now NOT checked"])
 
     def test_press_sends_the_key(self) -> None:
         page = FakePage()
@@ -288,10 +287,13 @@ class ActionTests(unittest.TestCase):
 
         self.assertIn("linkedIn: unknown (net::ERR_TIMED_OUT)", apply_browser.do_login_check(page))
 
-    def test_read_cuts_the_page_text(self) -> None:
-        page = FakePage(text="x" * (apply_browser.READ_LIMIT + 50))
+    def test_read_gives_a_long_page_in_parts(self) -> None:
+        page = FakePage(text="x" * apply_browser.READ_LIMIT + "end")
 
-        self.assertEqual(len(apply_browser.do_read(page)), apply_browser.READ_LIMIT)
+        first, second = apply_browser.do_read(page), apply_browser.do_read(page, 2)
+
+        self.assertEqual((first.splitlines()[-1], second), ("(part 1 of 2: `read 2` goes on)", "end"))
+        self.assertRaisesRegex(BrowserError, "from 1 to 2", apply_browser.do_read, page, 3)
 
     def test_open_goes_to_the_page_and_lists_it(self) -> None:
         page = FakePage()
@@ -408,7 +410,7 @@ class CommandLineTests(unittest.TestCase):
         self.assertEqual((answers, "linkedIn" in self.run_command(["login-check"], page)), (["pressed Escape", "waited 2s"], True))
 
     def test_refuses_press_and_wait_without_their_argument(self) -> None:
-        for argv in (["press"], ["wait"], ["wait", "soon"]):
+        for argv in (["press"], ["wait"], ["wait", "soon"], ["scroll", "down"], ["scroll", "2", "end"], ["read", "all"]):
             with self.subTest(argv=argv):
                 self.assertRaises(BrowserError, self.run_command, argv, FakePage())
 
@@ -450,7 +452,7 @@ class CommandLineTests(unittest.TestCase):
         self.enterContext(mock.patch.object(apply_browser, "is_running", return_value=True))
         self.enterContext(mock.patch.dict("sys.modules", {"playwright": None, "playwright.sync_api": None}))
 
-        self.assertRaisesRegex(BrowserError, "pip install playwright", apply_browser.attached().__enter__)
+        self.assertRaisesRegex(BrowserError, "pip install playwright", apply_browser.agent_tabs().__enter__)
 
     def test_main_start_prints_the_answer(self) -> None:
         output = io.StringIO()
@@ -460,18 +462,31 @@ class CommandLineTests(unittest.TestCase):
 
         self.assertEqual((code, output.getvalue().strip()), (0, "already open"))
 
-    def test_main_runs_a_command_on_the_attached_page(self) -> None:
+    def run_main(self, tabs: Any, *argv: str) -> tuple[int, str]:
         output = io.StringIO()
-        page = FakePage(text="Hello")
+        with contextlib.redirect_stdout(output), mock.patch.object(
+            apply_browser, "agent_tabs", lambda: contextlib.nullcontext(tabs)
+        ):
+            return apply_browser.main(list(argv), self.files), output.getvalue().strip()
 
-        @contextlib.contextmanager
-        def attached() -> Any:
-            yield page
+    def test_main_runs_a_command_on_the_agents_tab(self) -> None:
+        tabs = mock.Mock(**{"current.return_value": FakePage(text="Hello")})
 
-        with contextlib.redirect_stdout(output), mock.patch.object(apply_browser, "attached", attached):
-            code = apply_browser.main(["read"], self.files)
+        self.assertEqual(self.run_main(tabs, "read"), (0, "Hello"))
 
-        self.assertEqual((code, output.getvalue().strip()), (0, "Hello"))
+    def test_main_closes_a_tab(self) -> None:
+        tabs = mock.Mock(**{"close_current.return_value": "closed the tab"})
+
+        self.assertEqual(self.run_main(tabs, "close-tab"), (0, "closed the tab"))
+
+    def test_stop_closes_the_browser_only_when_no_other_agent_uses_it(self) -> None:
+        for in_use, closed in ((True, 0), (False, 1)):
+            with self.subTest(in_use=in_use):
+                tabs = mock.Mock(**{"close_all.return_value": in_use})
+
+                self.run_main(tabs, "stop")
+
+                self.assertEqual(tabs.close_browser.call_count, closed)
 
 
 if __name__ == "__main__":

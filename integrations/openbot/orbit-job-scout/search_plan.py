@@ -40,7 +40,13 @@ STARTER_STACKS: dict[str, tuple[str, ...]] = {
     "backend": ("Backend", "Back-end", "Software Engineer"),
 }
 ROLE_TERMS = ("desenvolvedor", "developer", "engenheiro", "engineer", "programador")
-HIRING_TERMS = ("vaga", "vagas", "contratando", "hiring", "oportunidade")
+HIRING_TERMS = ("vaga", "contratando", "hiring")
+# LinkedIn's posts search answers "no results" to a query of more than 6 words, whatever they are.
+MAX_POSTS_TERMS = 6
+# LinkedIn's jobs search ignores a place given by its name and repeats the last one searched: it needs the number.
+# Latin America brings the foreign companies that hire remote people here.
+LINKEDIN_PLACES = {"Brasil": "106057199", "LatAm": "91000011", "Portugal": "100364837"}
+LINKEDIN_REMOTE_ONLY = "2"
 DEFAULT_EXCLUDED = ("estágio", "intern")
 
 
@@ -82,8 +88,12 @@ def jobs_query(terms: tuple[str, ...], excluded: tuple[str, ...]) -> str:
 
 
 def posts_query(terms: tuple[str, ...]) -> str:
-    """The boolean query that finds people posting that they are hiring for one stack."""
-    return f"{any_of(HIRING_TERMS)} AND {any_of(terms)}"
+    """The boolean query that finds people posting that they are hiring for one stack, within LinkedIn's limit.
+
+    >>> posts_query(("Go", "Golang", "Gin", "Fiber"))
+    '(vaga OR contratando OR hiring) AND (Go OR Golang OR Gin)'
+    """
+    return f"{any_of(HIRING_TERMS)} AND {any_of(terms[:MAX_POSTS_TERMS - len(HIRING_TERMS)])}"
 
 
 def link(base: str, **parameters: str) -> str:
@@ -94,16 +104,21 @@ def link(base: str, **parameters: str) -> str:
 def linkedin_searches(
     stack: str, terms: tuple[str, ...], excluded: tuple[str, ...], max_age_days: int
 ) -> list[Search]:
-    """The boolean jobs search (Brazil and remote) and the newest-posts search of one stack."""
+    """The boolean search of remote jobs in each place and the newest-posts search of one stack.
+
+    Hybrid jobs count only near the user's home, so the agent looks for those by place, outside this plan.
+    """
     window = f"r{max_age_days * SECONDS_PER_DAY}"
     jobs = "https://www.linkedin.com/jobs/search/"
     posts = "https://www.linkedin.com/search/results/content/"
     query = jobs_query(terms, excluded)
-    return [
-        Search(f"linkedin-jobs|{stack}|Brasil", link(jobs, keywords=query, location="Brasil", f_TPR=window)),
-        Search(f"linkedin-jobs|{stack}|Remote", link(jobs, keywords=query, f_WT="2", f_TPR=window)),
-        Search(f"linkedin-posts|{stack}|Brasil", link(posts, keywords=posts_query(terms), sortBy='"date_posted"')),
+    found = [
+        Search(f"linkedin-jobs|{stack}|{place}",
+               link(jobs, keywords=query, geoId=number, f_WT=LINKEDIN_REMOTE_ONLY, f_TPR=window))
+        for place, number in LINKEDIN_PLACES.items()
     ]
+    newest = link(posts, keywords=posts_query(terms), sortBy='"date_posted"')
+    return [*found, Search(f"linkedin-posts|{stack}|Brasil", newest)]
 
 
 def other_searches(stack: str, term: str, max_age_days: int, today: datetime.date) -> list[Search]:

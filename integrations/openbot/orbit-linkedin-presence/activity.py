@@ -81,7 +81,10 @@ SIMILARITY = 0.9
 FORMATS = ("text", "image", "document", "video", "poll", "article")
 REACTIONS = ("like", "celebrate", "support", "love", "insightful", "funny")
 MAX_TREND_WORDS = 200
-COMMENT_URN = re.compile(r"urn:li:comment:\(([^)]+)\)")
+# A comment's id in both shapes LinkedIn writes: comment:(activity:<post>,<id>) and fsd_comment:(<id>,<post>).
+COMMENT_ID = re.compile(r"urn:li:(?:comment:\([^)]*?,\s*|fsd_comment:\()(\d{10,})")
+# The link of an answer inside a thread names the thread's first comment too; the answer is the one replied to.
+REPLY_PARAMETER = re.compile(r"(?:dashR|r)eplyUrn=")
 POST_URN = re.compile(r"(activity|ugcPost|share)[:-](\d{10,})")
 
 
@@ -184,9 +187,9 @@ def target_key(target: str) -> str:
     'activity:7401234567890123456'
     """
     link = unquote(target)
-    comment = COMMENT_URN.search(link)
+    comment = COMMENT_ID.search(REPLY_PARAMETER.split(link)[-1]) or COMMENT_ID.search(link)
     if comment:
-        return f"comment:{comment.group(1).replace(' ', '')}"
+        return f"comment:{comment.group(1)}"
     post = POST_URN.search(link)
     if post:
         return f"{post.group(1)}:{post.group(2)}"

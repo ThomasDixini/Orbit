@@ -24,6 +24,14 @@ COMMENT_LINK = (
     "https://www.linkedin.com/feed/update/urn:li:activity:7401234567890123456/"
     "?commentUrn=urn%3Ali%3Acomment%3A%28activity%3A7401234567890123456%2C7402000000000000000%29"
 )
+DASH_COMMENT_LINK = (
+    "https://www.linkedin.com/feed/update/urn:li:activity:7401234567890123456/"
+    "?dashCommentUrn=urn%3Ali%3Afsd_comment%3A%287402000000000000000%2Curn%3Ali%3Aactivity%3A7401234567890123456%29"
+)
+THREAD_ANSWER_LINK = (
+    f"{DASH_COMMENT_LINK}"
+    "&dashReplyUrn=urn%3Ali%3Afsd_comment%3A%287404000000000000000%2Curn%3Ali%3Aactivity%3A7401234567890123456%29"
+)
 FIRST_COMMENT = "Passei por isso ao migrar para o .NET 8: o ganho veio do pooling de conexões."
 SECOND_COMMENT = "Boa pergunta sobre filas. No meu caso o RabbitMQ com retries exponenciais resolveu."
 CONVERSATION_LINK = "https://www.linkedin.com/messaging/thread/2-YjQ1NmE0ZDMtNGM1Yi00/"
@@ -214,6 +222,22 @@ class ReplyAndReactionTests(FolderTestCase):
 
         self.assertEqual(code, 2)
         self.assertIn("Already replied to", result["error"])
+
+    def test_replies_to_another_comment_of_the_same_post(self) -> None:
+        self.disk.run("record", "--kind", "reply", "--target", DASH_COMMENT_LINK, "--text-file", self.disk.text("Valeu!"))
+
+        for link in (DASH_COMMENT_LINK.replace("7402000000000000000", "7403000000000000000"), THREAD_ANSWER_LINK):
+            with self.subTest(link=link):
+                _, result = self.disk.run("check", "--kind", "reply", "--target", link)
+
+                self.assertTrue(result["allowed"])
+
+    def test_knows_a_comment_by_both_shapes_of_its_link(self) -> None:
+        self.disk.run("record", "--kind", "reply", "--target", COMMENT_LINK, "--text-file", self.disk.text("Valeu!"))
+
+        _, result = self.disk.run("check", "--kind", "reply", "--target", DASH_COMMENT_LINK)
+
+        self.assertFalse(result["allowed"])
 
     def test_a_reply_to_a_comment_is_not_a_reply_to_the_post(self) -> None:
         self.disk.run("record", "--kind", "reply", "--target", COMMENT_LINK, "--text-file", self.disk.text("Valeu!"))

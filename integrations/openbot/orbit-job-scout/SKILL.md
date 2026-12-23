@@ -190,7 +190,8 @@ python "<this skill's folder>/search_plan.py" plan --preferences "$SEARCH_DIR/pr
 
 It prints one search per line, `key<TAB>link`, in the order to run them: LinkedIn boolean job searches and
 LinkedIn posts first, stack by stack, then your own `sites`, Gupy, Indeed and Google. Open each link with
-`apply_browser.py open`, map what is new, and **log the search right away**, even when it found nothing:
+`apply_browser.py open`, and in posts also `scroll 5` to load more of them. Map what is new, and **log the search
+right away**, even when it found nothing:
 
 ```bash
 python "<this skill's folder>/search_plan.py" log --log "$SEARCH_DIR/search-log.jsonl" \
