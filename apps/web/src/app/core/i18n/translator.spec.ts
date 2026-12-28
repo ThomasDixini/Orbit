@@ -18,9 +18,9 @@ describe('Translator', () => {
   });
 
   it('fills the values of a translated text', () => {
-    expect(
-      translatorIn('pt-BR').translate('Module {position} of {total}', { position: 1, total: 4 }),
-    ).toBe('Módulo 1 de 4');
+    expect(translatorIn('pt-BR').translate('You meet {met} of {total}', { met: 1, total: 4 })).toBe(
+      'Você atende 1 de 4',
+    );
   });
 
   it('shows the English text when there is no translation, with its values filled', () => {

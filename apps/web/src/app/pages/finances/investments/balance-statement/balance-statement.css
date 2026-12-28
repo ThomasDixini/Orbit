@@ -59,10 +59,6 @@
   color: var(--color-income);
 }
 
-.loss {
-  color: var(--color-expense);
-}
-
 .note,
 .empty {
   margin: 0;

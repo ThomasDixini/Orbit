@@ -4,7 +4,6 @@ import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { canAddRequirement } from '../../../../core/jobs/job-form-rules';
 import { LEVEL_LABELS } from '../../../../core/jobs/job-labels';
 import {
-  JOB_REQUIREMENTS_MAX,
   JobRequirement,
   REQUIREMENT_LEVELS,
   RequirementLevel,
@@ -28,7 +27,6 @@ export class RequirementsEditor {
   protected readonly levels = REQUIREMENT_LEVELS;
   protected readonly levelLabels = LEVEL_LABELS;
   protected readonly maxNameLength = SKILL_NAME_MAX;
-  protected readonly maxRequirements = JOB_REQUIREMENTS_MAX;
   protected readonly name = signal('');
   protected readonly level = signal<RequirementLevel>('required');
   protected readonly canAdd = computed(() => canAddRequirement(this.requirements(), this.name()));

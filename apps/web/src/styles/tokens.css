@@ -8,8 +8,6 @@
 
   /* Ground and surfaces */
   --color-bg: #050507;
-  --color-bg-rgb: 5, 5, 7;
-  --color-overlay: rgba(3, 3, 6, 0.74);
   --color-surface: rgba(255, 255, 255, 0.025);
   --color-surface-glass: rgba(255, 255, 255, 0.05);
   --color-surface-hover: rgba(255, 255, 255, 0.09);
@@ -23,7 +21,6 @@
   --color-text-secondary: #e4e4e7;
   --color-text-soft: #c4c4cc;
   --color-text-muted: #a1a1aa;
-  --color-text-subtle: #9ca3af;
   --color-text-faint: #8a8a94;
 
   /* Accents (one per module) */
@@ -70,7 +67,6 @@
   --font-size-sm: 13px;
   --font-size-md: 15px;
   --font-size-lg: 18px;
-  --font-size-display: 64px;
   --letter-spacing-caps: 0.16em;
   --letter-spacing-brand: 0.14em;
   --letter-spacing-display: -0.02em;

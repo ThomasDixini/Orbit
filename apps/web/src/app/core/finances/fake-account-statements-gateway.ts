@@ -18,7 +18,6 @@ export const SAMPLE_INVOICE: CardInvoice = {
   closesOn: '2026-10-03',
   dueOn: '2026-10-10',
   amountCents: 41250,
-  paidCents: 41250,
   remainingCents: 0,
   creditCents: 0,
   status: 'paid',

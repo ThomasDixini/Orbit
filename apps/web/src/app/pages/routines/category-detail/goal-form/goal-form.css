@@ -100,10 +100,6 @@
   width: 110px;
 }
 
-.unit-input {
-  width: 220px;
-}
-
 .cadence {
   height: var(--touch-target);
   display: inline-flex;

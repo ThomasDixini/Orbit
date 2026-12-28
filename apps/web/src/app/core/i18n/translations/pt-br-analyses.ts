@@ -55,7 +55,6 @@ export const PT_BR_ANALYSES: Readonly<Record<string, string>> = {
   Field: 'Campo',
   Changed: 'Mudou',
   'Neither analysis has anything filled in yet.': 'Nenhuma das análises tem algo preenchido ainda.',
-  'Sector average': 'Média do setor',
 
   // Sections
   'Business model': 'Modelo de negócio',

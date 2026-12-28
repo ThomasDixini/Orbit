@@ -80,10 +80,6 @@
   gap: 8px 12px;
 }
 
-.links .fund {
-  flex: 1 1 220px;
-}
-
 .link-summary {
   flex: 1 1 220px;
   display: flex;

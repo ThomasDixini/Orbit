@@ -56,41 +56,6 @@
   color: var(--color-text-faint);
 }
 
-.split {
-  display: flex;
-  height: 14px;
-  overflow: hidden;
-  border-radius: 7px;
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.part.bank,
-.mark.bank {
-  background: var(--color-mint);
-}
-
-.part.invested,
-.mark.invested {
-  background: var(--color-violet, #8b7cf6);
-}
-
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-  margin: 12px 0 0;
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
-}
-
-.mark {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 8px;
-  border-radius: 2px;
-}
-
 .columns {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
