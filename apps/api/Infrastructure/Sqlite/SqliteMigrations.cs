@@ -12,9 +12,6 @@ internal static class SqliteMigrations
     /// <summary>The terms version 3 gave to cards stored without any (R$ 5,000.00, closing on the 3rd, due on the 10th).</summary>
     public static readonly CardTerms StarterCardTerms = CardTerms.Create(500_000, closingDay: 3, dueDay: 10);
 
-    /// <summary>The <c>user_version</c> once every step ran; raise it with each new step.</summary>
-    public const int LatestVersion = 3;
-
     /// <summary>
     /// Runs every step the database has not seen, each in its own transaction.
     /// </summary>
