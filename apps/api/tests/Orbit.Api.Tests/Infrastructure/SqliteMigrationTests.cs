@@ -217,8 +217,6 @@ public sealed class SqliteMigrationTests : IDisposable
                 connection,
                 """
                 PRAGMA foreign_keys = OFF;
-                DROP INDEX ix_transactions_sinking_fund;
-                ALTER TABLE transactions DROP COLUMN sinking_fund_id;
                 ALTER TABLE transactions DROP COLUMN investment_id;
                 ALTER TABLE transactions DROP COLUMN investment_quantity_billionths;
                 ALTER TABLE transactions DROP COLUMN investment_unit_price_cents;
@@ -231,9 +229,8 @@ public sealed class SqliteMigrationTests : IDisposable
         await MigrateAsync();
 
         (await CountAsync(
-            "SELECT COUNT(*) FROM transactions WHERE id = 'tx1' AND sinking_fund_id IS NULL AND investment_id IS NULL"))
+            "SELECT COUNT(*) FROM transactions WHERE id = 'tx1' AND investment_id IS NULL"))
             .ShouldBe(1);
-        (await CountAsync("SELECT COUNT(*) FROM sqlite_master WHERE name = 'ix_transactions_sinking_fund'")).ShouldBe(1);
     }
 
     [Fact]

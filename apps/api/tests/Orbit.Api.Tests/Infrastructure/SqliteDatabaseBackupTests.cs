@@ -193,6 +193,37 @@ public sealed class SqliteDatabaseBackupTests : IAsyncLifetime, IDisposable
         (await new SqliteRoutineRepository(_connections).ListAsync(CancellationToken.None)).ShouldBeEmpty();
     }
 
+    // Backups taken before December 2026 still have the sinking fund tables and the column of transactions.
+    [Fact]
+    public async Task Restore_ABackupThatStillHasSinkingFundsBringsBackItsTransactions()
+    {
+        await TestUsers.CreateSchemaAsync(TestUsers.FactoryFor(_otherDatabase));
+        await RunOnOtherDatabaseAsync(TransactionLinkedToAFund);
+        var backup = await OtherDatabaseBytesAsync();
+
+        await _backup.RestoreAsync(new MemoryStream(backup), CancellationToken.None);
+
+        (await CountAsync("SELECT COUNT(*) FROM transactions WHERE id = 'tx1' AND amount_cents = -90000")).ShouldBe(1);
+        (await CountAsync("SELECT COUNT(*) FROM sqlite_master WHERE name LIKE '%sinking_fund%'")).ShouldBe(0);
+    }
+
+    private const string TransactionLinkedToAFund = """
+        ALTER TABLE transactions ADD COLUMN sinking_fund_id TEXT NULL;
+        CREATE TABLE sinking_funds (user_id TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY (user_id, id));
+        INSERT INTO sinking_funds SELECT id, 'ipva' FROM users;
+        INSERT INTO finance_categories (user_id, id, name) SELECT id, 'car', 'Car' FROM users;
+        INSERT INTO accounts (user_id, id, name, kind) SELECT id, 'checking', 'Checking', 'BankAccount' FROM users;
+        INSERT INTO transactions
+            (user_id, id, date, description, category_id, account_id, amount_cents, sinking_fund_id)
+            SELECT id, 'tx1', '2026-12-05', 'IPVA', 'car', 'checking', -90000, 'ipva' FROM users;
+        """;
+
+    private async Task<long> CountAsync(string sql)
+    {
+        await using var connection = await _connections.OpenAsync(CancellationToken.None);
+        return (await SqliteCommands.QueryAsync(connection, sql, reader => reader.GetInt64(0), CancellationToken.None))[0];
+    }
+
     private async Task<byte[]> SnapshotBytesAsync(SqliteDatabaseBackup? from = null)
     {
         await using var snapshot = await (from ?? _backup).OpenSnapshotAsync(CancellationToken.None);
