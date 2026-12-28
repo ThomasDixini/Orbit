@@ -95,6 +95,24 @@ public sealed class SqliteFinanceMigrationTests : IDisposable
     }
 
     [Fact]
+    public async Task IncomeSplitMoves_AreRemovedAndThePartsStay()
+    {
+        await MigrateAsync();
+        await RunAsync("""
+            PRAGMA foreign_keys = OFF;
+            CREATE TABLE income_split_moves (user_id TEXT NOT NULL, id TEXT NOT NULL, month TEXT NOT NULL);
+            CREATE INDEX ix_income_split_moves_month ON income_split_moves (user_id, month);
+            INSERT INTO income_split_parts (user_id, id, position, name, percent, color)
+                VALUES ('u1', 'fun', 0, 'Fun', 100, 0);
+            """);
+
+        await MigrateAsync();
+
+        (await CountAsync("SELECT COUNT(*) FROM sqlite_master WHERE name LIKE '%income_split_moves%'")).ShouldBe(0);
+        (await CountAsync("SELECT COUNT(*) FROM income_split_parts WHERE id = 'fun'")).ShouldBe(1);
+    }
+
+    [Fact]
     public async Task CategoriesWithoutAKind_GainTheColumnAndStayRegular()
     {
         await MigrateAsync();

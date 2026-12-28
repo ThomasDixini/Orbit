@@ -5,8 +5,8 @@ namespace Orbit.Api.Infrastructure.Sqlite;
 /// <summary>
 /// Finance changes to tables that already existed: categories gained a kind (money that only moves between
 /// accounts is a transfer), a card invoice may be paid by someone else, from no account of the person's, a
-/// transaction may go to an investment, and sinking funds are gone. Every step checks the shape of the
-/// database first, so it runs on every start and is a no-op once done.
+/// transaction may go to an investment, and sinking funds and moves between income parts are gone. Every step
+/// checks the shape of the database first, so it runs on every start and is a no-op once done.
 /// </summary>
 internal static class SqliteFinanceMigration
 {
@@ -66,6 +66,14 @@ internal static class SqliteFinanceMigration
         await SqliteCommands.ExecuteAsync(
             connection, "ALTER TABLE transactions DROP COLUMN sinking_fund_id", cancellationToken);
     }
+
+    /// <summary>
+    /// Drops the table of amounts moved between the parts of the income split, a feature removed together
+    /// with sinking funds (commit bcd6fd8). The split itself and its parts stay.
+    /// </summary>
+    /// <example><code>await SqliteFinanceMigration.RemoveIncomeSplitMovesAsync(connection, ct);</code></example>
+    public static Task RemoveIncomeSplitMovesAsync(SqliteConnection connection, CancellationToken cancellationToken) =>
+        SqliteCommands.ExecuteAsync(connection, "DROP TABLE IF EXISTS income_split_moves", cancellationToken);
 
     /// <summary>
     /// Rebuilds <c>card_payments</c> so the account a payment comes from may be empty and who paid it can be
