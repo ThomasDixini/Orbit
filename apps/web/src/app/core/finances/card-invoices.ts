@@ -24,7 +24,6 @@ export interface CardInvoice {
   readonly closesOn: string;
   readonly dueOn: string;
   readonly amountCents: number;
-  readonly paidCents: number;
   readonly remainingCents: number;
   /** What refunds left over on earlier invoices covered of it. */
   readonly creditCents: number;

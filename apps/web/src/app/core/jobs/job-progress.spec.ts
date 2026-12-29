@@ -1,6 +1,5 @@
 import { buildJob, walk } from './job-builder.testing';
 import {
-  appliedOn,
   furthestStage,
   hasApplied,
   hasResponded,
@@ -74,29 +73,6 @@ describe('reachedStage', () => {
 
     expect(reachedStage(job, 'interview')).toBe(false);
     expect(reachedStage(buildJob(), 'applied')).toBe(false);
-  });
-});
-
-describe('appliedOn', () => {
-  it('is the first day of a non-saved change', () => {
-    const job = buildJob({ changes: walk('saved', 'applied', 'interview') });
-
-    expect(appliedOn(job)).toBe('2026-11-02');
-  });
-
-  it('is undefined when never applied', () => {
-    expect(appliedOn(buildJob({ changes: walk('saved') }))).toBeUndefined();
-  });
-
-  it('is the earliest day even when the changes are out of order', () => {
-    const job = buildJob({
-      changes: [
-        { status: 'applied', on: '2026-11-09' },
-        { status: 'interview', on: '2026-11-04' },
-      ],
-    });
-
-    expect(appliedOn(job)).toBe('2026-11-04');
   });
 });
 

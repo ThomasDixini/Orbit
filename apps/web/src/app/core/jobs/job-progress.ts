@@ -64,18 +64,6 @@ export function reachedStage(job: JobApplication, stage: JobStage): boolean {
 }
 
 /**
- * The earliest day the job left `saved`, or undefined when it never did.
- * @example appliedOn(job) // '2026-11-05'
- */
-export function appliedOn(job: JobApplication): string | undefined {
-  const days = job.statusChanges
-    .filter((change) => change.status !== 'saved')
-    .map((change) => change.on)
-    .sort((a, b) => a.localeCompare(b));
-  return days[0];
-}
-
-/**
  * The latest day any status change of the job happened on.
  * @example latestChangeDay(job) // '2026-11-05'
  */

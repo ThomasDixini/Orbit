@@ -3,7 +3,6 @@ import { APP_MODULES } from './module-catalog';
 import {
   activeModuleIndex,
   buildWheelSlots,
-  rotationTowards,
   signedDistance,
   wheelSlotCount,
   wheelSpinDegrees,
@@ -75,15 +74,5 @@ describe('buildWheelSlots', () => {
     const noModules: readonly AppModule[] = [];
 
     expect(() => buildWheelSlots(0, noModules)).toThrow('received 0');
-  });
-});
-
-describe('rotationTowards', () => {
-  it('takes the shortest spin to the target module', () => {
-    expect(rotationTowards(5, 0, 4)).toBe(4);
-  });
-
-  it('keeps the rotation when the target is already active', () => {
-    expect(rotationTowards(-2, 2, 4)).toBe(-2);
   });
 });

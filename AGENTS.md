@@ -13,7 +13,7 @@ Personal web application with two main modules:
 
 **Access points:**
 - **Web (dashboard):** full view of everything (routine, goals, and finances).
-- **Phone:** quick entry of daily tasks and expenses. Must work **offline**, queueing operations until the internet is back (offline queue / later sync).
+- **Phone:** the same web app, for quick entry of daily tasks and expenses. It needs a connection: nothing is stored or queued while offline.
 
 **Infrastructure:** **Serverless** backend architecture (scales to zero → infrastructure cost near zero when not in use).
 
@@ -29,14 +29,13 @@ Personal web application with two main modules:
   - Dependencies always point inward (domain never knows about infrastructure).
   - Classic layering: entities/business rules → use cases → interfaces (adapters) → infrastructure.
 - **Serverless** on the backend (ephemeral functions/endpoints; no long-running server).
-- **Offline-first on mobile:** local mutations first, persistent queue, idempotent sync when online. Consider conflict resolution from the start.
 
 ## Quality and tests (mandatory gates)
 
 No task can be considered done without passing the gates:
 
 - **Unit tests** for business rules and pure logic (use cases, entities, utilities).
-- **Integration tests** for adapters (API, database, offline queue/sync).
+- **Integration tests** for adapters (API, database).
 - **E2E tests** for critical user flows (submit task/expense, view dashboard).
 - **QA gates:** lint, typecheck, and the test suite must pass before marking a task as done. If any gate fails, fix it before finishing.
 - Test coverage is not optional for new code: every new use case is born with tests.
@@ -125,12 +124,13 @@ docs(api): document pagination parameters
 - Do not create unsolicited documentation (*.md), except process files like this one.
 - Respond to the user in Portuguese, unless asked otherwise.
 
-## Pending decisions (define before coding the MVP)
+## Pending decisions
 
-- Frontend/backend stack and serverless provider.
-- Database and offline sync strategy.
+- Serverless provider: Orbit runs on the owner's computer until one is chosen.
 - Social sign-in (Google/Apple) and password recovery: not planned.
 
 ## Decided
 
+- Stack: Angular in `apps/web` and .NET minimal APIs in `apps/api`.
+- Database: SQLite, one file, brought up to date by the API on start.
 - Authentication: e-mail and password, PBKDF2 hashes, JWT bearer tokens (`Auth:SigningKey` is required outside Development). Every record belongs to a user: user tables carry `user_id` in their primary and foreign keys, and repositories filter by `SqliteConnectionFactory.UserId`.

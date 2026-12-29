@@ -141,8 +141,6 @@ export const PT_BR_FINANCES: Readonly<Record<string, string>> = {
     '{buys} compras · {sells} vendas · {incomes} proventos',
   '{count} without a value, left out': '{count} sem valor, de fora',
   '{count} already recorded': '{count} já registradas',
-  'New investments': 'Novos investimentos',
-  'These investments will be created:': 'Estes investimentos serão criados:',
   'Kind of {name}': 'Tipo de {name}',
   Movement: 'Movimentação',
   Purchase: 'Compra',
@@ -181,7 +179,6 @@ export const PT_BR_FINANCES: Readonly<Record<string, string>> = {
   'Due day': 'Dia de vencimento',
   'Opening balance (R$)': 'Saldo inicial (R$)',
   'Pay {name}': 'Pagar {name}',
-  'Add a bank account to pay the invoice from.': 'Adicione uma conta bancária para pagar a fatura.',
   'Paid from': 'Paga com',
   'Record payment': 'Registrar pagamento',
 
@@ -448,7 +445,6 @@ export const PT_BR_FINANCES: Readonly<Record<string, string>> = {
   'Monthly statement': 'Extrato mensal',
   Deposits: 'Aportes',
   Withdrawals: 'Resgates',
-  Fees: 'Taxas',
   'Withdrawals and taxes': 'Resgates e impostos',
   'Income tax, IOF and fees recorded in total: {amount}':
     'IR, IOF e taxas lançados no total: {amount}',

@@ -157,7 +157,6 @@ export const PT_BR_SENTENCES: Readonly<Record<string, string>> = {
   'Saving…': 'Salvando…',
   'Save split': 'Salvar divisão',
   'Over by {amount}': 'Acima em {amount}',
-  '{percent}% used': '{percent}% usado',
   '100% assigned': '100% distribuído',
   '{percent}% over the total': '{percent}% acima do total',
   '{percent}% left · {amount} with no destination': 'Sobram {percent}% · {amount} sem destino',

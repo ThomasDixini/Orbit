@@ -23,7 +23,6 @@ export const PT_BR: Readonly<Record<string, string>> = {
   ...PT_BR_SENTENCES,
   ...PT_BR_TRANSFERS_INVOICES,
   // Shell: header, dock, home
-  Profile: 'Perfil',
   'Coming soon': 'Em breve',
   Language: 'Idioma',
   'Module sections': 'Seções do módulo',
@@ -38,7 +37,6 @@ export const PT_BR: Readonly<Record<string, string>> = {
     'Mostrando dados fictícios. Clique para usar os seus.',
   Modules: 'Módulos',
   'Open module': 'Abrir módulo',
-  'Module {position} of {total}': 'Módulo {position} de {total}',
   'Spin left (previous module)': 'Girar à esquerda (módulo anterior)',
   'Spin right (next module)': 'Girar à direita (próximo módulo)',
   'Try again': 'Tentar de novo',

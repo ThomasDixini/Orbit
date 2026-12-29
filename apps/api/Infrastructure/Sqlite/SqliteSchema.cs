@@ -28,9 +28,9 @@ internal static class SqliteSchema
     [
         "categories", "goals", "goal_progress", "routines", "routine_blocks", "routine_rotation",
         "routine_rotation_steps", "routine_rotation_step_routines", "tasks", "task_completions", "block_outcomes", "block_extensions", "block_advances",
-        "finance_categories", "accounts", "transactions", "card_payments", "bills", "sinking_funds", "sinking_fund_closures", "investments",
+        "finance_categories", "accounts", "transactions", "card_payments", "bills", "investments",
         "investment_trades", "investment_incomes", "investment_balance_entries", "investment_month_prices", "investment_notes", "investment_analyses", "period_rates", "income_split", "income_split_parts",
-        "income_split_categories", "income_split_moves", "notes",
+        "income_split_categories", "notes",
         "job_applications", "job_requirements", "job_status_changes", "owned_skills",
         "job_postings", "job_posting_requirements",
     ];
@@ -248,7 +248,6 @@ internal static class SqliteSchema
             category_id TEXT NOT NULL,
             account_id TEXT NOT NULL,
             amount_cents INTEGER NOT NULL,
-            sinking_fund_id TEXT NULL,
             investment_id TEXT NULL,
             investment_quantity_billionths INTEGER NULL,
             investment_unit_price_cents INTEGER NULL,
@@ -279,30 +278,6 @@ internal static class SqliteSchema
         );
         CREATE INDEX IF NOT EXISTS ix_bills_due_date ON bills (user_id, due_date);
         CREATE INDEX IF NOT EXISTS ix_bills_settled_on ON bills (user_id, settled_on);
-        CREATE TABLE IF NOT EXISTS sinking_funds (
-            user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-            id TEXT NOT NULL,
-            description TEXT NOT NULL,
-            category_id TEXT NOT NULL,
-            amount_cents INTEGER NOT NULL,
-            schedule_kind TEXT NOT NULL,
-            interval_months INTEGER NOT NULL,
-            fixed_month INTEGER NULL,
-            due_day INTEGER NOT NULL,
-            next_due_date TEXT NOT NULL,
-            PRIMARY KEY (user_id, id),
-            FOREIGN KEY (user_id, category_id) REFERENCES finance_categories (user_id, id)
-        );
-        CREATE INDEX IF NOT EXISTS ix_sinking_funds_next_due_date ON sinking_funds (user_id, next_due_date);
-        CREATE TABLE IF NOT EXISTS sinking_fund_closures (
-            user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-            fund_id TEXT NOT NULL,
-            due_date TEXT NOT NULL,
-            amount_cents INTEGER NOT NULL,
-            choice TEXT NULL,
-            PRIMARY KEY (user_id, fund_id, due_date),
-            FOREIGN KEY (user_id, fund_id) REFERENCES sinking_funds (user_id, id) ON DELETE CASCADE
-        );
         CREATE TABLE IF NOT EXISTS investments (
             user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
             id TEXT NOT NULL,
@@ -417,16 +392,6 @@ internal static class SqliteSchema
             FOREIGN KEY (user_id, part_id) REFERENCES income_split_parts (user_id, id) ON DELETE CASCADE
         );
         CREATE INDEX IF NOT EXISTS ix_income_split_categories_part ON income_split_categories (user_id, part_id);
-        CREATE TABLE IF NOT EXISTS income_split_moves (
-            user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-            id TEXT NOT NULL,
-            month TEXT NOT NULL,
-            from_part_id TEXT NOT NULL,
-            to_part_id TEXT NOT NULL,
-            amount_cents INTEGER NOT NULL,
-            PRIMARY KEY (user_id, id)
-        );
-        CREATE INDEX IF NOT EXISTS ix_income_split_moves_month ON income_split_moves (user_id, month);
         """;
 
     /// <summary>
@@ -449,6 +414,8 @@ internal static class SqliteSchema
         await SqliteCommands.ExecuteAsync(connection, CreateTables, cancellationToken);
         await SqliteFinanceMigration.AddCategoryKindAsync(connection, cancellationToken);
         await SqliteFinanceMigration.AddTransactionLinksAsync(connection, cancellationToken);
+        await SqliteFinanceMigration.RemoveSinkingFundsAsync(connection, cancellationToken);
+        await SqliteFinanceMigration.RemoveIncomeSplitMovesAsync(connection, cancellationToken);
         await AddInvestmentRiskColumnAsync(connection, cancellationToken);
         await AddInvestmentTrackingColumnAsync(connection, cancellationToken);
         await AddTaskBlockColumnAsync(connection, cancellationToken);

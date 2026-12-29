@@ -31,7 +31,6 @@ export class JobsStore {
   private loadRequest = 0;
 
   readonly jobs = this.jobList.asReadonly();
-  readonly ownedSkills = this.skillList.asReadonly();
   readonly ownedSkillKeys = computed<ReadonlySet<string>>(
     () => new Set(this.skillList().map((skill) => skill.key)),
   );

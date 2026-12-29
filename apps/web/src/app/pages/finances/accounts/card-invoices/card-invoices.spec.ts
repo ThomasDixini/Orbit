@@ -9,7 +9,6 @@ const JUNE_UNPAID: CardInvoice = {
   closesOn: '2026-06-08',
   dueOn: '2026-06-12',
   amountCents: 82359,
-  paidCents: 0,
   remainingCents: 82359,
   status: 'unpaid',
   payments: [],

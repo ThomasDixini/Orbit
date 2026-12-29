@@ -246,10 +246,11 @@ describe('JobsStore owned skills', () => {
 
   it('does not duplicate a skill added twice', () => {
     const { store } = createStore();
+    const before = store.ownedSkillKeys().size;
 
     store.setSkillOwned('c#', true);
 
-    expect(store.ownedSkills().filter((skill) => skill.key === 'c#')).toHaveLength(1);
+    expect(store.ownedSkillKeys().size).toBe(before);
   });
 
   it('removes an owned skill by key', () => {

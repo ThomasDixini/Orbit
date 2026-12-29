@@ -4,9 +4,9 @@ namespace Orbit.Api.Infrastructure.Sqlite;
 
 /// <summary>
 /// Finance changes to tables that already existed: categories gained a kind (money that only moves between
-/// accounts is a transfer), a card invoice may be paid by someone else, from no account of the person's, and
-/// a transaction may go to a sinking fund or an investment. Every step checks the shape of the database first, so it runs on every start and is a no-op
-/// once done.
+/// accounts is a transfer), a card invoice may be paid by someone else, from no account of the person's, a
+/// transaction may go to an investment, and sinking funds and moves between income parts are gone. Every step
+/// checks the shape of the database first, so it runs on every start and is a no-op once done.
 /// </summary>
 internal static class SqliteFinanceMigration
 {
@@ -26,8 +26,7 @@ internal static class SqliteFinanceMigration
     }
 
     /// <summary>
-    /// Adds the columns that link a transaction to a sinking fund or an investment to transactions that predate
-    /// them (linked to neither), then indexes the fund links.
+    /// Adds the columns that link a transaction to an investment to transactions that predate them (linked to none).
     /// </summary>
     /// <example><code>await SqliteFinanceMigration.AddTransactionLinksAsync(connection, ct);</code></example>
     public static async Task AddTransactionLinksAsync(SqliteConnection connection, CancellationToken cancellationToken)
@@ -38,19 +37,43 @@ internal static class SqliteFinanceMigration
             await SqliteCommands.ExecuteAsync(
                 connection, $"ALTER TABLE transactions ADD COLUMN {column} {definition}", cancellationToken);
         }
-        await SqliteCommands.ExecuteAsync(
-            connection,
-            "CREATE INDEX IF NOT EXISTS ix_transactions_sinking_fund ON transactions (user_id, sinking_fund_id)",
-            cancellationToken);
     }
 
     private static readonly (string Column, string Definition)[] TransactionLinkColumns =
     [
-        ("sinking_fund_id", "TEXT NULL"),
         ("investment_id", "TEXT NULL"),
         ("investment_quantity_billionths", "INTEGER NULL"),
         ("investment_unit_price_cents", "INTEGER NULL"),
     ];
+
+    /// <summary>
+    /// Drops the tables of sinking funds and the column that linked a transaction to one. Bills that repeat
+    /// every few months replaced them (commit bcd6fd8), so nothing reads what they held; the transactions stay.
+    /// </summary>
+    /// <example><code>await SqliteFinanceMigration.RemoveSinkingFundsAsync(connection, ct);</code></example>
+    public static async Task RemoveSinkingFundsAsync(SqliteConnection connection, CancellationToken cancellationToken)
+    {
+        // The index goes first: SQLite refuses to drop a column that one still covers.
+        await SqliteCommands.ExecuteAsync(
+            connection,
+            """
+            DROP INDEX IF EXISTS ix_transactions_sinking_fund;
+            DROP TABLE IF EXISTS sinking_fund_closures;
+            DROP TABLE IF EXISTS sinking_funds;
+            """,
+            cancellationToken);
+        if (!await SqliteMigrations.HasColumnAsync(connection, "transactions", "sinking_fund_id", cancellationToken)) return;
+        await SqliteCommands.ExecuteAsync(
+            connection, "ALTER TABLE transactions DROP COLUMN sinking_fund_id", cancellationToken);
+    }
+
+    /// <summary>
+    /// Drops the table of amounts moved between the parts of the income split, a feature removed together
+    /// with sinking funds (commit bcd6fd8). The split itself and its parts stay.
+    /// </summary>
+    /// <example><code>await SqliteFinanceMigration.RemoveIncomeSplitMovesAsync(connection, ct);</code></example>
+    public static Task RemoveIncomeSplitMovesAsync(SqliteConnection connection, CancellationToken cancellationToken) =>
+        SqliteCommands.ExecuteAsync(connection, "DROP TABLE IF EXISTS income_split_moves", cancellationToken);
 
     /// <summary>
     /// Rebuilds <c>card_payments</c> so the account a payment comes from may be empty and who paid it can be

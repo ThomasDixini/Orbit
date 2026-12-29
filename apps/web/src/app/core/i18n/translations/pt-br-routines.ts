@@ -57,7 +57,6 @@ export const PT_BR_ROUTINES: Readonly<Record<string, string>> = {
   Notes: 'Notas',
   'New note': 'Nova nota',
   'Edit note': 'Editar nota',
-  'Quick idea': 'Ideia rápida',
   'Jot down an idea': 'Anote uma ideia',
   'Add idea': 'Adicionar ideia',
   'All notes': 'Todas',

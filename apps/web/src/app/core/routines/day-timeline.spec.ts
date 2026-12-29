@@ -5,10 +5,6 @@ import {
   dayProgress,
   isCompactBlock,
   minutesLeft,
-  nowLineOffset,
-  timelineBlocks,
-  timelineHeight,
-  timelineHours,
   timelineLayout,
 } from './day-timeline';
 import { Routine } from './routine';
@@ -20,21 +16,21 @@ const STUDY_TIME = 850;
 
 describe('timeline geometry', () => {
   it('is 48 pixels per hour', () => {
-    expect(timelineHeight(weekdays)).toBe(432);
+    expect(timelineLayout(weekdays, STUDY_TIME).height).toBe(432);
   });
 
   it('draws one gridline per hour', () => {
-    expect(timelineHours(weekdays)).toHaveLength(10);
+    expect(timelineLayout(weekdays, STUDY_TIME).hours).toHaveLength(10);
   });
 
   it('positions blocks by their start time', () => {
-    const lunch = timelineBlocks(weekdays, STUDY_TIME)[1];
+    const lunch = timelineLayout(weekdays, STUDY_TIME).blocks[1];
 
     expect({ top: lunch.top, height: lunch.height }).toEqual({ top: 192, height: 72 });
   });
 
   it('flags only the block happening now', () => {
-    const now = timelineBlocks(weekdays, STUDY_TIME).filter((item) => item.isNow);
+    const now = timelineLayout(weekdays, STUDY_TIME).blocks.filter((item) => item.isNow);
 
     expect(now.map((item) => item.block.name)).toEqual(['C# study']);
   });
@@ -43,7 +39,7 @@ describe('timeline geometry', () => {
     const podcast = { id: 'podcast', name: 'Podcast', start: '09:00', end: '10:00' };
     const routine = { ...weekdays, blocks: [...weekdays.blocks, podcast] };
 
-    const blocks = timelineBlocks(routine, STUDY_TIME);
+    const blocks = timelineLayout(routine, STUDY_TIME).blocks;
     const placed = (id: string) => blocks.find((item) => item.block.id === id);
 
     expect(placed('podcast')).toMatchObject({ top: 48, height: 48, left: 50, width: 50 });
@@ -51,13 +47,15 @@ describe('timeline geometry', () => {
   });
 
   it('keeps blocks that overlap nothing at full width', () => {
-    const lunch = timelineBlocks(weekdays, STUDY_TIME).find((item) => item.block.id === 'lunch');
+    const lunch = timelineLayout(weekdays, STUDY_TIME).blocks.find(
+      (item) => item.block.id === 'lunch',
+    );
 
     expect(lunch).toMatchObject({ left: 0, width: 100 });
   });
 });
 
-describe('timelineBlocks with ended blocks', () => {
+describe('timelineLayout with ended blocks', () => {
   const ended: Routine = {
     ...weekdays,
     blocks: [
@@ -75,7 +73,7 @@ describe('timelineBlocks with ended blocks', () => {
 
   function placed(nowMinutes: number): Record<string, { top: number; height: number }> {
     return Object.fromEntries(
-      timelineBlocks(ended, nowMinutes, PLANNED).map((item) => [
+      timelineLayout(ended, nowMinutes, PLANNED).blocks.map((item) => [
         item.block.id,
         { top: item.top, height: item.height },
       ]),
@@ -88,7 +86,7 @@ describe('timelineBlocks with ended blocks', () => {
 
     expect(read).toEqual({ top: 266, height: 32 }); // 13:33 – 14:03
     expect(guitar).toEqual({ top: 266, height: 32 });
-    const columns = timelineBlocks(ended, STUDY_TIME, PLANNED).map(
+    const columns = timelineLayout(ended, STUDY_TIME, PLANNED).blocks.map(
       ({ block, left, width }) => [block.id, left, width] as const,
     );
     expect(columns).toContainEqual(['guitar', 0, 50]);
@@ -107,7 +105,7 @@ describe('timelineBlocks with ended blocks', () => {
     };
     const endedInOrder = new Map(['a', 'b', 'c', 'd', 'e'].map((id) => [id, 0]));
 
-    const tops = timelineBlocks(four, STUDY_TIME, endedInOrder).map((item) => item.top);
+    const tops = timelineLayout(four, STUDY_TIME, endedInOrder).blocks.map((item) => item.top);
 
     expect([...new Set(tops)].sort((first, second) => first - second)).toEqual([242, 274]);
   });
@@ -118,7 +116,7 @@ describe('timelineBlocks with ended blocks', () => {
       blocks: [{ id: 'work', name: 'Work', start: '12:00', end: '14:00' }],
     };
 
-    const [work] = timelineBlocks(long, STUDY_TIME, new Map([['work', 120]]));
+    const [work] = timelineLayout(long, STUDY_TIME, new Map([['work', 120]])).blocks;
 
     expect({ left: work.left, width: work.width }).toEqual({ left: 0, width: 100 });
   });
@@ -136,7 +134,7 @@ describe('timelineBlocks with ended blocks', () => {
       ['a', 0],
     ]);
 
-    const [upper, lower] = timelineBlocks(sameMinute, STUDY_TIME, endedInOrder);
+    const [upper, lower] = timelineLayout(sameMinute, STUDY_TIME, endedInOrder).blocks;
 
     expect([upper.block.id, lower.block.id]).toEqual(['b', 'a']);
   });
@@ -158,7 +156,9 @@ describe('timelineBlocks with ended blocks', () => {
   });
 
   it('does not keep a zero-length block that has not ended', () => {
-    expect(timelineBlocks(ended, STUDY_TIME).map((item) => item.block.id)).not.toContain('read');
+    expect(timelineLayout(ended, STUDY_TIME).blocks.map((item) => item.block.id)).not.toContain(
+      'read',
+    );
   });
 });
 
@@ -180,7 +180,7 @@ describe('timelineLayout with very short blocks', () => {
   const NOON = 12 * 60;
 
   it('draws every block at least 32 pixels tall without covering the next', () => {
-    const [networking, review, rest, supper] = timelineBlocks(night, NOON);
+    const [networking, review, rest, supper] = timelineLayout(night, NOON).blocks;
 
     expect([networking.height, review.height, supper.height]).toEqual([32, 32, 32]);
     expect([review.top, rest.top]).toEqual([32, 64]);
@@ -210,13 +210,13 @@ describe('isCompactBlock', () => {
   });
 });
 
-describe('nowLineOffset', () => {
+describe('timelineLayout now line', () => {
   it('places the line at the current minute', () => {
-    expect(nowLineOffset(weekdays, STUDY_TIME)).toBe(296);
+    expect(timelineLayout(weekdays, STUDY_TIME).nowOffset).toBe(296);
   });
 
   it('hides the line outside the routine day', () => {
-    expect(nowLineOffset(weekdays, 20 * 60)).toBeUndefined();
+    expect(timelineLayout(weekdays, 20 * 60).nowOffset).toBeUndefined();
   });
 });
 

@@ -67,22 +67,6 @@ interface PlacedPiece extends DayPiece {
   readonly columns: number;
 }
 
-/**
- * Total height of the timeline for a routine.
- * @example timelineHeight({ start: '08:00', end: '17:00' }) // 432
- */
-export function timelineHeight(routine: Pick<Routine, 'start' | 'end'>): number {
-  return toPixels(routineSpan(routine));
-}
-
-/**
- * One gridline per whole hour of the routine day.
- * @example timelineHours({ start: '08:00', end: '09:00' }) // [{ label: '08:00', top: 0 }, { label: '09:00', top: 48 }]
- */
-export function timelineHours(routine: Pick<Routine, 'start' | 'end'>): TimelineHour[] {
-  return hourMarks(routine).map(({ label, offset }) => ({ label, top: toPixels(offset) }));
-}
-
 /** Everything the Today timeline draws, in pixels, once room is made for the ended blocks. */
 export interface TimelineLayout {
   readonly height: number;
@@ -128,18 +112,6 @@ export function timelineLayout(
     ...stack.map((piece) => ({ ...piece, ...stretch.placeEnded(piece) })),
   ];
   return drawLayout(routine, nowMinutes, pieces, stretch, minBlockHeight);
-}
-
-/**
- * Blocks placed on the timeline; see `timelineLayout`.
- * @example timelineBlocks(weekdays, 850).find((item) => item.isNow)?.block.name // 'C# study'
- */
-export function timelineBlocks(
-  routine: Routine,
-  nowMinutes: number,
-  endedBlocks: ReadonlyMap<string, number> = new Map(),
-): TimelineBlock[] {
-  return [...timelineLayout(routine, nowMinutes, endedBlocks).blocks];
 }
 
 function drawLayout(
@@ -205,15 +177,6 @@ function endedInOrder(routine: Routine, endedBlocks: ReadonlyMap<string, number>
   return [...endedBlocks.keys()]
     .map((blockId) => routine.blocks.find((block) => block.id === blockId))
     .filter((block) => block !== undefined);
-}
-
-/**
- * Pixel offset of the "now" line, or undefined outside the routine day.
- * @example nowLineOffset(weekdays, 850) // 296
- */
-export function nowLineOffset(routine: Routine, nowMinutes: number): number | undefined {
-  const offset = offsetInDay(nowMinutes, routine);
-  return offset > routineSpan(routine) ? undefined : toPixels(offset);
 }
 
 /**
@@ -369,8 +332,4 @@ function stackDown(
 function actualSpan(block: RoutineBlock, routine: Routine): { start: number; end: number } {
   const start = offsetInDay(toMinutes(block.start), routine);
   return { start, end: start + blockLength(block) };
-}
-
-function toPixels(minutes: number): number {
-  return Math.round((minutes / MINUTES_PER_HOUR) * TIMELINE_HOUR_HEIGHT);
 }

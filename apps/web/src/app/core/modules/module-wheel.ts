@@ -70,19 +70,6 @@ export function buildWheelSlots(rotation: number, modules: readonly AppModule[])
   );
 }
 
-/**
- * Rotation that brings `targetIndex` to the top using the shortest spin.
- * @example rotationTowards(5, 0, 4) // 4
- */
-export function rotationTowards(
-  rotation: number,
-  targetIndex: number,
-  moduleCount: number,
-): number {
-  const currentIndex = activeModuleIndex(rotation, moduleCount);
-  return rotation + signedDistance(currentIndex, targetIndex, moduleCount);
-}
-
 function buildWheelSlot(
   index: number,
   rotation: number,
