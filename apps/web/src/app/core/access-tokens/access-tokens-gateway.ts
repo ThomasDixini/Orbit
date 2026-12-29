@@ -13,8 +13,8 @@ export interface CreatedAccessToken extends AccessToken {
 }
 
 /**
- * Port to the personal access tokens that let a program (an agent, a script) use the job tracker for the
- * user. `app.config.ts` binds it to the HTTP adapter and tests to a fake.
+ * Port to the personal access tokens that let a program (the browser extension, a script) use the job
+ * tracker and the post writer for the user. `app.config.ts` binds it to the HTTP adapter and tests to a fake.
  */
 export abstract class AccessTokensGateway {
   /** The user's tokens, oldest first. */

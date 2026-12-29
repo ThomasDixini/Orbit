@@ -54,8 +54,8 @@ export const PT_BR: Readonly<Record<string, string>> = {
   Tokens: 'Tokens',
   'Access tokens': 'Tokens de acesso',
   'Let a program track jobs for you': 'Deixe um programa acompanhar vagas por você',
-  'A token lets a program, like an AI agent, track jobs for you. It reaches only the job tracker.':
-    'Um token deixa um programa, como um agente de IA, acompanhar vagas por você. Ele só acessa o rastreador de vagas.',
+  'A token lets a program, like the browser extension, track jobs and write posts for you. It reaches nothing else.':
+    'Um token deixa um programa, como a extensão do navegador, acompanhar vagas e escrever posts por você. Ele não acessa mais nada.',
   'Copy this token now. It will not be shown again.':
     'Copie este token agora. Ele não será mostrado de novo.',
   'Token for {name}': 'Token de {name}',
