@@ -29,6 +29,8 @@ CHOICE_TYPES = ("radio", "checkbox")
 #   LinkedIn also names both radios after the question, so the option is read from the text beside each one.
 # - A searchable list (combobox) shows its choice next to an empty field, so the choice is read from there.
 # - A password field is listed without its value, so the agent never reads it.
+# - What the site writes beside a field ("Valor inválido") is read with it: LinkedIn refuses to leave the page and
+#   says why only there. A choice has it after its group; the live character counter is left out.
 # - LinkedIn keeps its post window inside a shadow root and writes in a contenteditable box: both are looked into.
 SNAPSHOT_SCRIPT = """(start) => {
   const selector = 'input,textarea,select,button,a[href],[role=button],[role=checkbox],[role=radio],[role=switch],'
@@ -75,6 +77,20 @@ SNAPSHOT_SCRIPT = """(start) => {
     }
     return '';
   };
+  const after = (group) => {
+    for (let box = group, level = 0; box && level < 3; box = box.parentElement, level += 1) {
+      if (box.nextElementSibling) return box.nextElementSibling.matches('script,style') ? null : box.nextElementSibling;
+    }
+    return null;
+  };
+  const remark = (element) => {
+    const group = element.matches(radios) && element.closest('fieldset,[role=radiogroup]');
+    const ids = (element.getAttribute('aria-describedby') || '').split(' ').filter(Boolean);
+    const boxes = group ? [after(group)] : ids.map((id) => element.getRootNode().getElementById(id));
+    return boxes.filter((box) => box && !box.querySelector(selector))
+      .flatMap((box) => [box, ...box.querySelectorAll('*')])
+      .filter((part) => !part.children.length && !part.closest('[aria-live]')).map((part) => part.innerText).join(' ');
+  };
   const kind = (element) => element.getAttribute('role') === 'combobox' ? 'combobox'
     : element.type || element.getAttribute('role') || (element.isContentEditable ? 'textbox' : '');
   const found = [];
@@ -89,6 +105,7 @@ SNAPSHOT_SCRIPT = """(start) => {
       value: chosen(element).slice(0, 60),
       checked: element.checked === true || element.getAttribute('aria-checked') === 'true',
       disabled: element.disabled === true, required: element.required === true,
+      remark: tidy(remark(element), 120),
     });
   }
   return found;
@@ -114,6 +131,7 @@ def describe(entry: dict[str, Any]) -> str:
             ("checked", entry["checked"]),
             ("disabled", entry["disabled"]),
             ("required", entry["required"]),
+            (f"the site says: {entry.get('remark')}", bool(entry.get("remark"))),
         )
         if applies
     ]

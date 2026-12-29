@@ -221,6 +221,9 @@ Up to **3 attempts per job**, each different from the last:
 2. **Diagnose and fix by cause:**
    - A required field is empty or invalid: answer it as step 4.3 says (decide, never skip), fix the format
      (phone with area code, date, number only), then submit again.
+   - "Avançar", "Avaliar" or "Next" leaves you on the same page: the button works, an answer was refused. Take a
+     new `snapshot` and look for `the site says: ...` beside a field ("Valor inválido", "Este campo é
+     obrigatório"): fix that field (a number field takes digits only) and click again.
    - A popup or cookie banner covers the page: `press Escape` or click its close/accept-essential button.
    - A control is gone or numbers shifted: new `snapshot`, find it by its label.
    - A field empties itself or is still "required" after `fill`: it is a list, so use `pick`.
