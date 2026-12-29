@@ -1,0 +1,55 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "versions",
+    "questions"
+  ],
+  "properties": {
+    "versions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "angle",
+          "text",
+          "card"
+        ],
+        "properties": {
+          "angle": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "card": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "title",
+              "points"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "points": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

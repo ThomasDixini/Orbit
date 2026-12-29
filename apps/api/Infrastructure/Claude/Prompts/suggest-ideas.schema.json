@@ -1,0 +1,41 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ideas"
+  ],
+  "properties": {
+    "ideas": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "subject",
+          "why",
+          "style",
+          "link"
+        ],
+        "properties": {
+          "subject": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string"
+          },
+          "style": {
+            "type": "string",
+            "enum": [
+              "news",
+              "behindTheScenes",
+              "list"
+            ]
+          },
+          "link": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

@@ -14,7 +14,8 @@ public static class AuthRegistration
     /// Registers the options (read lazily from configuration), the hasher, the issuer, the current-user
     /// accessor, whether sign-ups are taken, the cap on sign-in attempts, personal access tokens and bearer
     /// authentication. Endpoints are closed unless they opt out,
-    /// and access tokens only reach the routes that opt in to <see cref="AccessPolicies.JobTracker"/>.
+    /// and access tokens only reach the routes that opt in to <see cref="AccessPolicies.JobTracker"/> or
+    /// <see cref="AccessPolicies.PostWriter"/>.
     /// </summary>
     /// <example><code>builder.Services.AddOrbitAuth(isDevelopment, "auth-dev.key");</code></example>
     public static IServiceCollection AddOrbitAuth(
@@ -54,6 +55,7 @@ public static class AuthRegistration
         {
             options.FallbackPolicy = AccessPolicies.SignedInUser();
             options.AddPolicy(AccessPolicies.JobTracker, AccessPolicies.AnyAuthenticatedCaller());
+            options.AddPolicy(AccessPolicies.PostWriter, AccessPolicies.AnyAuthenticatedCaller());
         });
     }
 
