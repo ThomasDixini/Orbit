@@ -31,7 +31,8 @@ function anchorsFor(spans: readonly Span[], pixelsPerMinute: number, minHeight: 
   const minutes = [...new Set([0, ...spans.flatMap(({ start, end }) => [start, end])])].sort(
     (first, second) => first - second,
   );
-  let pixel = minutes[0] * pixelsPerMinute;
+  // A block ended minutes into the day reaches above its start: the drawing begins there, not at 0.
+  let pixel = 0;
   return minutes.map((minute, index) => {
     const from = minutes[index - 1] ?? minute;
     pixel += (minute - from) * densityOf(spans, from, minute, pixelsPerMinute, minHeight);
