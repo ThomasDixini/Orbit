@@ -5,6 +5,13 @@ describe('plain', () => {
   it('drops case, accents, extra spaces and the marks at the end', () => {
     expect(plain(' Pretensão  Salarial (CLT)?* ')).toBe('pretensao salarial (clt)');
   });
+
+  it.each([
+    ['Usa .NET? Desde quando : ?', 'usa .net? desde quando'],
+    [' ?*:. ', ''],
+  ])('keeps the marks inside "%s" and drops the ones at the end', (text, expected) => {
+    expect(plain(text)).toBe(expected);
+  });
 });
 
 describe('mentions', () => {

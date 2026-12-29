@@ -130,5 +130,5 @@ function isMarked(text: string): boolean {
 }
 
 function withoutMark(text: string): string {
-  return text.replace(/\s*\*$/, '');
+  return isMarked(text) ? text.slice(0, -1).trimEnd() : text;
 }

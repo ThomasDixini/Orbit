@@ -1,13 +1,19 @@
+const END_MARKS = ' ?*:.';
+
 /**
  * The text without case, accents, extra spaces or the marks that end a question.
  * @example plain(' Pretensão  Salarial?* ') // 'pretensao salarial'
  */
 export function plain(text: string): string {
   const bare = text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
-  return bare
-    .replace(/\s+/g, ' ')
-    .replace(/[\s?*:.]+$/, '')
-    .trim();
+  return withoutEndMarks(bare.replace(/\s+/g, ' ')).trim();
+}
+
+/** Walks back from the end: a pattern for this retries at every mark, slow on a long run of them. */
+function withoutEndMarks(text: string): string {
+  let end = text.length;
+  while (end > 0 && END_MARKS.includes(text.charAt(end - 1))) end -= 1;
+  return text.slice(0, end);
 }
 
 /**

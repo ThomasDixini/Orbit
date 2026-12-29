@@ -158,7 +158,7 @@ export class FakeLinkedIn {
 
   private dismiss(act: () => void): HTMLElement {
     const button = this.button('', act);
-    button.setAttribute('data-dialog-dismiss', '');
+    button.dataset['dialogDismiss'] = '';
     return button;
   }
 
@@ -178,12 +178,17 @@ export class FakeLinkedIn {
 
 function fieldsOf(page: FakeFormPage | undefined): string {
   if (page === undefined || typeof page === 'string') return page ?? '';
-  const radios = page.storedResumes.map((name) => resumeRadio(name, false));
+  const radios = page.storedResumes.map((name) => resumeRadio(name, false).outerHTML);
   return `<fieldset role="radiogroup"><div id="easyApplyUploadedResumeRef">${radios.join('')}</div></fieldset>`;
 }
 
-function resumeRadio(name: string, checked: boolean): string {
-  return `<input type="radio" name="${RESUME_NAME}" aria-label="${name}" ${checked ? 'checked' : ''}>`;
+function resumeRadio(name: string, checked: boolean): HTMLInputElement {
+  const radio = document.createElement('input');
+  radio.type = 'radio';
+  radio.name = RESUME_NAME;
+  radio.setAttribute('aria-label', name);
+  radio.toggleAttribute('checked', checked);
+  return radio;
 }
 
 /** Creates the file field at the click and opens it from the page's own code, as LinkedIn does. */
@@ -194,7 +199,7 @@ function openFilePicker(): void {
   field.addEventListener('change', () => {
     const name = field.files?.[0]?.name ?? '';
     const stored = document.querySelector('#easyApplyUploadedResumeRef');
-    stored?.insertAdjacentHTML('afterbegin', resumeRadio(name, true));
+    stored?.prepend(resumeRadio(name, true));
     field.remove();
   });
   field.click();

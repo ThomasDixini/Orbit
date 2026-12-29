@@ -25,7 +25,7 @@ export function importAnswers(profile: Profile, written: string): Profile {
     salary: salaryOf(file) ?? profile.salary,
     yearsOfExperience: { ...profile.yearsOfExperience, ...file.yearsOfExperience },
   };
-  return answers.reduce(withAnswer, known);
+  return answers.reduce((filled, saved) => withAnswer(filled, saved), known);
 }
 
 function parse(written: string): AnswersFile {

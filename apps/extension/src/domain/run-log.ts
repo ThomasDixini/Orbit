@@ -1,6 +1,7 @@
 import { JobCard, Outcome } from './outcome';
 
 const MAX_ENTRIES = 500;
+const WENT_OUT: ReadonlySet<Outcome['kind']> = new Set(['sent', 'unconfirmed'] as const);
 
 /** What happened to one job, kept so the user can look back and the day's limit can be counted. */
 export interface LogEntry {
@@ -24,8 +25,7 @@ export function localDay(moment: Date): string {
  * @example sentOn(log, '2026-12-28') // 12
  */
 export function sentOn(log: readonly LogEntry[], day: string): number {
-  const went = ['sent', 'unconfirmed'];
-  return log.filter((entry) => entry.on === day && went.includes(entry.outcome.kind)).length;
+  return log.filter((entry) => entry.on === day && WENT_OUT.has(entry.outcome.kind)).length;
 }
 
 /**

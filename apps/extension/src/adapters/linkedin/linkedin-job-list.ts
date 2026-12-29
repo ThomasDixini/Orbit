@@ -68,7 +68,7 @@ function isOpenToApply(card: Element): boolean {
  */
 function panelOf(jobId: string): Element | undefined {
   let panel = document.querySelector(`a[href*="/jobs/view/${jobId}"]`);
-  while (panel?.parentElement && panel.parentElement.querySelector(CARD) === null) {
+  while (panel?.parentElement?.querySelector(CARD) === null) {
     panel = panel.parentElement;
   }
   const settled = panel !== null && (APPLIED.test(textOf(panel)) || panel.querySelector('button'));

@@ -2,7 +2,7 @@ import { answerFor } from '../domain/answers';
 import { JobCard, Outcome, skipped } from '../domain/outcome';
 import { Preset, Profile } from '../domain/profile';
 import { Question } from '../domain/question';
-import { ApplicationForm, RunControl, SendApproval } from './ports';
+import { ApplicationForm, FormPage, RunControl, SendApproval } from './ports';
 
 const MAX_PAGES = 25;
 
@@ -35,12 +35,18 @@ export class ApplyToJob {
       if (asksForResume && !attached) return skipped('answerRefused', [preset.resume.fileName]);
       const unknown = await this.answerPage(profile);
       if (unknown.length > 0) return skipped('newQuestions', unknown);
-      if (action === 'send') return this.send(job);
-      if (action === 'none') return skipped('formDidNotEnd');
-      const { moved, refused } = await this.form.advance();
-      if (!moved) return skipped('answerRefused', refused);
+      const outcome = await this.leavePage(job, action);
+      if (outcome !== undefined) return outcome;
     }
     return skipped('formDidNotEnd');
+  }
+
+  /** Sends the application or goes on to the next page, which settles nothing yet. */
+  private async leavePage(job: JobCard, action: FormPage['action']): Promise<Outcome | undefined> {
+    if (action === 'send') return this.send(job);
+    if (action === 'none') return skipped('formDidNotEnd');
+    const { moved, refused } = await this.form.advance();
+    return moved ? undefined : skipped('answerRefused', refused);
   }
 
   /** Answers the page and says which required questions the profile does not settle. */

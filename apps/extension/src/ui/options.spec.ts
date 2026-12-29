@@ -74,7 +74,7 @@ describe('options page', () => {
   it('turns a new question into a saved answer', async () => {
     await browser.storage.local.set({ newQuestions: ['Usa Kafka?', 'Usa Go?'] });
     submit('runForm');
-    await vi.waitFor(() => expect(part('new').children.length).toBe(2));
+    await vi.waitFor(() => expect(part('new').children).toHaveLength(2));
     const [kafka, go] = [...part('new').children];
 
     kafka.querySelector('input')!.value = 'Não';
