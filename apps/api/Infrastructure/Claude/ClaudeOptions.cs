@@ -13,7 +13,7 @@ public sealed record ClaudeOptions(string Command, string Model, TimeSpan Timeou
     /// <summary>Reads the options; without any, runs the <c>claude</c> found in the PATH.</summary>
     /// <example><code>var options = ClaudeOptions.FromConfiguration(configuration);</code></example>
     public static ClaudeOptions FromConfiguration(IConfiguration configuration) => new(
-        configuration.GetValue(CommandKey, DefaultCommand)!,
-        configuration.GetValue(ModelKey, DefaultModel)!,
+        configuration.GetValue(CommandKey, DefaultCommand),
+        configuration.GetValue(ModelKey, DefaultModel),
         TimeSpan.FromSeconds(configuration.GetValue(TimeoutSecondsKey, DefaultTimeoutSeconds)));
 }

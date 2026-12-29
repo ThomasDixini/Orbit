@@ -57,6 +57,16 @@ public sealed class ClaudeCommandTests
     }
 
     [Fact]
+    public async Task Ask_RunsInTheUsersOwnFolder()
+    {
+        using var program = new FakeClaudeProgram();
+
+        await Command(program.Path, Patience).AskAsync(Question(), default);
+
+        program.Folder.ShouldBe(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+    }
+
+    [Fact]
     public async Task Ask_GivesUpOnAProgramThatHangs()
     {
         using var program = new FakeClaudeProgram(hangs: true);

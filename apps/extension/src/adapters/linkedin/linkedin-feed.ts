@@ -1,6 +1,6 @@
 const POST = '[componentkey^="update-card-focus"]';
 const POST_TEXT = '[data-testid="expandable-text-box"]';
-const READ_MORE = /\s*…\s*(mais|more)$/i;
+const READ_MORE = /…\s*(mais|more)$/i;
 const MARK = '3px solid #38bdf8';
 
 /** The user's LinkedIn feed. */

@@ -8,7 +8,7 @@ const outline = () => document.querySelector<HTMLElement>('[role=listitem]')!.st
 
 describe('LinkedInFeed', () => {
   it('answers the text of the post the user clicks, without the site seeing the click', async () => {
-    const site = new FakeLinkedInFeed(['Um post', 'Outro post… mais']);
+    const site = new FakeLinkedInFeed(['Um post', 'Outro post\n… mais']);
     const picked = new LinkedInFeed().pickPost();
 
     text(1).click();

@@ -28,9 +28,9 @@ export class FakePostWindow implements PostWindow {
   schedule = (): Promise<boolean> => this.step('schedule');
   send = (): Promise<boolean> => this.step('send');
 
-  private async step(name: string): Promise<boolean> {
+  private step(name: string): Promise<boolean> {
     this.steps.push(name);
-    return name !== this.failsAt;
+    return Promise.resolve(name !== this.failsAt);
   }
 }
 
@@ -75,6 +75,6 @@ export class FakePen {
   }
 
   private size(): number {
-    return Number(/(\d+(?:\.\d+)?)px/.exec(this.font)?.[1]);
+    return Number.parseFloat(this.font.split(' ').find((part) => part.endsWith('px')) ?? '');
   }
 }

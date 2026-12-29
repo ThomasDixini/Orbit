@@ -43,7 +43,8 @@ export function cardFile(canvas: HTMLCanvasElement): PageFile {
 /** The largest letters with which everything fits. */
 function fitted(pen: CanvasRenderingContext2D, card: PostCard): readonly Block[] {
   const tries = SCALES.map((scale) => blocksOf(pen, card, scale));
-  return tries.find((blocks) => heightOf(blocks) <= HEIGHT - 2 * MARGIN) ?? tries[tries.length - 1];
+  const fitting = tries.find((blocks) => heightOf(blocks) <= HEIGHT - 2 * MARGIN);
+  return fitting ?? (tries.at(-1) as readonly Block[]);
 }
 
 function blocksOf(pen: CanvasRenderingContext2D, card: PostCard, scale: number): readonly Block[] {
@@ -84,7 +85,7 @@ function heightOf(blocks: readonly Block[]): number {
 function linesOf(pen: CanvasRenderingContext2D, text: string, width: number): readonly string[] {
   const lines: string[] = [];
   for (const word of text.split(/\s+/)) {
-    const longer = [lines[lines.length - 1], word].filter(Boolean).join(' ');
+    const longer = [lines.at(-1), word].filter(Boolean).join(' ');
     if (lines.length > 0 && pen.measureText(longer).width <= width)
       lines[lines.length - 1] = longer;
     else lines.push(word);

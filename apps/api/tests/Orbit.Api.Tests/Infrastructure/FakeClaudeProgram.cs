@@ -23,12 +23,15 @@ internal sealed class FakeClaudeProgram : IDisposable
     /// <summary>The arguments it got and, in brackets, what CLAUDECODE held.</summary>
     public string Call => File.ReadAllText($"{Path}.call");
 
+    /// <summary>The folder it ran in.</summary>
+    public string Folder => File.ReadAllText($"{Path}.folder").Trim();
+
     public void Dispose() => _folder.Delete(recursive: true);
 
     private static string WindowsScript(bool hangs) =>
-        "@echo off\r\n>\"%~f0.call\" echo %* [%CLAUDECODE%]\r\n"
+        "@echo off\r\n>\"%~f0.call\" echo %* [%CLAUDECODE%]\r\n>\"%~f0.folder\" cd\r\n"
         + (hangs ? "ping -n 30 127.0.0.1 >nul\r\n" : "findstr \"^\"\r\n");
 
     private static string UnixScript(bool hangs) =>
-        "#!/bin/sh\necho \"$* [$CLAUDECODE]\" > \"$0.call\"\n" + (hangs ? "sleep 30\n" : "cat\n");
+        "#!/bin/sh\necho \"$* [$CLAUDECODE]\" > \"$0.call\"\npwd > \"$0.folder\"\n" + (hangs ? "sleep 30\n" : "cat\n");
 }

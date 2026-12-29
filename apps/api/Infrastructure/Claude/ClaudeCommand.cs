@@ -74,7 +74,8 @@ public sealed class ClaudeCommand(ClaudeOptions options) : IClaude
             StandardInputEncoding = Utf8,
             StandardOutputEncoding = Utf8,
             CreateNoWindow = true,
-            WorkingDirectory = Path.GetTempPath(),
+            // The user's own folder: unlike the temporary one, nobody else can leave files in it on any system.
+            WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
         };
         ForgetOuterSession(start.Environment);
         return start;

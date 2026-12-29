@@ -34,7 +34,11 @@ export class FakeLinkedInFeed {
   ) {
     document.body.innerHTML = `<main><div role="button"><div>
       <span id="draft-text-replaceable-component">Comece uma publicação</span></div></div>
-      ${posts.map(postCard).join('')}</main>`;
+      ${posts.map((_, index) => postCard(index)).join('')}</main>`;
+    // Texts are never put in as HTML, not even here: the site shows them as they were typed.
+    document.querySelectorAll('[data-testid=expandable-text-box]').forEach((box, index) => {
+      box.textContent = posts[index];
+    });
     document.querySelector('[role=button]')?.addEventListener('click', () => this.start());
     document.querySelectorAll('[role=listitem]').forEach((post) =>
       post.addEventListener('click', () => {
@@ -57,10 +61,11 @@ export class FakeLinkedInFeed {
           componentkey="ShareBox_textEditor"></div>
         <div id="ShareBoxpreviewCard">${this.image === undefined ? '' : '<img alt="">'}</div>
         <div componentkey="scheduleDateTimeShareboxLabelReplaceableComponentRefShareBox">
-          <p>${this.scheduledFor ?? ''}</p></div>
+          <p id="site-moment"></p></div>
         <button id="media"><svg id="image-outline-medium"></svg></button>
         <a id="clock"><svg id="clock-outline-medium"></svg></a>
         <button id="site-send">${this.scheduledFor === undefined ? 'Publicar' : 'Agendar'}</button></div>`;
+    find(dialog, '#site-moment').textContent = this.scheduledFor ?? '';
     const editor = find(dialog, '[role=textbox]');
     editor.textContent = this.text;
     const send = find(dialog, '#site-send') as HTMLButtonElement;
@@ -126,9 +131,9 @@ export class FakeLinkedInFeed {
   }
 }
 
-function postCard(text: string, index: number): string {
+function postCard(index: number): string {
   return `<div role="listitem" componentkey="update-card-focus-${index}">
-    <p data-testid="expandable-text-box">${text}</p></div>`;
+    <p data-testid="expandable-text-box"></p></div>`;
 }
 
 function openDialog(): HTMLElement {
