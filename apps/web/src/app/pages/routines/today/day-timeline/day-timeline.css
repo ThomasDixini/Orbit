@@ -55,11 +55,6 @@
   padding-left: 3px;
 }
 
-/* An ended block may grow over the past part of an earlier one; it stays on top to be read. */
-.block-slot.is-ended {
-  z-index: 1;
-}
-
 .block {
   height: 100%;
   box-sizing: border-box;

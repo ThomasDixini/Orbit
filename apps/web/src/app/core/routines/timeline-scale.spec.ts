@@ -64,4 +64,11 @@ describe('timelineScale', () => {
 
     expect(at(30)).toBe(24);
   });
+
+  // Regression: a block reaching above the start of the day was drawn above the timeline.
+  it('begins at the earliest block when it starts before the day', () => {
+    const at = timelineScale([{ start: -30, end: 10 }], PIXELS_PER_MINUTE, MIN_HEIGHT);
+
+    expect([at(-30), at(0), at(10)]).toEqual([0, 24, 32]);
+  });
 });

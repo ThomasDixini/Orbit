@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+import { PROFILE, question } from '../testing/fakes';
+import { answerFor } from './answers';
+import { withAnswer } from './profile';
+
+const text = (label: string, current = '') => answerFor(question({ label, current }), PROFILE);
+
+describe('answerFor', () => {
+  it('uses the saved answer, however the question is written', () => {
+    expect(text('ACEITA VIAJAR *')).toBe('Sim, sem problema');
+  });
+
+  it('turns a saved yes into the option of the list', () => {
+    const asked = question({ kind: 'choice', options: ['Yes', 'No'] });
+
+    expect(answerFor(asked, PROFILE)).toBe('Yes');
+  });
+
+  it('ticks a box only with a saved yes', () => {
+    expect(answerFor(question({ kind: 'checkbox' }), PROFILE)).toBe('yes');
+    expect(answerFor(question({ kind: 'checkbox', label: 'Aceito' }), PROFILE)).toBeUndefined();
+  });
+
+  it('prefers the saved answer to what the site filled in', () => {
+    expect(text('Aceita viajar?', 'Não')).toBe('Sim, sem problema');
+  });
+
+  it('keeps what the site filled in when nothing was saved', () => {
+    expect(text('Há quantos anos você usa C#?', '5')).toBe('5');
+  });
+
+  it('answers the years with a skill', () => {
+    expect(text('Há quantos anos você já usa React.js no trabalho?')).toBe('1');
+  });
+
+  it('answers the fewest years when the question names several skills', () => {
+    expect(text('How many years of experience do you have with .NET and C#?')).toBe('3');
+  });
+
+  it('leaves a question that joins a known skill with an unknown one to the user', () => {
+    expect(text('Há quantos anos você usa React e Kafka?')).toBeUndefined();
+  });
+
+  it('does not guess the years with a skill the profile does not have', () => {
+    expect(text('Há quantos anos você já usa Kafka no trabalho?')).toBeUndefined();
+  });
+
+  it.each([
+    ['Pretensão salarial (CLT)?', '5000'],
+    ['Qual é a sua pretensão salarial (PJ)?', '7000'],
+    ['Pretensão salarial CLT ou PJ', '6000'],
+    ['Qual sua expectativa salarial?', '6000'],
+  ])('answers "%s" with %s', (label, expected) => {
+    expect(text(label)).toBe(expected);
+  });
+
+  it('does not give the pay in reais for another currency or period', () => {
+    expect(text('Expected salary in USD')).toBeUndefined();
+    expect(text('Pretensão salarial por hora')).toBeUndefined();
+  });
+
+  it('answers the city', () => {
+    expect(text('What is your current location?')).toBe('Lima');
+  });
+
+  it('leaves a choice without a matching option unanswered', () => {
+    const asked = question({ kind: 'choice', options: ['Talvez'] });
+
+    expect(answerFor(asked, PROFILE)).toBeUndefined();
+  });
+});
+
+describe('withAnswer', () => {
+  it('replaces the earlier answer to the same question', () => {
+    const changed = withAnswer(PROFILE, { question: 'Aceita viajar?', answer: 'Não' });
+
+    expect(changed.answers).toEqual([{ question: 'Aceita viajar?', answer: 'Não' }]);
+  });
+});

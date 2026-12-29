@@ -1,4 +1,6 @@
 import {
+  TimelineBlock,
+  TimelineLayout,
   blockAhead,
   blockElapsed,
   currentBlock,
@@ -372,5 +374,141 @@ describe('timelineLayout with a past block completed later', () => {
     expect(placed('hello')).toEqual({ top: 632, height: 48 });
     expect(timelineLayout(day, NOW, RUN_DONE).height).toBe(plain.height);
     expect(timelineLayout(day, NOW, RUN_DONE).nowOffset).toBe(plain.nowOffset);
+  });
+});
+
+/** Pairs of blocks drawn over one another, as "a over b". */
+function coveredPairs(blocks: readonly TimelineBlock[]): string[] {
+  const right = (item: TimelineBlock): number => item.left + item.width;
+  const bottom = (item: TimelineBlock): number => item.top + item.height;
+  return blocks.flatMap((first, index) =>
+    blocks
+      .slice(index + 1)
+      .filter((second) => first.top < bottom(second) && second.top < bottom(first))
+      .filter((second) => first.left < right(second) && second.left < right(first))
+      .map((second) => `${first.block.id} over ${second.block.id}`),
+  );
+}
+
+// Regression: short blocks ended hours apart shared one row from the first to the last of them,
+// drawn over the long block still running (breakfast, a meal and a snack over a day at work).
+describe('timelineLayout with short blocks ended during a long one', () => {
+  const lightDay: Routine = {
+    id: 'light',
+    name: 'Light',
+    days: [0],
+    start: '07:00',
+    end: '23:00',
+    blocks: [
+      { id: 'wake', name: 'Wake up', start: '07:00', end: '07:30' },
+      { id: 'breakfast', name: 'Breakfast', start: '07:30', end: '07:50' },
+      { id: 'work', name: 'Work', start: '07:50', end: '18:15' },
+      { id: 'meal', name: 'Light meal', start: '12:00', end: '12:20' },
+      { id: 'snack', name: 'Snack', start: '15:00', end: '15:10' },
+      { id: 'gym', name: 'Gym', start: '19:00', end: '20:00' },
+    ],
+  };
+  const NOW = 17 * 60 + 54;
+  const PHONE_MIN_HEIGHT = 52;
+  const MEALS = new Map([
+    ['wake', 30],
+    ['breakfast', 20],
+    ['meal', 20],
+    ['snack', 10],
+  ]);
+  const MEALS_AND_WORK = new Map([...MEALS, ['work', 625] as const]);
+  const SITUATIONS: readonly (readonly [string, ReadonlyMap<string, number>, number])[] = [
+    ['while the long block runs', MEALS, NOW],
+    ['once the long block is completed too', MEALS_AND_WORK, 19 * 60],
+    ['when only the long block was completed', new Map([['work', 625]]), 18 * 60 + 15],
+    ['when the day is over', MEALS_AND_WORK, 23 * 60 + 30],
+  ];
+
+  function layoutOf(ended: ReadonlyMap<string, number>, now = NOW): TimelineLayout {
+    return timelineLayout(lightDay, now, ended, PHONE_MIN_HEIGHT);
+  }
+
+  it.each(SITUATIONS)('draws no block over another %s', (_, ended, now) => {
+    expect(coveredPairs(layoutOf(ended, now).blocks)).toEqual([]);
+  });
+
+  it.each(SITUATIONS)('leaves every block where it was before it ended %s', (_, ended, now) => {
+    const placement = ({ block, top, height, left, width }: TimelineBlock): unknown => ({
+      id: block.id,
+      top,
+      height,
+      left,
+      width,
+    });
+
+    expect(layoutOf(ended, now).blocks.map(placement)).toEqual(
+      layoutOf(new Map(), now).blocks.map(placement),
+    );
+  });
+
+  it('stacks blocks skipped at once beside the running block, one per line', () => {
+    const skippedNow: Routine = {
+      ...lightDay,
+      blocks: [
+        { id: 'work', name: 'Work', start: '07:50', end: '18:15' },
+        { id: 'read', name: 'Reading', start: '19:00', end: '19:00' },
+        { id: 'stretch', name: 'Stretching', start: '19:00', end: '19:00' },
+      ],
+    };
+    const skipped = new Map([
+      ['read', 60],
+      ['stretch', 45],
+    ]);
+
+    const { blocks } = timelineLayout(skippedNow, NOW, skipped, PHONE_MIN_HEIGHT);
+
+    expect(coveredPairs(blocks)).toEqual([]);
+    expect(blocks.map((item) => [item.block.id, item.left, item.width])).toEqual([
+      ['work', 0, 50],
+      ['read', 50, 50],
+      ['stretch', 50, 50],
+    ]);
+  });
+
+  it('puts a row of quick completions beside the past block it reaches into', () => {
+    const quick: Routine = {
+      ...lightDay,
+      blocks: [
+        { id: 'study', name: 'Study', start: '11:00', end: '12:00' },
+        { id: 'read', name: 'Reading', start: '12:00', end: '12:00' },
+        { id: 'stretch', name: 'Stretching', start: '12:00', end: '12:00' },
+      ],
+    };
+    const skipped = new Map([
+      ['read', 60],
+      ['stretch', 45],
+    ]);
+
+    const { blocks } = timelineLayout(quick, NOW, skipped);
+
+    expect(coveredPairs(blocks)).toEqual([]);
+    expect(blocks.map((item) => [item.block.id, item.left, item.width])).toEqual([
+      ['study', 0, 50],
+      ['read', 50, 25],
+      ['stretch', 75, 25],
+    ]);
+  });
+});
+
+// Regression: a first block ended minutes after the day began was drawn above the timeline.
+describe('timelineLayout with the first block ended early', () => {
+  it('never draws a block above the timeline', () => {
+    const morning: Routine = {
+      ...weekdays,
+      blocks: [
+        { id: 'wake', name: 'Wake up', start: '08:00', end: '08:03' },
+        { id: 'work', name: 'Work', start: '08:03', end: '12:00' },
+      ],
+    };
+
+    const [wake, work] = timelineLayout(morning, STUDY_TIME, new Map([['wake', 30]])).blocks;
+
+    expect(wake.top).toBe(0);
+    expect(work.top).toBe(wake.height);
   });
 });

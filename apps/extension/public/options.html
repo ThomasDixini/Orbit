@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Orbit</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main>
+      <h1 data-text="name"></h1>
+      <p id="message" role="status"></p>
+
+      <section>
+        <h2 data-text="presetsTitle"></h2>
+        <p data-text="presetsHelp"></p>
+        <ul id="presets"></ul>
+        <form id="presetForm">
+          <label><span data-text="presetName"></span><input id="presetName" /></label>
+          <label
+            ><span data-text="presetResume"></span
+            ><input id="presetResume" type="file" accept="application/pdf"
+          /></label>
+          <button data-text="add"></button>
+        </form>
+      </section>
+
+      <section>
+        <h2 data-text="newTitle"></h2>
+        <p data-text="newHelp"></p>
+        <ul id="new"></ul>
+      </section>
+
+      <section>
+        <h2 data-text="profileTitle"></h2>
+        <label
+          ><span data-text="import"></span><input id="import" type="file" accept="application/json"
+        /></label>
+        <form id="profileForm">
+          <label><span data-text="city"></span><input id="city" /></label>
+          <label><span data-text="clt"></span><input id="clt" type="number" min="0" /></label>
+          <label><span data-text="pj"></span><input id="pj" type="number" min="0" /></label>
+          <label
+            ><span data-text="unknownContract"></span><input id="unknown" type="number" min="0"
+          /></label>
+          <label><span data-text="years"></span><textarea id="years" rows="8"></textarea></label>
+          <button data-text="save"></button>
+        </form>
+        <details>
+          <summary data-text="answersTitle"></summary>
+          <ul id="answers"></ul>
+        </details>
+      </section>
+
+      <section>
+        <h2 data-text="runTitle"></h2>
+        <form id="runForm">
+          <label><span data-text="limit"></span><input id="limit" type="number" min="1" /></label>
+          <label class="tick"
+            ><input id="review" type="checkbox" /><span data-text="review"></span
+          ></label>
+          <button data-text="save"></button>
+        </form>
+      </section>
+
+      <section>
+        <h2>Orbit</h2>
+        <p data-text="orbitHelp"></p>
+        <form id="orbitForm">
+          <label><span data-text="address"></span><input id="address" type="url" /></label>
+          <label
+            ><span data-text="token"></span><input id="token" type="password" autocomplete="off"
+          /></label>
+          <button data-text="save"></button>
+        </form>
+      </section>
+    </main>
+    <script src="options.js"></script>
+  </body>
+</html>

@@ -1,0 +1,173 @@
+{
+  "name": {
+    "message": "Orbit: candidaturas"
+  },
+  "description": {
+    "message": "Se candidata às vagas que você filtrou no LinkedIn, com o currículo e as respostas que você definiu."
+  },
+  "openOptions": {
+    "message": "Predefinições"
+  },
+  "start": {
+    "message": "Iniciar"
+  },
+  "stop": {
+    "message": "Parar"
+  },
+  "send": {
+    "message": "Enviar"
+  },
+  "skip": {
+    "message": "Pular"
+  },
+  "ready": {
+    "message": "Filtre as vagas com a Candidatura simplificada ligada, escolha a predefinição e inicie."
+  },
+  "noPresets": {
+    "message": "Primeiro crie uma predefinição, com nome e currículo."
+  },
+  "applying": {
+    "message": "Se candidatando às vagas desta lista..."
+  },
+  "reloadPage": {
+    "message": "A extensão foi atualizada. Recarregue esta página e inicie de novo."
+  },
+  "stopping": {
+    "message": "Parando..."
+  },
+  "reviewIt": {
+    "message": "Confira o formulário de \"$1\" na $2 e escolha."
+  },
+  "summary": {
+    "message": "Enviadas: $1. Puladas: $2."
+  },
+  "failed": {
+    "message": "A execução parou com um erro: $1"
+  },
+  "sent": {
+    "message": "enviada"
+  },
+  "unconfirmed": {
+    "message": "enviada, mas o LinkedIn não confirmou. Confira à mão"
+  },
+  "stopped": {
+    "message": "parada"
+  },
+  "newQuestions": {
+    "message": "pergunta nova"
+  },
+  "answerRefused": {
+    "message": "o LinkedIn recusou"
+  },
+  "formDidNotOpen": {
+    "message": "o formulário não abriu"
+  },
+  "declined": {
+    "message": "pulada por você"
+  },
+  "formDidNotEnd": {
+    "message": "não deu para terminar o formulário"
+  },
+  "listEnded": {
+    "message": "A lista acabou."
+  },
+  "dailyLimit": {
+    "message": "O limite de hoje foi atingido."
+  },
+  "stoppedByUser": {
+    "message": "Você parou."
+  },
+  "tooManyFailures": {
+    "message": "Três formulários seguidos não abriram: o LinkedIn pode ter atingido o limite dele de hoje."
+  },
+  "presetsTitle": {
+    "message": "Predefinições"
+  },
+  "presetsHelp": {
+    "message": "Uma para cada tipo de vaga, cada uma com o seu currículo."
+  },
+  "presetName": {
+    "message": "Nome"
+  },
+  "presetResume": {
+    "message": "Currículo (PDF, até 2 MB)"
+  },
+  "add": {
+    "message": "Adicionar"
+  },
+  "remove": {
+    "message": "Remover"
+  },
+  "save": {
+    "message": "Salvar"
+  },
+  "dismiss": {
+    "message": "Dispensar"
+  },
+  "presetIncomplete": {
+    "message": "Dê um nome e um PDF à predefinição."
+  },
+  "newTitle": {
+    "message": "Perguntas novas"
+  },
+  "newHelp": {
+    "message": "As vagas que perguntaram isto foram puladas. Responda uma vez e elas entram na próxima execução."
+  },
+  "profileTitle": {
+    "message": "Suas respostas"
+  },
+  "import": {
+    "message": "Importar o application-answers.json dos agentes"
+  },
+  "imported": {
+    "message": "Respostas importadas."
+  },
+  "city": {
+    "message": "Cidade"
+  },
+  "clt": {
+    "message": "Pretensão CLT por mês (R$$)"
+  },
+  "pj": {
+    "message": "Pretensão PJ por mês (R$$)"
+  },
+  "unknownContract": {
+    "message": "Pretensão quando a vaga não diz o contrato (R$$)"
+  },
+  "years": {
+    "message": "Anos de experiência, um por linha: C# = 4"
+  },
+  "answersTitle": {
+    "message": "Respostas salvas"
+  },
+  "runTitle": {
+    "message": "Execução"
+  },
+  "limit": {
+    "message": "Máximo de candidaturas por dia"
+  },
+  "review": {
+    "message": "Quero conferir cada candidatura antes de enviar"
+  },
+  "orbitHelp": {
+    "message": "Cada candidatura enviada é registrada no Orbit. Crie o token no menu do topo do Orbit, em Tokens de acesso."
+  },
+  "address": {
+    "message": "Endereço"
+  },
+  "token": {
+    "message": "Token"
+  },
+  "noToken": {
+    "message": "Ainda sem token"
+  },
+  "tokenSaved": {
+    "message": "Há um token salvo"
+  },
+  "saved": {
+    "message": "Salvo."
+  },
+  "waiting": {
+    "message": "Salvo, mas o Orbit não respondeu: $1 candidaturas estão esperando."
+  }
+}

@@ -29,6 +29,14 @@ LINKEDIN_QUESTION = """
   rows.addEventListener('change', (event) => draw(event.target.value));
 </script>"""
 
+# LinkedIn stays on the page when it refuses an answer, and says why only beside the field.
+REFUSED_ANSWERS = """
+<label for="pay">Salary*</label><input id="pay" aria-describedby="pay-info">
+<div id="pay-info"><p>Invalid value</p><p aria-live="polite"><span>0/20</span></p></div>
+<div><fieldset role="radiogroup"><input type="radio" name="q" aria-label="Do you use Azure?"><p>Yes</p></fieldset>
+<p>This field is required</p></div>
+<button>Review</button>"""
+
 # LinkedIn scrolls a part of the page, not the page: keys do nothing and the comments load as it goes down.
 SCROLLING_PART = """<style>body{margin:0;height:100vh;overflow:hidden}</style>
 <main style="height:100vh;overflow:auto"><div style="height:3000px">top</div><div id="end"></div></main>
@@ -173,6 +181,12 @@ class RealPageTests(unittest.TestCase):
         page = self.page('<div style="display:none"><span><input type="radio" aria-label="Old"></span></div>')
 
         self.assertEqual(self.lines(page), ["(nothing to click or fill here)"])
+
+    def test_shows_why_the_site_refused_an_answer(self) -> None:
+        lines = self.lines(self.page(REFUSED_ANSWERS))
+
+        self.assertIn('[1] input text "Salary*" (the site says: Invalid value)', lines)
+        self.assertIn('[2] input radio "Do you use Azure?: Yes" (the site says: This field is required)', lines)
 
     def test_never_shows_what_a_password_field_holds(self) -> None:
         page = self.page('<input type="password" aria-label="Password" value="hunter2">')

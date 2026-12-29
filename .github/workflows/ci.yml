@@ -110,6 +110,55 @@ jobs:
           path: apps/web/coverage
           if-no-files-found: ignore
 
+  extension:
+    name: Extension build & tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/extension
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/extension/package-lock.json
+
+      # esbuild's install script only checks its binary, which npm already installed as a package
+      - name: Install
+        run: npm ci --ignore-scripts
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Format check
+        run: npm run format:check
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm run test:coverage
+
+      # SonarCloud resolves LCOV "SF:" entries against the repository root
+      - name: Normalize coverage paths
+        run: find coverage -name lcov.info -type f -exec sed -i "s|^SF:|SF:apps/extension/|" {} +
+
+      - name: Install Playwright browser
+        run: npm run e2e:install
+
+      # Builds the extension and loads it in a real browser, over a stand-in for LinkedIn
+      - name: E2E tests
+        run: npm run e2e
+
+      - name: Upload coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: extension-coverage
+          path: apps/extension/coverage
+          if-no-files-found: ignore
+
   integrations:
     name: Integration scripts tests
     runs-on: ubuntu-latest
@@ -152,7 +201,7 @@ jobs:
     # authenticate; a skipped job still satisfies required status checks.
     if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
-    needs: [api, web, integrations]
+    needs: [api, web, extension, integrations]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -195,6 +244,16 @@ jobs:
           name: web-coverage
           path: apps/web/coverage
 
+      - name: Install extension dependencies
+        working-directory: apps/extension
+        run: npm ci --ignore-scripts
+
+      - name: Download extension coverage
+        uses: actions/download-artifact@v4
+        with:
+          name: extension-coverage
+          path: apps/extension/coverage
+
       - name: Download integration scripts coverage
         uses: actions/download-artifact@v4
         with:
@@ -214,9 +273,9 @@ jobs:
             /d:sonar.scanner.scanAll=true \
             /d:sonar.sourceEncoding="UTF-8" \
             /d:sonar.exclusions="**/bin/**,**/obj/**,**/node_modules/**,**/dist/**,**/.angular/**,**/coverage/**" \
-            /d:sonar.coverage.exclusions="**/*.spec.ts,**/*.testing.ts,scripts/**,apps/web/eslint.config.js,apps/web/src/main.ts,apps/web/e2e/**,apps/web/playwright.config.ts,**/test_*.py" \
+            /d:sonar.coverage.exclusions="**/*.spec.ts,**/*.testing.ts,scripts/**,apps/web/eslint.config.js,apps/web/src/main.ts,apps/web/e2e/**,apps/web/playwright.config.ts,**/test_*.py,apps/extension/*.*,apps/extension/e2e/**,apps/extension/src/testing/**,apps/extension/src/content.ts,apps/extension/src/background.ts,apps/extension/src/page-world.ts" \
             /d:sonar.cs.opencover.reportsPaths="TestResults/**/coverage.opencover.xml" \
-            /d:sonar.javascript.lcov.reportPaths="apps/web/coverage/**/lcov.info" \
+            /d:sonar.javascript.lcov.reportPaths="apps/web/coverage/**/lcov.info,apps/extension/coverage/lcov.info" \
             /d:sonar.python.coverage.reportPaths="integrations/**/coverage.xml" \
             /d:sonar.qualitygate.wait=true \
             /d:sonar.qualitygate.timeout=300

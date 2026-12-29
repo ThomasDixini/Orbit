@@ -9,7 +9,8 @@ import {
   offsetInDay,
   routineSpan,
 } from './day-clock';
-import { pieceLanes } from './day-lanes';
+import { SINGLE_LANE, pieceLanes } from './day-lanes';
+import { stackDown, stackUpFrom } from './ended-stack';
 import { Routine, RoutineBlock } from './routine';
 import { TimelineScale, timelineScale } from './timeline-scale';
 import { NO_STRETCH, TimelineStretch, stretchForStack } from './timeline-stretch';
@@ -25,10 +26,6 @@ export const TIMELINE_PHONE_MIN_BLOCK_HEIGHT = 52;
  * drawn on one compact line (about 80 minutes at 48px per hour).
  */
 const COMPACT_BLOCK_MAX_HEIGHT = 64;
-/** Shortest time an ended block is stacked with, so one finished in a minute still shows. */
-const MIN_ENDED_BLOCK_MINUTES = 30;
-/** Short ended blocks share a row side by side, so a run of quick completions stays compact. */
-const SHORT_BLOCKS_PER_ROW = 4;
 
 /**
  * Whether a timeline block is too short for the two-line layout.
@@ -63,6 +60,8 @@ export interface TimelineBlock {
 
 /** A piece placed on the timeline, in the column it takes when blocks share a row. */
 interface PlacedPiece extends DayPiece {
+  /** Key of the first piece of its row, or its own when it has the row to itself. */
+  readonly row: string;
   readonly column: number;
   readonly columns: number;
 }
@@ -79,9 +78,11 @@ export interface TimelineLayout {
 /**
  * The timeline of a routine day with its blocks, flagging the ones happening now. Blocks completed
  * or skipped today are keys of `endedBlocks`, mapped to their planned length:
- * - while the day is running they stack upward from the "now" line, each at least one line tall;
- *   when the stack would cover a block still pending, the hours before "now" spread out to fit it;
+ * - while the day is running, one that ran its whole time stays where it was; those cut short stack
+ *   upward from when they ended, and when the stack against "now" would cover a block still pending
+ *   before it, the hours before "now" spread out to fit it;
  * - outside the day (no "now" line) they are drawn at their planned length, stacked downward.
+ * Blocks running at the same time are drawn side by side, ended or not, so none covers another.
  * Hours holding blocks too short to be read are drawn taller (see `timelineScale`).
  * @example timelineLayout(weekdays, 850).blocks.find((item) => item.isNow)?.block.name // 'C# study'
  */
@@ -101,7 +102,7 @@ export function timelineLayout(
     const day = [...pending, ...stacked];
     return drawLayout(routine, nowMinutes, day, NO_STRETCH, minBlockHeight);
   }
-  const stack = stackUpFrom(nowOffset, ended, routine);
+  const stack = stackUpFrom(nowOffset, ended, routine, endedBlocks, pending);
   const stretch = stretchForStack(pending, stack, nowOffset);
   const pieces = [
     ...pending.map((piece) => ({
@@ -140,15 +141,14 @@ function drawLayout(
 
 /**
  * Blocks that overlap in time (a podcast during work) share the width side by side, as drawn, so
- * neither covers the other. Short ended blocks already sharing a row keep their columns.
+ * neither covers the other. A row of blocks cut short takes one lane, split among its columns.
  */
 function inLanes(pieces: readonly PlacedPiece[]): PlacedPiece[] {
-  const lanes = pieceLanes(pieces.filter((piece) => piece.columns === 1));
+  const placements = pieceLanes(pieces.filter((piece) => piece.key === piece.row));
   return pieces.map((piece) => {
-    const placement = piece.columns === 1 ? lanes.get(piece.key) : undefined;
-    return placement === undefined
-      ? piece
-      : { ...piece, column: placement.lane, columns: placement.lanes };
+    const { lane, lanes } = placements.get(piece.row) ?? SINGLE_LANE;
+    const column = lane * piece.columns + piece.column;
+    return { ...piece, column, columns: lanes * piece.columns };
   });
 }
 
@@ -169,7 +169,7 @@ function toTimelineBlock(
 }
 
 function fullWidth(piece: DayPiece): PlacedPiece {
-  return { ...piece, column: 0, columns: 1 };
+  return { ...piece, row: piece.key, column: 0, columns: 1 };
 }
 
 /** Ended blocks in the order they were ended, which breaks ties when several end at the same minute. */
@@ -246,90 +246,4 @@ export function minutesLeft(
   nowMinutes: number,
 ): number {
   return Math.max(0, blockLength(block) - clockDistance(toMinutes(block.start), nowMinutes));
-}
-
-/**
- * Ended blocks from the latest to the earliest, each ending where it ended (never past `limit`,
- * the "now" line, nor past the top of the one below it) and at least one line tall.
- */
-function stackUpFrom(
-  limit: number,
-  blocks: readonly RoutineBlock[],
-  routine: Routine,
-): PlacedPiece[] {
-  let ceiling = limit;
-  const sorted = [...blocks]
-    .map((block, order) => ({ block, order, ...actualSpan(block, routine) }))
-    // Latest end first; on a tie the one that started, or was ended, later sits lowest.
-    .sort(
-      (first, second) =>
-        second.end - first.end || second.start - first.start || second.order - first.order,
-    );
-  return groupShortRows(sorted).flatMap((row) => {
-    const bottom = Math.min(Math.max(...row.map((entry) => entry.end)), ceiling);
-    const rowStart = Math.min(...row.map((entry) => entry.start));
-    // May go above the start of the day: the timeline then stretches to fit (`stretchForStack`).
-    const top = Math.min(rowStart, bottom - MIN_ENDED_BLOCK_MINUTES);
-    ceiling = top;
-    // Oldest on the left: the row was built latest first.
-    return [...row].reverse().map(({ block }, column) => ({
-      block,
-      key: `${block.id}#0`,
-      start: top,
-      end: bottom,
-      column,
-      columns: row.length,
-    }));
-  });
-}
-
-interface StackEntry {
-  readonly block: RoutineBlock;
-  readonly start: number;
-  readonly end: number;
-}
-
-/** Rows of ended blocks, latest first; runs of blocks shorter than a line share a row. */
-function groupShortRows(entries: readonly StackEntry[]): StackEntry[][] {
-  const rows: StackEntry[][] = [];
-  for (const entry of entries) {
-    const last = rows.at(-1);
-    const fits =
-      isShort(entry) &&
-      last !== undefined &&
-      last.length < SHORT_BLOCKS_PER_ROW &&
-      last.every(isShort);
-    if (fits) last.push(entry);
-    else rows.push([entry]);
-  }
-  return rows;
-}
-
-function isShort(entry: StackEntry): boolean {
-  return entry.end - entry.start < MIN_ENDED_BLOCK_MINUTES;
-}
-
-/** Ended blocks at their planned length, each starting no earlier than the one above ends. */
-function stackDown(
-  blocks: readonly RoutineBlock[],
-  routine: Routine,
-  plannedLengths: ReadonlyMap<string, number>,
-): DayPiece[] {
-  const span = routineSpan(routine);
-  let floor = 0;
-  return [...blocks]
-    .map((block) => ({ block, ...actualSpan(block, routine) }))
-    .sort((first, second) => first.start - second.start)
-    .map(({ block, start, end }) => {
-      // Zero means "unknown", so fall back to how long the block actually ran.
-      const length = plannedLengths.get(block.id) || end - start;
-      const top = Math.min(span, Math.max(start, floor));
-      floor = Math.min(span, top + length);
-      return { block, key: `${block.id}#0`, start: top, end: floor };
-    });
-}
-
-function actualSpan(block: RoutineBlock, routine: Routine): { start: number; end: number } {
-  const start = offsetInDay(toMinutes(block.start), routine);
-  return { start, end: start + blockLength(block) };
 }
