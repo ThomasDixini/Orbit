@@ -1,8 +1,10 @@
 import { ChromeStore, Settings } from '../adapters/chrome/chrome-store';
 import { importAnswers } from '../domain/import-answers';
-import { Preset, Profile, Resume, SavedAnswer, withAnswer } from '../domain/profile';
+import { importAuthor } from '../domain/import-author';
+import { Preset, Profile, SavedAnswer, withAnswer } from '../domain/profile';
 import { parseYears, writeYears } from '../domain/years';
 import { ExtensionMessage } from '../messages';
+import { toPageFile } from './files';
 import { text, translate } from './texts';
 
 const store = new ChromeStore();
@@ -22,7 +24,7 @@ function changeProfile(update: (profile: Profile) => Profile): Promise<void> {
 
 async function draw(): Promise<void> {
   const { profile, presets, dailyLimit, reviewBeforeSend } = await store.read('settings');
-  const orbit = await store.read('orbit');
+  const [orbit, author] = [await store.read('orbit'), await store.read('author')];
   part('city').value = profile.city;
   part('clt').value = String(profile.salary?.clt ?? '');
   part('pj').value = String(profile.salary?.pj ?? '');
@@ -31,6 +33,8 @@ async function draw(): Promise<void> {
   part('limit').value = String(dailyLimit);
   part('review').checked = reviewBeforeSend;
   part('address').value = orbit.address;
+  part<HTMLTextAreaElement>('facts').value = author.facts;
+  part<HTMLTextAreaElement>('neverMention').value = author.neverMention.join('\n');
   part('token').placeholder = text(orbit.token === '' ? 'noToken' : 'tokenSaved');
   part('presets').replaceChildren(...presets.map(presetLine));
   part('answers').replaceChildren(...profile.answers.map(answerLine));
@@ -94,25 +98,21 @@ async function forget(question: string): Promise<void> {
   );
 }
 
-async function readResume(file: File): Promise<Resume> {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const letters = Array.from(bytes, (byte) => String.fromCharCode(byte)).join('');
-  return { fileName: file.name, base64: btoa(letters) };
-}
-
 async function addPreset(): Promise<void> {
   const [name, file] = [part('presetName').value.trim(), part('presetResume').files?.[0]];
   if (name === '' || file === undefined) return say('presetIncomplete');
-  const preset: Preset = { id: crypto.randomUUID(), name, resume: await readResume(file) };
+  const { fileName, base64 } = await toPageFile(file);
+  const preset: Preset = { id: crypto.randomUUID(), name, resume: { fileName, base64 } };
   part<HTMLFormElement>('presetForm').reset();
   await change((settings) => ({ ...settings, presets: [...settings.presets, preset] }));
 }
 
-async function importFile(): Promise<void> {
-  const written = await part('import').files?.[0]?.text();
+/** Hands the text of the chosen file on, and shows why when it is not the file expected. */
+async function importFile(id: string, use: (written: string) => Promise<void>): Promise<void> {
+  const written = await part(id).files?.[0]?.text();
   if (written === undefined) return;
   try {
-    await changeProfile((profile) => importAnswers(profile, written));
+    await use(written);
     say('imported');
   } catch (error) {
     part('message').textContent = String(error);
@@ -133,6 +133,19 @@ async function saveRun(): Promise<void> {
   const dailyLimit = Math.max(1, Math.floor(Number(part('limit').value) || 1));
   const reviewBeforeSend = part('review').checked;
   await change((settings) => ({ ...settings, dailyLimit, reviewBeforeSend }));
+  say('saved');
+}
+
+async function useAuthor(written: string): Promise<void> {
+  await store.write('author', importAuthor(written));
+  await draw();
+}
+
+async function saveAuthor(): Promise<void> {
+  const facts = part<HTMLTextAreaElement>('facts').value.trim();
+  const names = part<HTMLTextAreaElement>('neverMention').value.split('\n');
+  const neverMention = names.map((name) => name.trim()).filter(Boolean);
+  await store.write('author', { ...(await store.read('author')), facts, neverMention });
   say('saved');
 }
 
@@ -163,5 +176,13 @@ onSubmit('presetForm', addPreset);
 onSubmit('profileForm', saveProfile);
 onSubmit('runForm', saveRun);
 onSubmit('orbitForm', saveOrbit);
-part('import').addEventListener('change', () => void importFile());
+onSubmit('authorForm', saveAuthor);
+part('import').addEventListener(
+  'change',
+  () =>
+    void importFile('import', (written) =>
+      changeProfile((profile) => importAnswers(profile, written)),
+    ),
+);
+part('importAuthor').addEventListener('change', () => void importFile('importAuthor', useAuthor));
 void draw();

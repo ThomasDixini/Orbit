@@ -1,16 +1,24 @@
 import { ChromeStore } from './adapters/chrome/chrome-store';
 import { wasReplaced } from './adapters/chrome/extension-life';
 import { StoredJournal } from './adapters/chrome/stored-journal';
+import { LinkedInFeed } from './adapters/linkedin/linkedin-feed';
 import { LinkedInForm } from './adapters/linkedin/linkedin-form';
 import { LinkedInJobList } from './adapters/linkedin/linkedin-job-list';
+import { LinkedInPostWindow } from './adapters/linkedin/linkedin-post-window';
 import { ApplyToJob } from './application/apply-to-job';
 import { ApplyToList } from './application/apply-to-list';
+import { PostWriter, Written } from './application/post-ports';
+import { PublishPost } from './application/publish-post';
+import { PostDrafts, PostIdea, withPublished } from './domain/post';
 import { ExtensionMessage } from './messages';
 import { Panel } from './ui/panel';
+import { PostStudio } from './ui/post-studio';
 import { Session } from './ui/session';
 import { text } from './ui/texts';
 
 const JOB_SEARCH = /^\/jobs\/(search|collections)/;
+// The page of one post is under /feed/ too, and LinkedIn's post window has an address of its own.
+const FEED = /^\/(feed(?!\/update)|sharing)(\/|$)/;
 const PLACE_CHECK_MS = 300;
 
 const store = new ChromeStore();
@@ -28,7 +36,7 @@ async function start(presetId: string): Promise<void> {
   try {
     await run(presetId);
   } catch (error) {
-    panel.say(wasReplaced() ? RELOAD_PAGE : text('failed', messageOf(error)));
+    panel.say(explain(error));
   }
   session = undefined;
   panel.running(false);
@@ -51,8 +59,9 @@ async function run(presetId: string): Promise<void> {
   panel.finish(await list.execute({ ...settings, preset }));
 }
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+function explain(error: unknown): string {
+  if (wasReplaced()) return RELOAD_PAGE;
+  return text('failed', error instanceof Error ? error.message : String(error));
 }
 
 async function openOptions(): Promise<void> {
@@ -75,6 +84,21 @@ const panel = new Panel({
   openOptions: () => void openOptions(),
 });
 
+const writer: PostWriter = {
+  write: (brief) => tell({ kind: 'writePost', brief }) as Promise<Written<PostDrafts>>,
+  suggest: () => tell({ kind: 'suggestPosts' }) as Promise<Written<readonly PostIdea[]>>,
+};
+
+const studio = new PostStudio({
+  writer,
+  publisher: new PublishPost(new LinkedInPostWindow(), async (written) =>
+    store.write('author', withPublished(await store.read('author'), written)),
+  ),
+  picker: new LinkedInFeed(),
+  openOptions: () => void openOptions(),
+  explain,
+});
+
 async function offerPresets(): Promise<void> {
   if (session === undefined) panel.offer((await store.read('settings')).presets);
 }
@@ -82,6 +106,7 @@ async function offerPresets(): Promise<void> {
 /** In the job search, and during a run wherever it goes: the open form has an address outside the search. */
 function showWhereUseful(): void {
   panel.show(session !== undefined || JOB_SEARCH.test(location.pathname));
+  studio.panel.show(FEED.test(location.pathname));
 }
 
 chrome.storage.onChanged.addListener((changes) => {
