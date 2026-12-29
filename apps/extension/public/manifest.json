@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_name__",
+  "description": "__MSG_description__",
+  "version": "0.1.0",
+  "default_locale": "en",
+  "permissions": ["storage"],
+  "host_permissions": ["http://localhost/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "__MSG_name__" },
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "content_scripts": [
+    { "matches": ["https://www.linkedin.com/*"], "js": ["content.js"] },
+    {
+      "matches": ["https://www.linkedin.com/*"],
+      "js": ["page-world.js"],
+      "world": "MAIN",
+      "run_at": "document_start"
+    }
+  ]
+}

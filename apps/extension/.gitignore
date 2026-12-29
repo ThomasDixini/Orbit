@@ -1,0 +1,8 @@
+/dist
+/node_modules
+/coverage
+/test-results
+/playwright-report
+# Made by the browser when it packs dist: the .pem is a private key.
+*.crx
+*.pem

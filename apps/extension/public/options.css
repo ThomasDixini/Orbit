@@ -1,0 +1,95 @@
+:root {
+  color-scheme: dark;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+  background: #0e1116;
+  color: #eef2f7;
+}
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 16px 64px;
+}
+section {
+  margin: 20px 0;
+  padding: 18px;
+  border-radius: 12px;
+  background: #171c24;
+}
+h2 {
+  margin: 0 0 8px;
+  font-size: 17px;
+}
+p {
+  margin: 0 0 12px;
+  color: #b8c2d0;
+}
+#message {
+  min-height: 1.5em;
+  color: #38bdf8;
+}
+form {
+  display: grid;
+  gap: 12px;
+}
+label + form,
+form + details {
+  margin-top: 16px;
+}
+label {
+  display: grid;
+  gap: 4px;
+}
+label.tick {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+input:not([type='checkbox']),
+textarea,
+button {
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border: 1px solid #3a4454;
+  border-radius: 8px;
+  background: #1e242e;
+  color: inherit;
+  font: inherit;
+}
+button {
+  justify-self: start;
+  cursor: pointer;
+}
+::file-selector-button {
+  margin-right: 10px;
+  padding: 5px 10px;
+  border: 1px solid #3a4454;
+  border-radius: 6px;
+  background: #2a3340;
+  color: #eef2f7;
+  font: inherit;
+  cursor: pointer;
+}
+form > button {
+  background: #38bdf8;
+  color: #06202e;
+  font-weight: 600;
+}
+ul {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 0;
+  border-top: 1px solid #262e3a;
+}
+li > span {
+  flex: 1 1 260px;
+  overflow-wrap: anywhere;
+}

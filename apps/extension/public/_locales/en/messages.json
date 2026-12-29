@@ -1,0 +1,173 @@
+{
+  "name": {
+    "message": "Orbit: job applications"
+  },
+  "description": {
+    "message": "Applies to the LinkedIn jobs you filtered, with the resume and answers you set up."
+  },
+  "openOptions": {
+    "message": "Presets"
+  },
+  "start": {
+    "message": "Start"
+  },
+  "stop": {
+    "message": "Stop"
+  },
+  "send": {
+    "message": "Send"
+  },
+  "skip": {
+    "message": "Skip"
+  },
+  "ready": {
+    "message": "Filter the jobs with Easy Apply on, pick a preset and start."
+  },
+  "noPresets": {
+    "message": "Create a preset first, with a name and a resume."
+  },
+  "applying": {
+    "message": "Applying to the jobs of this list..."
+  },
+  "reloadPage": {
+    "message": "The extension was updated. Reload this page and start again."
+  },
+  "stopping": {
+    "message": "Stopping..."
+  },
+  "reviewIt": {
+    "message": "Check the form of \"$1\" at $2 and choose."
+  },
+  "summary": {
+    "message": "Sent: $1. Skipped: $2."
+  },
+  "failed": {
+    "message": "The run stopped on an error: $1"
+  },
+  "sent": {
+    "message": "sent"
+  },
+  "unconfirmed": {
+    "message": "sent, but LinkedIn did not confirm. Check it by hand"
+  },
+  "stopped": {
+    "message": "stopped"
+  },
+  "newQuestions": {
+    "message": "new question"
+  },
+  "answerRefused": {
+    "message": "LinkedIn refused"
+  },
+  "formDidNotOpen": {
+    "message": "the form did not open"
+  },
+  "declined": {
+    "message": "skipped by you"
+  },
+  "formDidNotEnd": {
+    "message": "the form could not be finished"
+  },
+  "listEnded": {
+    "message": "The list ended."
+  },
+  "dailyLimit": {
+    "message": "Today's limit was reached."
+  },
+  "stoppedByUser": {
+    "message": "You stopped it."
+  },
+  "tooManyFailures": {
+    "message": "Three forms in a row did not open: LinkedIn may have reached its own limit for today."
+  },
+  "presetsTitle": {
+    "message": "Presets"
+  },
+  "presetsHelp": {
+    "message": "One for each kind of job, each with its own resume."
+  },
+  "presetName": {
+    "message": "Name"
+  },
+  "presetResume": {
+    "message": "Resume (PDF, up to 2 MB)"
+  },
+  "add": {
+    "message": "Add"
+  },
+  "remove": {
+    "message": "Remove"
+  },
+  "save": {
+    "message": "Save"
+  },
+  "dismiss": {
+    "message": "Dismiss"
+  },
+  "presetIncomplete": {
+    "message": "Give the preset a name and a PDF."
+  },
+  "newTitle": {
+    "message": "New questions"
+  },
+  "newHelp": {
+    "message": "The jobs that asked these were skipped. Answer once and they go out in the next run."
+  },
+  "profileTitle": {
+    "message": "Your answers"
+  },
+  "import": {
+    "message": "Import the agents' application-answers.json"
+  },
+  "imported": {
+    "message": "Answers imported."
+  },
+  "city": {
+    "message": "City"
+  },
+  "clt": {
+    "message": "Monthly pay, CLT (R$$)"
+  },
+  "pj": {
+    "message": "Monthly pay, PJ (R$$)"
+  },
+  "unknownContract": {
+    "message": "Monthly pay when the contract is not stated (R$$)"
+  },
+  "years": {
+    "message": "Years of experience, one per line: C# = 4"
+  },
+  "answersTitle": {
+    "message": "Saved answers"
+  },
+  "runTitle": {
+    "message": "Run"
+  },
+  "limit": {
+    "message": "Applications a day, at most"
+  },
+  "review": {
+    "message": "Let me check each application before it is sent"
+  },
+  "orbitHelp": {
+    "message": "Each application sent is recorded in Orbit. Create the token in Orbit, in the top menu, under Access tokens."
+  },
+  "address": {
+    "message": "Address"
+  },
+  "token": {
+    "message": "Token"
+  },
+  "noToken": {
+    "message": "No token yet"
+  },
+  "tokenSaved": {
+    "message": "A token is saved"
+  },
+  "saved": {
+    "message": "Saved."
+  },
+  "waiting": {
+    "message": "Saved, but Orbit did not answer: $1 applications are waiting."
+  }
+}
