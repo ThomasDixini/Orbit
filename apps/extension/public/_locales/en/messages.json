@@ -1,9 +1,9 @@
 {
   "name": {
-    "message": "Orbit: job applications"
+    "message": "Orbit: LinkedIn"
   },
   "description": {
-    "message": "Applies to the LinkedIn jobs you filtered, with the resume and answers you set up."
+    "message": "Applies to the LinkedIn jobs you filtered, and writes and publishes your posts."
   },
   "openOptions": {
     "message": "Presets"
@@ -120,7 +120,7 @@
     "message": "Import the agents' application-answers.json"
   },
   "imported": {
-    "message": "Answers imported."
+    "message": "Imported."
   },
   "city": {
     "message": "City"
@@ -169,5 +169,182 @@
   },
   "waiting": {
     "message": "Saved, but Orbit did not answer: $1 applications are waiting."
+  },
+  "writePost": {
+    "message": "Write a post"
+  },
+  "aboutMe": {
+    "message": "About me"
+  },
+  "close": {
+    "message": "Close"
+  },
+  "subject": {
+    "message": "What is it about? One line is enough; a link of a news page works too."
+  },
+  "style_behindTheScenes": {
+    "message": "Behind the scenes"
+  },
+  "style_news": {
+    "message": "News with my view"
+  },
+  "style_list": {
+    "message": "List"
+  },
+  "write": {
+    "message": "Write"
+  },
+  "suggest": {
+    "message": "Give me ideas"
+  },
+  "pick": {
+    "message": "Use a post of the feed"
+  },
+  "reactingTo": {
+    "message": "About: \"$1...\""
+  },
+  "reactSubject": {
+    "message": "My view on this post"
+  },
+  "postText": {
+    "message": "Text of the post"
+  },
+  "image": {
+    "message": "Image"
+  },
+  "imageNone": {
+    "message": "None"
+  },
+  "imageCard": {
+    "message": "Card with the main points"
+  },
+  "imageFile": {
+    "message": "A file of mine"
+  },
+  "chooseImage": {
+    "message": "Choose the image"
+  },
+  "later": {
+    "message": "Publish later"
+  },
+  "when": {
+    "message": "Day and time"
+  },
+  "publish": {
+    "message": "Publish"
+  },
+  "schedule": {
+    "message": "Schedule"
+  },
+  "fill": {
+    "message": "Only fill the window"
+  },
+  "noSubject": {
+    "message": "Write what the post is about first."
+  },
+  "writing": {
+    "message": "Writing three versions. It takes about 25 seconds..."
+  },
+  "written": {
+    "message": "Choose a version, change what you want and publish."
+  },
+  "writtenWithQuestions": {
+    "message": "Choose a version. To make it better, answer the questions below in the subject and write again."
+  },
+  "suggesting": {
+    "message": "Looking for today's subjects. It takes about 40 seconds..."
+  },
+  "suggested": {
+    "message": "Choose an idea; you can change it before writing."
+  },
+  "picking": {
+    "message": "Click the post you want to talk about, or press Esc."
+  },
+  "picked": {
+    "message": "Now say what you think of it and write."
+  },
+  "pickedNone": {
+    "message": "No post was chosen."
+  },
+  "publishing": {
+    "message": "Filling LinkedIn's window..."
+  },
+  "post_published": {
+    "message": "Published."
+  },
+  "post_scheduled": {
+    "message": "Scheduled."
+  },
+  "post_filled": {
+    "message": "LinkedIn's window is filled. Check it and publish there."
+  },
+  "post_unconfirmed": {
+    "message": "LinkedIn did not confirm. Look at your profile before trying again."
+  },
+  "stuck_open": {
+    "message": "LinkedIn's post window did not open. Close any open window and try again."
+  },
+  "stuck_write": {
+    "message": "LinkedIn did not take the text. Nothing was published."
+  },
+  "stuck_attach": {
+    "message": "The image did not attach. Nothing was published: add it by hand or close the window."
+  },
+  "stuck_schedule": {
+    "message": "LinkedIn did not take this day and time. Nothing was published."
+  },
+  "badLength": {
+    "message": "The text must have 1 to 3000 characters."
+  },
+  "badMoment": {
+    "message": "Choose a day and time in the future."
+  },
+  "noImage": {
+    "message": "Choose the image first."
+  },
+  "writer_unreachable": {
+    "message": "Orbit did not answer. Check that it is open and try again."
+  },
+  "writer_badToken": {
+    "message": "Orbit refused the token. Check it in the presets."
+  },
+  "writer_outdated": {
+    "message": "This Orbit does not write posts yet. Update it."
+  },
+  "writer_busy": {
+    "message": "Orbit is still writing other texts. Wait for them to end."
+  },
+  "writer_refused": {
+    "message": "Orbit refused the request: $1"
+  },
+  "writer_notInstalled": {
+    "message": "Claude Code was not found on this computer."
+  },
+  "writer_signedOut": {
+    "message": "Claude Code is signed out. Open a terminal, run claude and sign in."
+  },
+  "writer_tookTooLong": {
+    "message": "Claude took too long. Try again."
+  },
+  "writer_nothingUsable": {
+    "message": "No version was usable. Tell more in the subject and try again."
+  },
+  "writer_failed": {
+    "message": "It was not possible to write: $1"
+  },
+  "authorTitle": {
+    "message": "Posts"
+  },
+  "authorHelp": {
+    "message": "The posts say about you only what is written here or in the subject."
+  },
+  "importAuthor": {
+    "message": "Import from a file"
+  },
+  "facts": {
+    "message": "What is true about you: experience, projects, results"
+  },
+  "neverMention": {
+    "message": "Names that never go in a post, one per line"
   }
 }

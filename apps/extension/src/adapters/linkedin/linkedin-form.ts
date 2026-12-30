@@ -5,7 +5,7 @@ import { Question } from '../../domain/question';
 import { plain } from '../../domain/text';
 import { all, buttonNamed, sleep, textOf, waitFor, writeValue } from './dom';
 import { optionText, radiosNamed, readQuestions, readRefusals, RESUMES } from './form-reader';
-import { offerResume } from './resume-handoff';
+import { offerFile } from './file-handoff';
 
 const APPLY_BUTTON =
   'button[aria-label*="candidatura simplificada" i],button[aria-label*="easy apply" i]';
@@ -162,7 +162,7 @@ export class LinkedInForm implements ApplicationForm {
   }
 
   private upload(resume: Resume): void {
-    offerResume(resume);
+    offerFile({ ...resume, type: 'application/pdf' });
     buttonNamed(this.requireDialog(), UPLOAD)?.click();
   }
 

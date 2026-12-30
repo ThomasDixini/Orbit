@@ -1,9 +1,9 @@
 {
   "name": {
-    "message": "Orbit: candidaturas"
+    "message": "Orbit: LinkedIn"
   },
   "description": {
-    "message": "Se candidata às vagas que você filtrou no LinkedIn, com o currículo e as respostas que você definiu."
+    "message": "Se candidata às vagas que você filtrou no LinkedIn, e escreve e publica os seus posts."
   },
   "openOptions": {
     "message": "Predefinições"
@@ -120,7 +120,7 @@
     "message": "Importar o application-answers.json dos agentes"
   },
   "imported": {
-    "message": "Respostas importadas."
+    "message": "Importado."
   },
   "city": {
     "message": "Cidade"
@@ -169,5 +169,182 @@
   },
   "waiting": {
     "message": "Salvo, mas o Orbit não respondeu: $1 candidaturas estão esperando."
+  },
+  "writePost": {
+    "message": "Escrever post"
+  },
+  "aboutMe": {
+    "message": "Sobre mim"
+  },
+  "close": {
+    "message": "Fechar"
+  },
+  "subject": {
+    "message": "Sobre o que é? Uma linha basta; também vale o link de uma notícia."
+  },
+  "style_behindTheScenes": {
+    "message": "Bastidor"
+  },
+  "style_news": {
+    "message": "Notícia com opinião"
+  },
+  "style_list": {
+    "message": "Lista"
+  },
+  "write": {
+    "message": "Escrever"
+  },
+  "suggest": {
+    "message": "Me dê ideias"
+  },
+  "pick": {
+    "message": "Usar um post do feed"
+  },
+  "reactingTo": {
+    "message": "Sobre: \"$1...\""
+  },
+  "reactSubject": {
+    "message": "Minha opinião sobre este post"
+  },
+  "postText": {
+    "message": "Texto do post"
+  },
+  "image": {
+    "message": "Imagem"
+  },
+  "imageNone": {
+    "message": "Nenhuma"
+  },
+  "imageCard": {
+    "message": "Cartão com os pontos principais"
+  },
+  "imageFile": {
+    "message": "Um arquivo meu"
+  },
+  "chooseImage": {
+    "message": "Escolha a imagem"
+  },
+  "later": {
+    "message": "Publicar depois"
+  },
+  "when": {
+    "message": "Dia e hora"
+  },
+  "publish": {
+    "message": "Publicar"
+  },
+  "schedule": {
+    "message": "Agendar"
+  },
+  "fill": {
+    "message": "Só preencher a janela"
+  },
+  "noSubject": {
+    "message": "Primeiro escreva sobre o que é o post."
+  },
+  "writing": {
+    "message": "Escrevendo três versões. Leva uns 25 segundos..."
+  },
+  "written": {
+    "message": "Escolha uma versão, mude o que quiser e publique."
+  },
+  "writtenWithQuestions": {
+    "message": "Escolha uma versão. Para melhorar, responda às perguntas abaixo no assunto e escreva de novo."
+  },
+  "suggesting": {
+    "message": "Procurando os assuntos de hoje. Leva uns 40 segundos..."
+  },
+  "suggested": {
+    "message": "Escolha uma ideia; dá para mudar antes de escrever."
+  },
+  "picking": {
+    "message": "Clique no post de que você quer falar, ou aperte Esc."
+  },
+  "picked": {
+    "message": "Agora diga o que você acha dele e escreva."
+  },
+  "pickedNone": {
+    "message": "Nenhum post foi escolhido."
+  },
+  "publishing": {
+    "message": "Preenchendo a janela do LinkedIn..."
+  },
+  "post_published": {
+    "message": "Publicado."
+  },
+  "post_scheduled": {
+    "message": "Agendado."
+  },
+  "post_filled": {
+    "message": "A janela do LinkedIn está preenchida. Confira e publique por ela."
+  },
+  "post_unconfirmed": {
+    "message": "O LinkedIn não confirmou. Olhe o seu perfil antes de tentar de novo."
+  },
+  "stuck_open": {
+    "message": "A janela de post do LinkedIn não abriu. Feche o que estiver aberto e tente de novo."
+  },
+  "stuck_write": {
+    "message": "O LinkedIn não aceitou o texto. Nada foi publicado."
+  },
+  "stuck_attach": {
+    "message": "A imagem não entrou. Nada foi publicado: coloque à mão ou feche a janela."
+  },
+  "stuck_schedule": {
+    "message": "O LinkedIn não aceitou esse dia e hora. Nada foi publicado."
+  },
+  "badLength": {
+    "message": "O texto precisa ter de 1 a 3000 caracteres."
+  },
+  "badMoment": {
+    "message": "Escolha um dia e hora no futuro."
+  },
+  "noImage": {
+    "message": "Primeiro escolha a imagem."
+  },
+  "writer_unreachable": {
+    "message": "O Orbit não respondeu. Confira se ele está aberto e tente de novo."
+  },
+  "writer_badToken": {
+    "message": "O Orbit recusou o token. Confira nas predefinições."
+  },
+  "writer_outdated": {
+    "message": "O Orbit instalado ainda não escreve posts. Atualize o Orbit."
+  },
+  "writer_busy": {
+    "message": "O Orbit ainda está escrevendo outros textos. Espere terminarem."
+  },
+  "writer_refused": {
+    "message": "O Orbit recusou o pedido: $1"
+  },
+  "writer_notInstalled": {
+    "message": "O Claude Code não foi encontrado neste computador."
+  },
+  "writer_signedOut": {
+    "message": "O Claude Code está sem login. Abra um terminal, rode claude e entre na conta."
+  },
+  "writer_tookTooLong": {
+    "message": "O Claude demorou demais. Tente de novo."
+  },
+  "writer_nothingUsable": {
+    "message": "Nenhuma versão serviu. Conte mais no assunto e tente de novo."
+  },
+  "writer_failed": {
+    "message": "Não deu para escrever: $1"
+  },
+  "authorTitle": {
+    "message": "Posts"
+  },
+  "authorHelp": {
+    "message": "Os posts só dizem sobre você o que estiver escrito aqui ou no assunto."
+  },
+  "importAuthor": {
+    "message": "Importar de um arquivo"
+  },
+  "facts": {
+    "message": "O que é verdade sobre você: experiência, projetos, resultados"
+  },
+  "neverMention": {
+    "message": "Nomes que nunca entram em um post, um por linha"
   }
 }

@@ -1,12 +1,7 @@
 import { OrbitJobs, SentApplication } from '../../application/record-applications';
+import { callOrbit, OrbitAccess } from './orbit-api';
 
 const MAX_NAME_LENGTH = 80;
-
-/** Where Orbit runs and the token the user created in it. */
-export interface OrbitAccess {
-  readonly address: string;
-  readonly token: string;
-}
 
 interface OrbitJob {
   readonly id: string;
@@ -31,12 +26,7 @@ export class HttpOrbitJobs implements OrbitJobs {
   }
 
   private async call(method: string, path: string, body?: object): Promise<Response> {
-    const { address, token } = await this.access();
-    const response = await fetch(`${address.replace(/\/$/, '')}/api/jobs${path}`, {
-      method,
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      body: body && JSON.stringify(body),
-    });
+    const response = await callOrbit(await this.access(), method, `/jobs${path}`, body);
     if (response.ok) return response;
     throw new Error(`Expected Orbit to accept ${method} /jobs${path}, received ${response.status}`);
   }

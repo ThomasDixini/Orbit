@@ -9,8 +9,8 @@ import { describeFailure } from '../../core/notices/notice-error-handler';
 import { UserNotices } from '../../core/notices/user-notices';
 
 /**
- * A header menu to create and revoke personal access tokens, which let a program such as an AI agent use
- * the job tracker for the user. A new token's secret is shown once, right after it is created.
+ * A header menu to create and revoke personal access tokens, which let a program such as the browser extension
+ * use the job tracker and the post writer for the user. A new token's secret is shown once, right after it is created.
  */
 @Component({
   selector: 'app-access-token-menu',

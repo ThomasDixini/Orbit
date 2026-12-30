@@ -88,6 +88,24 @@ describe('options page', () => {
     );
   });
 
+  it('imports who signs the posts and lets the user change it', async () => {
+    const file = '{"facts":"Backend.","neverMention":["Acme"],"recentPosts":["Deadlock"]}';
+    choose('importAuthor', new File([file], 'author.json'));
+    await vi.waitFor(() => expect(part('message').textContent).toBe('imported'));
+    expect([part('facts').value, part('neverMention').value]).toEqual(['Backend.', 'Acme']);
+
+    part('neverMention').value = 'Acme\n\n Globex ';
+    submit('authorForm');
+
+    await vi.waitFor(() =>
+      expect(browser.kept['author']).toEqual({
+        facts: 'Backend.',
+        neverMention: ['Acme', 'Globex'],
+        recentPosts: ['Deadlock'],
+      }),
+    );
+  });
+
   it('keeps the token out of the page and says how many applications wait for Orbit', async () => {
     browser.reply = 2;
     part('token').value = 'test-token';

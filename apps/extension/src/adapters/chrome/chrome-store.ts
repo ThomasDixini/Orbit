@@ -1,7 +1,8 @@
 import { PendingApplications, SentApplication } from '../../application/record-applications';
 import { EMPTY_PROFILE, Preset, Profile } from '../../domain/profile';
+import { PostAuthor, UNKNOWN_AUTHOR } from '../../domain/post';
 import { LogEntry } from '../../domain/run-log';
-import { OrbitAccess } from '../orbit/http-orbit-jobs';
+import { OrbitAccess } from '../orbit/orbit-api';
 
 /** What the user sets up once. */
 export interface Settings {
@@ -15,6 +16,7 @@ export interface Settings {
 interface Stored {
   settings: Settings;
   orbit: OrbitAccess;
+  author: PostAuthor;
   log: readonly LogEntry[];
   newQuestions: readonly string[];
   pending: readonly SentApplication[];
@@ -23,6 +25,7 @@ interface Stored {
 const DEFAULTS: Stored = {
   settings: { profile: EMPTY_PROFILE, presets: [], dailyLimit: 30, reviewBeforeSend: false },
   orbit: { address: 'http://localhost:5050', token: '' },
+  author: UNKNOWN_AUTHOR,
   log: [],
   newQuestions: [],
   pending: [],

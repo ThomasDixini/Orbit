@@ -63,6 +63,25 @@
       </section>
 
       <section>
+        <h2 data-text="authorTitle"></h2>
+        <p data-text="authorHelp"></p>
+        <label
+          ><span data-text="importAuthor"></span
+          ><input id="importAuthor" type="file" accept="application/json"
+        /></label>
+        <form id="authorForm">
+          <label
+            ><span data-text="facts"></span
+            ><textarea id="facts" rows="10" maxlength="20000"></textarea>
+          </label>
+          <label
+            ><span data-text="neverMention"></span><textarea id="neverMention" rows="3"></textarea>
+          </label>
+          <button data-text="save"></button>
+        </form>
+      </section>
+
+      <section>
         <h2>Orbit</h2>
         <p data-text="orbitHelp"></p>
         <form id="orbitForm">
