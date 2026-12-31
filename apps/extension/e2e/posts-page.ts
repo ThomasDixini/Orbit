@@ -16,8 +16,8 @@ function drawJob(id: string): void {
   }, 20);
 }
 
-function drawPosts(): void {
-  new FakeLinkedInPosts([
+function drawPosts(): FakeLinkedInPosts {
+  return new FakeLinkedInPosts([
     [
       { author: 'Bia', text: 'Vaga na InHire', links: ['https://acme.inhire.app/vagas/1/dev'] },
       { author: 'Caio', text: 'Vem para a Acme!', card: ACME },
