@@ -62,9 +62,11 @@ describe('DrawnList', () => {
     document.body.innerHTML = '<input><div id="menu"></div>';
     const field = document.querySelector('input')!;
     const draw = () => {
-      document.querySelector('#menu')!.innerHTML =
-        `<div class="option">${field.value}, São Paulo, BRA</div>`;
-      document.querySelector('.option')!.addEventListener('mousedown', () => picked.push('city'));
+      const option = document.createElement('div');
+      option.className = 'option';
+      option.textContent = `${field.value}, São Paulo, BRA`;
+      option.addEventListener('mousedown', () => picked.push('city'));
+      document.querySelector('#menu')!.replaceChildren(option);
     };
     field.addEventListener('keydown', () => setTimeout(draw, 20));
 
