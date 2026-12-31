@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  FakeApplier,
   FakeApproval,
   FakeControl,
   FakeForm,
@@ -10,13 +11,16 @@ import {
   PRESET,
   PROFILE,
 } from '../testing/fakes';
+import { Outcome, skipped } from '../domain/outcome';
+import { ApplyAnywhere } from './apply-on-site';
 import { ApplyToJob } from './apply-to-job';
 import { ApplyToList } from './apply-to-list';
 
 function run(form: FakeForm, journal = new FakeJournal(), control = new FakeControl()) {
   const jobs = new FakeJobList(['1', '2', '3', '4'].map(jobCard));
   const applyToJob = new ApplyToJob(form, new FakeApproval(), control);
-  const list = new ApplyToList(jobs, applyToJob, journal, control);
+  const applier = new ApplyAnywhere(applyToJob, new FakeApplier());
+  const list = new ApplyToList(jobs, applier, journal, control);
   return list.execute({ preset: PRESET, profile: PROFILE, dailyLimit: 10 });
 }
 
@@ -41,7 +45,7 @@ describe('ApplyToList', () => {
 
   it('stops at a send the site did not confirm, so nothing goes out twice', async () => {
     const form = sending();
-    form.confirms = false;
+    form.endings = [{ kind: 'unconfirmed' }];
 
     expect(await run(form)).toMatchObject({ sent: 0, stoppedBy: 'unconfirmed' });
     expect(form.sends).toBe(1);
@@ -49,7 +53,7 @@ describe('ApplyToList', () => {
 
   it('stops when three forms in a row do not open', async () => {
     const form = sending();
-    form.opens = false;
+    form.obstacle = 'formDidNotOpen';
 
     expect(await run(form)).toMatchObject({ skipped: 3, stoppedBy: 'tooManyFailures' });
   });
@@ -62,6 +66,39 @@ describe('ApplyToList', () => {
     expect(await run(form, new FakeJournal(), control)).toMatchObject({
       sent: 1,
       stoppedBy: 'stoppedByUser',
+    });
+  });
+
+  describe('on the sites of the companies', () => {
+    async function runOutside(outcome: Outcome, address = 'https://jobs.lever.co/acme/1') {
+      const control = new FakeControl();
+      const jobs = new FakeJobList(['1', '2', '3', '4'].map((id) => ({ ...jobCard(id), address })));
+      const list = new ApplyToList(jobs, new FakeApplier(outcome), new FakeJournal(), control);
+      const summary = await list.execute({ preset: PRESET, profile: PROFILE, dailyLimit: 10 });
+      return { summary, pauses: control.pauses };
+    }
+
+    it.each([[{ kind: 'unconfirmed' } as const], [skipped('formDidNotOpen')]])(
+      'goes on to the next job after %o',
+      async (outcome) => {
+        expect((await runOutside(outcome)).summary.stoppedBy).toBe('listEnded');
+      },
+    );
+
+    it.each(['unsupportedSite', 'severalJobs', 'byEmail', 'elsewhere'] as const)(
+      'does not rest after %s, which it does not even open',
+      async (reason) => {
+        expect((await runOutside(skipped(reason))).pauses).toBe(0);
+      },
+    );
+
+    it.each([
+      [{ kind: 'unconfirmed' } as const, 'unconfirmed'],
+      [skipped('formDidNotOpen'), 'tooManyFailures'],
+    ])('stops after %o on the LinkedIn page of a job, as in the search', async (outcome, stop) => {
+      const onLinkedIn = 'https://www.linkedin.com/jobs/view/1/';
+
+      expect((await runOutside(outcome, onLinkedIn)).summary.stoppedBy).toBe(stop);
     });
   });
 

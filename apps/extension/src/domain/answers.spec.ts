@@ -70,6 +70,55 @@ describe('answerFor', () => {
   });
 });
 
+describe('answerFor, on the site of a company', () => {
+  const pick = (label: string, options: readonly string[], required = true) =>
+    answerFor(question({ kind: 'choice', label, options, required }), PROFILE);
+  const consent = (label: string, required = true, profile = PROFILE) =>
+    answerFor(question({ kind: 'checkbox', label, required }), profile);
+
+  it('gives the contact of the user', () => {
+    expect(text('Seu melhor email')).toBe('ana@example.com');
+  });
+
+  it('searches the city with its state', () => {
+    expect(answerFor(question({ kind: 'search', label: 'Location (City)' }), PROFILE)).toBe(
+      'Lima, SP',
+    );
+    expect(answerFor(question({ kind: 'search', label: 'Escola' }), PROFILE)).toBeUndefined();
+  });
+
+  it('picks the country and the city in their lists', () => {
+    expect(pick('País de origem', ['Peru (PE)', 'Brasil (BR)'])).toBe('Brasil (BR)');
+    expect(pick('Cidade', ['Limeira - SP', 'Lima - SP'])).toBe('Lima - SP');
+  });
+
+  it('gives several saved answers to a question that takes them, all or none', () => {
+    const saved = { question: 'Idiomas', answer: 'inglês; Espanhol' };
+    const asked = question({ kind: 'choices', label: 'Idiomas', options: ['Inglês', 'Espanhol'] });
+    const profile = withAnswer(PROFILE, saved);
+
+    expect(answerFor(asked, profile)).toBe('Inglês; Espanhol');
+    expect(answerFor({ ...asked, options: ['Inglês'] }, profile)).toBeUndefined();
+  });
+
+  it('prefers not to answer who the user is, and only where an answer is needed', () => {
+    const options = ['Mulher', 'Prefiro não responder'];
+
+    expect(pick('Qual é a sua identidade de gênero?', options)).toBe('Prefiro não responder');
+    expect(pick('Qual é a sua identidade de gênero?', options, false)).toBeUndefined();
+    expect(pick('Você é uma pessoa com deficiência?', ['Sim', 'Não'])).toBeUndefined();
+  });
+
+  it('accepts the privacy terms of an application only when the user said so', () => {
+    const terms = 'Li e aceito a política de privacidade';
+
+    expect(consent(terms)).toBe('yes');
+    expect(consent(terms, true, { ...PROFILE, acceptsPrivacyTerms: false })).toBeUndefined();
+    expect(consent(terms, false)).toBeUndefined();
+    expect(consent('Aceito a política de privacidade e receber marketing')).toBeUndefined();
+  });
+});
+
 describe('withAnswer', () => {
   it('replaces the earlier answer to the same question', () => {
     const changed = withAnswer(PROFILE, { question: 'Aceita viajar?', answer: 'Não' });

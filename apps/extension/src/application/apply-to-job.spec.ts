@@ -85,7 +85,7 @@ describe('ApplyToJob', () => {
 
   it('tells a send the site did not confirm apart', async () => {
     const form = new FakeForm([formPage({ action: 'send' })]);
-    form.confirms = false;
+    form.endings = [{ kind: 'unconfirmed' }];
 
     expect(await run(form)).toEqual({ kind: 'unconfirmed' });
   });
@@ -99,6 +99,34 @@ describe('ApplyToJob', () => {
     expect(form.sends).toBe(0);
   });
 
+  it('reads the page again for the questions an answer brings up, and gives each answer once', async () => {
+    const [country, city] = [question({ id: 'a' }), question({ id: 'b', label: 'Cidade' })];
+    const form = new FakeForm([formPage({ questions: [country], action: 'send' })]);
+    form.adds = [city];
+
+    expect(await run(form)).toEqual({ kind: 'sent' });
+    expect(form.answered).toEqual(['Aceita viajar? Sim, sem problema', 'Cidade Lima']);
+  });
+
+  it('answers what the site asks after the send', async () => {
+    const form = new FakeForm([
+      formPage({ action: 'send' }),
+      formPage({ questions: [question()], action: 'send' }),
+    ]);
+    form.endings = [undefined, { kind: 'sent' }];
+
+    expect(await run(form)).toEqual({ kind: 'sent' });
+    expect([form.sends, form.answered.length]).toEqual([2, 1]);
+  });
+
+  it('never takes a job for skipped once the site has the application', async () => {
+    const extra = formPage({ questions: [question({ label: 'Usa Go?' })], action: 'send' });
+    const form = new FakeForm([formPage({ action: 'send' }), extra]);
+    form.endings = [undefined];
+
+    expect(await run(form)).toEqual({ kind: 'unconfirmed' });
+  });
+
   it('gives up on a form that never ends or has no way on', async () => {
     expect(await run(new FakeForm([formPage()]))).toMatchObject({ reason: 'formDidNotEnd' });
     expect(await run(new FakeForm([formPage({ action: 'none' })]))).toMatchObject({
@@ -106,10 +134,10 @@ describe('ApplyToJob', () => {
     });
   });
 
-  it('says when the form did not open', async () => {
+  it('says why the form did not open', async () => {
     const form = new FakeForm([formPage()]);
-    form.opens = false;
+    form.obstacle = 'signIn';
 
-    expect(await run(form)).toMatchObject({ reason: 'formDidNotOpen' });
+    expect(await run(form)).toMatchObject({ reason: 'signIn' });
   });
 });

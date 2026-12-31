@@ -1,4 +1,4 @@
-import { all, waitFor, writeValue } from './dom';
+import { all, waitFor, writeValue } from '../page/dom';
 
 const DATE_FIELD = '[data-testid="date-picker-input"]';
 const TIME_FIELD = '[data-testid="time-picker-input"]';

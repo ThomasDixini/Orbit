@@ -5,6 +5,8 @@ export interface SentApplication {
   readonly company: string;
   readonly place: string;
   readonly resumeName: string;
+  /** The page of the job on the company's site; undefined when it was applied to on LinkedIn. */
+  readonly address?: string;
   /** The local day it was sent, as yyyy-MM-dd. */
   readonly on: string;
 }

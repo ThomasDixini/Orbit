@@ -3,7 +3,7 @@
     "message": "Orbit: LinkedIn"
   },
   "description": {
-    "message": "Se candidata às vagas que você filtrou no LinkedIn, e escreve e publica os seus posts."
+    "message": "Se candidata a vagas filtradas no LinkedIn ou anunciadas em posts, lá e nos sites das empresas, e publica os seus posts."
   },
   "openOptions": {
     "message": "Predefinições"
@@ -21,7 +21,7 @@
     "message": "Pular"
   },
   "ready": {
-    "message": "Filtre as vagas com a Candidatura simplificada ligada, escolha a predefinição e inicie."
+    "message": "Filtre as vagas, escolha a predefinição e inicie."
   },
   "noPresets": {
     "message": "Primeiro crie uma predefinição, com nome e currículo."
@@ -48,7 +48,7 @@
     "message": "enviada"
   },
   "unconfirmed": {
-    "message": "enviada, mas o LinkedIn não confirmou. Confira à mão"
+    "message": "enviada, mas o site não confirmou. Confira à mão"
   },
   "stopped": {
     "message": "parada"
@@ -57,7 +57,7 @@
     "message": "pergunta nova"
   },
   "answerRefused": {
-    "message": "o LinkedIn recusou"
+    "message": "o site recusou"
   },
   "formDidNotOpen": {
     "message": "o formulário não abriu"
@@ -346,5 +346,107 @@
   },
   "neverMention": {
     "message": "Nomes que nunca entram em um post, um por linha"
+  },
+  "applyingEverywhere": {
+    "message": "Se candidatando às vagas desta lista. As de fora do LinkedIn abrem numa aba própria e voltam para cá."
+  },
+  "applyingWithoutContact": {
+    "message": "Se candidatando só às vagas com Candidatura simplificada: preencha o seu contato nas predefinições para ir também aos sites das empresas."
+  },
+  "applyingHere": {
+    "message": "Se candidatando à vaga na $1..."
+  },
+  "readyHere": {
+    "message": "Escolha a predefinição e inicie para se candidatar a esta vaga."
+  },
+  "needsPerson": {
+    "message": "O site quer saber se você é uma pessoa. Responda aqui na página e a candidatura continua."
+  },
+  "siteEnded": {
+    "message": "Esta candidatura terminou."
+  },
+  "unsupportedSite": {
+    "message": "a extensão não conhece este site"
+  },
+  "signIn": {
+    "message": "o site pede a sua conta. Entre nela uma vez"
+  },
+  "humanCheck": {
+    "message": "ninguém respondeu à verificação de pessoa"
+  },
+  "siteDidNotAnswer": {
+    "message": "a página da vaga não respondeu"
+  },
+  "closed": {
+    "message": "a vaga foi encerrada"
+  },
+  "alreadyApplied": {
+    "message": "você já tinha se candidatado"
+  },
+  "byHandTitle": {
+    "message": "Fazer à mão"
+  },
+  "byHandHelp": {
+    "message": "Vagas de outros sites e de posts que a extensão não conseguiu terminar. Abra cada uma e aperte Feito para ela não voltar."
+  },
+  "openJob": {
+    "message": "Abrir"
+  },
+  "done": {
+    "message": "Feito"
+  },
+  "contactTitle": {
+    "message": "Seu contato"
+  },
+  "contactHelp": {
+    "message": "Só usado nos formulários das empresas: o LinkedIn já tem o seu. Fica neste navegador. Nome, e-mail e telefone são necessários para se candidatar fora do LinkedIn."
+  },
+  "contactName": {
+    "message": "Nome completo"
+  },
+  "contactEmail": {
+    "message": "E-mail"
+  },
+  "contactPhone": {
+    "message": "Celular, com DDD"
+  },
+  "contactCpf": {
+    "message": "CPF"
+  },
+  "contactCep": {
+    "message": "CEP"
+  },
+  "contactState": {
+    "message": "Estado (duas letras)"
+  },
+  "contactLinkedIn": {
+    "message": "Endereço do LinkedIn"
+  },
+  "contactGitHub": {
+    "message": "Endereço do GitHub"
+  },
+  "contactPortfolio": {
+    "message": "Endereço do portfólio"
+  },
+  "acceptsPrivacyTerms": {
+    "message": "Aceito os termos de privacidade que as empresas exigem de todo candidato"
+  },
+  "companySites": {
+    "message": "Me candidatar também nos sites das empresas (InHire, Gupy, Greenhouse, Lever e Ashby)"
+  },
+  "readyPosts": {
+    "message": "Escolha a predefinição e inicie: a extensão desce os posts desta busca e se candidata às vagas que eles anunciam."
+  },
+  "applyingToPosts": {
+    "message": "Descendo os posts desta busca. Cada vaga abre numa aba própria e volta para cá."
+  },
+  "severalJobs": {
+    "message": "o post anuncia várias vagas"
+  },
+  "byEmail": {
+    "message": "o post pede o currículo por e-mail"
+  },
+  "elsewhere": {
+    "message": "presencial ou híbrida em outra cidade"
   }
 }

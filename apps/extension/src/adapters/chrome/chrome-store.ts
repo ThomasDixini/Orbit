@@ -11,6 +11,8 @@ export interface Settings {
   readonly dailyLimit: number;
   /** Stops before each send and waits for the user's click. */
   readonly reviewBeforeSend: boolean;
+  /** Also applies to the jobs LinkedIn sends to the site of the company. */
+  readonly companySites: boolean;
 }
 
 interface Stored {
@@ -19,15 +21,27 @@ interface Stored {
   author: PostAuthor;
   log: readonly LogEntry[];
   newQuestions: readonly string[];
+  /** The jobs already applied to, or that the user settled by hand; no run opens them again. */
+  settled: readonly string[];
+  /** The jobs outside LinkedIn that are now the user's to apply to. */
+  byHand: readonly LogEntry[];
   pending: readonly SentApplication[];
 }
 
 const DEFAULTS: Stored = {
-  settings: { profile: EMPTY_PROFILE, presets: [], dailyLimit: 30, reviewBeforeSend: false },
+  settings: {
+    profile: EMPTY_PROFILE,
+    presets: [],
+    dailyLimit: 30,
+    reviewBeforeSend: false,
+    companySites: true,
+  },
   orbit: { address: 'http://localhost:5050', token: '' },
   author: UNKNOWN_AUTHOR,
   log: [],
   newQuestions: [],
+  settled: [],
+  byHand: [],
   pending: [],
 };
 
@@ -37,6 +51,19 @@ export class ChromeStore implements PendingApplications {
   async read<Key extends keyof Stored>(key: Key): Promise<Stored[Key]> {
     const found = await chrome.storage.local.get({ [key]: DEFAULTS[key] });
     return found[key] as Stored[Key];
+  }
+
+  /**
+   * The settings, with the default of whatever did not exist yet when the user saved them.
+   * @example (await store.settings()).companySites // true
+   */
+  async settings(): Promise<Settings> {
+    const saved = await this.read('settings');
+    return {
+      ...DEFAULTS.settings,
+      ...saved,
+      profile: { ...EMPTY_PROFILE, ...saved.profile },
+    };
   }
 
   /** @example await store.write('newQuestions', []) */

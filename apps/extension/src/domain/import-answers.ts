@@ -1,8 +1,20 @@
+import { Contact } from './contact';
 import { Profile, SalaryExpectation, SavedAnswer, withAnswer } from './profile';
 
 /** The parts used here of `application-answers.json`, the file the job agents keep. */
 interface AnswersFile {
-  readonly contact?: { readonly city?: string };
+  readonly contact?: {
+    readonly city?: string;
+    readonly email?: string;
+    readonly phone?: string;
+    readonly cpf?: string;
+    readonly address?: { readonly cep?: string; readonly state?: string };
+  };
+  readonly links?: {
+    readonly linkedin?: string;
+    readonly github?: string;
+    readonly portfolio?: string;
+  };
   readonly salaryExpectation?: {
     readonly clt: number;
     readonly pj: number;
@@ -24,6 +36,7 @@ export function importAnswers(profile: Profile, written: string): Profile {
     city: file.contact?.city ?? profile.city,
     salary: salaryOf(file) ?? profile.salary,
     yearsOfExperience: { ...profile.yearsOfExperience, ...file.yearsOfExperience },
+    contact: contactOf(file, profile.contact),
   };
   return answers.reduce((filled, saved) => withAnswer(filled, saved), known);
 }
@@ -39,6 +52,20 @@ function parse(written: string): AnswersFile {
 function salaryOf(file: AnswersFile): SalaryExpectation | undefined {
   const pay = file.salaryExpectation;
   return pay && { clt: pay.clt, pj: pay.pj, unknownContract: pay.whenContractTypeIsUnknown };
+}
+
+function contactOf({ contact, links }: AnswersFile, before: Contact): Contact {
+  return {
+    name: before.name,
+    email: contact?.email ?? before.email,
+    phone: contact?.phone ?? before.phone,
+    cpf: contact?.cpf ?? before.cpf,
+    cep: contact?.address?.cep ?? before.cep,
+    state: contact?.address?.state ?? before.state,
+    linkedIn: links?.linkedin ?? before.linkedIn,
+    gitHub: links?.github ?? before.gitHub,
+    portfolio: links?.portfolio ?? before.portfolio,
+  };
 }
 
 function isAnswered(saved: SavedAnswer): boolean {

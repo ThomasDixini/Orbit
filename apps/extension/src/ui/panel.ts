@@ -1,7 +1,8 @@
-import { JobCard, Outcome, RunSummary } from '../domain/outcome';
+import { JobCard, RunSummary } from '../domain/outcome';
 import { Preset } from '../domain/profile';
 import { LogEntry } from '../domain/run-log';
 import { FloatingBox } from './floating-box';
+import { describe } from './outcome-text';
 import { text } from './texts';
 
 const LISTED_JOBS = 5;
@@ -24,12 +25,12 @@ export interface PanelActions {
   openOptions(): void;
 }
 
-/** The box shown over LinkedIn's job search. */
+/** The box shown over LinkedIn's job search and the job pages of the companies. */
 export class Panel extends FloatingBox {
   private decide: (send: boolean) => void = () => undefined;
 
-  constructor(actions: PanelActions) {
-    super('orbit-panel', LAYOUT);
+  constructor(actions: PanelActions, id = 'orbit-panel') {
+    super(id, LAYOUT);
     this.on('start', () => actions.start(this.part<HTMLSelectElement>('preset').value));
     this.on('stop', () => actions.stop());
     this.on('options', () => actions.openOptions());
@@ -43,11 +44,12 @@ export class Panel extends FloatingBox {
     this.stayReachable();
   }
 
-  offer(presets: readonly Preset[]): void {
+  /** Offers the presets; `ready` names the text that says what start does on this page. */
+  offer(presets: readonly Preset[], ready = 'ready'): void {
     const options = presets.map((preset) => new Option(preset.name, preset.id));
     this.part('preset').replaceChildren(...options);
     this.part<HTMLButtonElement>('start').disabled = presets.length === 0;
-    this.say(text(presets.length === 0 ? 'noPresets' : 'ready'));
+    this.say(text(presets.length === 0 ? 'noPresets' : ready));
   }
 
   running(running: boolean): void {
@@ -84,9 +86,4 @@ export class Panel extends FloatingBox {
     const counts = text('summary', String(summary.sent), String(summary.skipped));
     this.say(`${text(summary.stoppedBy)} ${counts}`);
   }
-}
-
-function describe(outcome: Outcome): string {
-  if (outcome.kind !== 'skipped') return text(outcome.kind);
-  return [text(outcome.reason), ...outcome.details].join(' · ');
 }

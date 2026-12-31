@@ -1,7 +1,9 @@
 import { OrbitJobs, SentApplication } from '../../application/record-applications';
+import { hostOf, siteOf } from '../../domain/sites';
 import { callOrbit, OrbitAccess } from './orbit-api';
 
 const MAX_NAME_LENGTH = 80;
+const LINKEDIN_ID = /^li-(\d+)$/;
 
 interface OrbitJob {
   readonly id: string;
@@ -33,23 +35,33 @@ export class HttpOrbitJobs implements OrbitJobs {
 }
 
 function newJob(application: SentApplication): object {
+  const linkedInId = LINKEDIN_ID.exec(application.jobId)?.[1];
   return {
     title: application.title.slice(0, MAX_NAME_LENGTH),
     company: application.company.slice(0, MAX_NAME_LENGTH),
-    source: 'linkedIn',
+    source: linkedInId === undefined ? sourceOf(application.address) : 'linkedIn',
     workMode: workModeOf(application.place),
     requirements: [],
     initialStatus: 'applied',
     on: application.on,
-    url: `https://www.linkedin.com/jobs/view/${application.jobId.replace(/^li-/, '')}`,
+    url:
+      linkedInId === undefined
+        ? application.address
+        : `https://www.linkedin.com/jobs/view/${linkedInId}`,
     notes: notesOf(application),
   };
 }
 
+function sourceOf(address = ''): string {
+  return siteOf(address) === 'Gupy' ? 'gupy' : 'companySite';
+}
+
 /** The agents read the channel and the place from these lines, so they keep the wording of the job applier. */
-function notesOf(application: SentApplication): string {
-  const sent = `Candidatura enviada via Easy Apply em ${application.on} com ${application.resumeName}.`;
-  return `${sent}\nLocal: ${application.place}`;
+function notesOf({ address, on, resumeName, place }: SentApplication): string {
+  const site = address === undefined ? undefined : siteOf(address);
+  const channel =
+    site === undefined ? 'Easy Apply' : `formulário ${site} (${hostOf(address ?? '')})`;
+  return `Candidatura enviada via ${channel} em ${on} com ${resumeName}.\nLocal: ${place}`;
 }
 
 /** LinkedIn writes the work mode after the place and leaves it out of most jobs on site. */

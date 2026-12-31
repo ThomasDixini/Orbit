@@ -6,9 +6,13 @@ export interface FakeJob {
   readonly id: string;
   readonly company: string;
   readonly applied?: boolean;
+  /** The company takes no more applications. */
+  readonly closed?: boolean;
   /** The user began this application before, so the site offers to go on instead of to apply. */
   readonly started?: boolean;
   readonly easyApply?: boolean;
+  /** Where the company takes applications, for a job without Easy Apply. */
+  readonly address?: string;
   readonly pages?: readonly FakeFormPage[];
 }
 
@@ -46,6 +50,16 @@ export class FakeLinkedIn {
     this.showList(0);
   }
 
+  /**
+   * Shows the page a job has of its own, in the place of the search.
+   * @example site.openJobPage({ id: '7', company: 'Acme' })
+   */
+  openJobPage(job: FakeJob): void {
+    this.find('[data-testid=lazy-column]').replaceChildren();
+    document.title = `(3) Dev ${job.id} | ${job.company} | LinkedIn`;
+    this.fillPanel(job);
+  }
+
   private showList(index: number): void {
     const column = this.find('[data-testid=lazy-column]');
     column.replaceChildren(...this.lists[index].map((job) => this.card(job)));
@@ -60,17 +74,28 @@ export class FakeLinkedIn {
     card.setAttribute('componentkey', `job-card-component-ref-${job.id}`);
     card.innerHTML = `<p><span>Selecionada, Dev ${job.id}</span><span aria-hidden="true">Dev ${job.id}</span></p>
       <p>${job.company}</p><p>Brasil (Remoto)</p><p>Visto</p>
-      <p>${job.easyApply === false ? '' : 'Candidatura simplificada'}</p>`;
+      <p>${isEasyApply(job) ? 'Candidatura simplificada' : ''}</p>`;
     card.addEventListener('click', () => this.showJob(job));
     return card;
   }
 
   private showJob(job: FakeJob): void {
     history.replaceState(null, '', `/jobs/search-results/?currentJobId=${job.id}`);
+    this.fillPanel(job);
+  }
+
+  private fillPanel(job: FakeJob): void {
     const panel = this.find('#panel');
     panel.innerHTML = `<div><a href="/jobs/view/${job.id}/">Dev ${job.id}</a></div>`;
     if (job.applied === true || this.sent.some((sent) => sent.id === job.id)) {
       panel.append('Candidatura enviada há 3 dias');
+    } else if (job.closed === true) {
+      panel.append('Não aceita mais candidaturas');
+    } else if (job.address !== undefined) {
+      panel.append(
+        this.button('Salvar', () => undefined),
+        companyLink(job.address),
+      );
     } else {
       panel.append(job.started === true ? this.continueLink(job) : this.applyButton(job));
     }
@@ -174,6 +199,20 @@ export class FakeLinkedIn {
   private find(selector: string): HTMLElement {
     return document.querySelector(selector) as HTMLElement;
   }
+}
+
+function isEasyApply({ easyApply, address }: FakeJob): boolean {
+  return easyApply !== false && address === undefined;
+}
+
+/** LinkedIn sends the candidate through a page that warns about leaving the site. */
+function companyLink(address: string): HTMLElement {
+  const link = document.createElement('a');
+  link.href = `https://www.linkedin.com/safety/go/?url=${encodeURIComponent(address)}&trk=x`;
+  link.target = '_blank';
+  link.setAttribute('aria-label', 'Candidatar-se no site da empresa');
+  link.textContent = 'Candidatar-se';
+  return link;
 }
 
 function fieldsOf(page: FakeFormPage | undefined): string {

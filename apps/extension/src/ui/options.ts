@@ -1,20 +1,25 @@
 import { ChromeStore, Settings } from '../adapters/chrome/chrome-store';
+import { Contact, EMPTY_CONTACT } from '../domain/contact';
 import { importAnswers } from '../domain/import-answers';
 import { importAuthor } from '../domain/import-author';
 import { Preset, Profile, SavedAnswer, withAnswer } from '../domain/profile';
+import { LogEntry } from '../domain/run-log';
+import { withoutJob, withSettled } from '../domain/settled';
 import { parseYears, writeYears } from '../domain/years';
 import { ExtensionMessage } from '../messages';
 import { toPageFile } from './files';
+import { describe } from './outcome-text';
 import { text, translate } from './texts';
 
 const store = new ChromeStore();
+const CONTACT_PARTS = Object.keys(EMPTY_CONTACT) as (keyof Contact)[];
 
 function part<T extends HTMLElement = HTMLInputElement>(id: string): T {
   return document.getElementById(id) as T;
 }
 
 async function change(update: (settings: Settings) => Settings): Promise<void> {
-  await store.write('settings', update(await store.read('settings')));
+  await store.write('settings', update(await store.settings()));
   await draw();
 }
 
@@ -23,7 +28,7 @@ function changeProfile(update: (profile: Profile) => Profile): Promise<void> {
 }
 
 async function draw(): Promise<void> {
-  const { profile, presets, dailyLimit, reviewBeforeSend } = await store.read('settings');
+  const { profile, presets, dailyLimit, reviewBeforeSend, companySites } = await store.settings();
   const [orbit, author] = [await store.read('orbit'), await store.read('author')];
   part('city').value = profile.city;
   part('clt').value = String(profile.salary?.clt ?? '');
@@ -32,13 +37,26 @@ async function draw(): Promise<void> {
   part<HTMLTextAreaElement>('years').value = writeYears(profile.yearsOfExperience);
   part('limit').value = String(dailyLimit);
   part('review').checked = reviewBeforeSend;
+  part('companySites').checked = companySites;
+  CONTACT_PARTS.forEach((name) => (contactField(name).value = profile.contact[name]));
+  part('acceptsPrivacyTerms').checked = profile.acceptsPrivacyTerms;
   part('address').value = orbit.address;
   part<HTMLTextAreaElement>('facts').value = author.facts;
   part<HTMLTextAreaElement>('neverMention').value = author.neverMention.join('\n');
   part('token').placeholder = text(orbit.token === '' ? 'noToken' : 'tokenSaved');
   part('presets').replaceChildren(...presets.map(presetLine));
   part('answers').replaceChildren(...profile.answers.map(answerLine));
+  await drawWhatIsLeft();
+}
+
+/** What the runs left for the user: the questions to answer and the jobs to apply to. */
+async function drawWhatIsLeft(): Promise<void> {
   part('new').replaceChildren(...(await store.read('newQuestions')).map(newQuestionLine));
+  part('byHand').replaceChildren(...[...(await store.read('byHand'))].reverse().map(byHandLine));
+}
+
+function contactField(name: keyof Contact): HTMLInputElement {
+  return part(`contact-${name}`);
 }
 
 function line(label: string, ...controls: HTMLElement[]): HTMLElement {
@@ -73,6 +91,22 @@ function answerLine(saved: SavedAnswer): HTMLElement {
       answers: profile.answers.filter((other) => other.question !== saved.question),
     }));
   return line(`${saved.question} → ${saved.answer}`, button('remove', remove));
+}
+
+/** A job the user applies to by hand; once done, no run comes back to it. */
+function byHandLine({ job, outcome }: LogEntry): HTMLElement {
+  const link = document.createElement('a');
+  link.href = job.address ?? '';
+  link.target = '_blank';
+  link.rel = 'noreferrer';
+  link.textContent = text('openJob');
+  const done = async () => {
+    await store.write('settled', withSettled(await store.read('settled'), job));
+    await store.write('byHand', withoutJob(await store.read('byHand'), job.id));
+    await draw();
+  };
+  const words = `${job.title} · ${job.company}: ${describe(outcome)}`;
+  return line(words, link, button('done', done));
 }
 
 function newQuestionLine(question: string): HTMLElement {
@@ -129,10 +163,18 @@ async function saveProfile(): Promise<void> {
   say('saved');
 }
 
+async function saveContact(): Promise<void> {
+  const written = CONTACT_PARTS.map((name) => [name, contactField(name).value.trim()]);
+  const contact = Object.fromEntries(written) as unknown as Contact;
+  const acceptsPrivacyTerms = part('acceptsPrivacyTerms').checked;
+  await changeProfile((profile) => ({ ...profile, contact, acceptsPrivacyTerms }));
+  say('saved');
+}
+
 async function saveRun(): Promise<void> {
   const dailyLimit = Math.max(1, Math.floor(Number(part('limit').value) || 1));
-  const reviewBeforeSend = part('review').checked;
-  await change((settings) => ({ ...settings, dailyLimit, reviewBeforeSend }));
+  const [reviewBeforeSend, companySites] = [part('review').checked, part('companySites').checked];
+  await change((settings) => ({ ...settings, dailyLimit, reviewBeforeSend, companySites }));
   say('saved');
 }
 
@@ -174,6 +216,7 @@ function onSubmit(id: string, act: () => Promise<void>): void {
 translate(document);
 onSubmit('presetForm', addPreset);
 onSubmit('profileForm', saveProfile);
+onSubmit('contactForm', saveContact);
 onSubmit('runForm', saveRun);
 onSubmit('orbitForm', saveOrbit);
 onSubmit('authorForm', saveAuthor);

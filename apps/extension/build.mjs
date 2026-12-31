@@ -9,6 +9,7 @@ await build({
     background: 'src/background.ts',
     content: 'src/content.ts',
     'page-world': 'src/page-world.ts',
+    site: 'src/site.ts',
     options: 'src/ui/options.ts',
   },
   bundle: true,

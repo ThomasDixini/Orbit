@@ -1,5 +1,5 @@
-import { JobCard, Outcome } from '../domain/outcome';
-import { Preset, Resume } from '../domain/profile';
+import { JobCard, Outcome, SkipReason } from '../domain/outcome';
+import { Preset, Profile, Resume } from '../domain/profile';
 import { Question } from '../domain/question';
 
 /** The jobs the user filtered, one at a time. */
@@ -24,17 +24,50 @@ export interface Advance {
 
 /** The application form of the open job. */
 export interface ApplicationForm {
-  /** Opens the form of this job; false when it did not open or belongs to another job. */
-  open(job: JobCard): Promise<boolean>;
-  read(): FormPage;
+  /** Opens the form of this job; answers why it is not there, or undefined when it is. */
+  open(job: JobCard): Promise<SkipReason | undefined>;
+  read(): Promise<FormPage>;
   answer(question: Question, answer: string): Promise<void>;
   attach(resume: Resume): Promise<boolean>;
   /** Goes to the next page. */
   advance(): Promise<Advance>;
-  /** Sends the application; answers whether the site confirmed it. */
-  send(): Promise<boolean>;
+  /** Sends the application; undefined when the site answers with more questions instead of an end. */
+  send(): Promise<Outcome | undefined>;
   /** Closes what is open, without saving a draft. */
   close(): Promise<void>;
+}
+
+/** Applies to the job whose page is open. */
+export interface FormApplier {
+  execute(job: JobCard, preset: Preset, profile: Profile): Promise<Outcome>;
+}
+
+/** An application that ended, with the job as its own page describes it. */
+export interface Application {
+  readonly job: JobCard;
+  readonly outcome: Outcome;
+}
+
+/** Applies to one job, wherever its form is. */
+export interface JobApplier {
+  execute(job: JobCard, preset: Preset, profile: Profile): Promise<Application>;
+}
+
+/** The applications done on another page, which the background opens and closes. */
+export interface Errands {
+  /** Opens the job's own page and hands the application over to it. */
+  begin(job: JobCard, preset: Preset): Promise<void>;
+  /** How it ended, or undefined while it goes on. With `stopping`, the page is told to give up. */
+  news(stopping: boolean): Promise<ErrandNews | undefined>;
+}
+
+/** How an application on another page ended. The job is missing when that page was lost. */
+export type ErrandNews = Pick<Application, 'outcome'> & Partial<Pick<Application, 'job'>>;
+
+/** Finds out where a shortened link leads. */
+export interface LinkTracer {
+  /** The address behind a short link; any other address, or one that does not answer, comes back as it is. */
+  follow(address: string): Promise<string>;
 }
 
 /** The user's say before an application goes out, when they asked to review each one. */

@@ -39,9 +39,17 @@ async function setUp(options: Page): Promise<void> {
 }
 
 async function run(search: Page): Promise<void> {
-  await search.locator('#start').click();
-  await expect(search.locator('#stop')).toBeVisible();
-  await expect(search.locator('#start')).toBeVisible({ timeout: 40_000 });
+  await search.locator('#orbit-panel #start').click();
+  await expect(search.locator('#orbit-panel #stop')).toBeVisible();
+  await expect(search.locator('#orbit-panel #start')).toBeVisible({ timeout: 40_000 });
+}
+
+/** Runs with the user looking at the one application that is filled, and pressing this button. */
+async function runDeciding(search: Page, button: string): Promise<void> {
+  await search.reload();
+  await search.locator('#orbit-panel #start').click();
+  await search.locator(`#orbit-panel ${button}`).click();
+  await expect(search.locator('#orbit-panel #start')).toBeVisible({ timeout: 40_000 });
 }
 
 const sent = (search: Page) => search.evaluate(() => window.site.sent);
@@ -64,12 +72,11 @@ test('applies to the filtered jobs, learns a new question and sends only what th
   await expect(options.locator('#answers')).toContainText('Usa Kafka?');
   await options.locator('#review').check();
   await options.locator('#runForm button').click();
-  await search.reload();
-  await search.locator('#start').click();
-  await search.locator('#skip').click();
-  await search.locator('#send').click();
-  await expect(search.locator('#start')).toBeVisible({ timeout: 40_000 });
+  await runDeciding(search, '#skip');
+  expect(await sent(search)).toEqual([]);
 
+  // The first job was applied to before, so only the one that was skipped comes back.
+  await runDeciding(search, '#send');
   expect(await sent(search)).toEqual([{ id: '2', answers: ['cv.pdf', 'No'] }]);
 });
 
@@ -78,17 +85,17 @@ test('shows the panel only in the job search and asks to reload the page after a
   await setUp(options);
   const search = await browser.newPage();
   await search.goto(SEARCH);
-  await expect(search.locator('#start')).toBeVisible();
+  await expect(search.locator('#orbit-panel #start')).toBeVisible();
 
   await search.evaluate(() => history.pushState(null, '', '/feed/'));
-  await expect(search.locator('#start')).toBeHidden();
+  await expect(search.locator('#orbit-panel #start')).toBeHidden();
   await search.evaluate(() => history.back());
-  await expect(search.locator('#start')).toBeVisible();
+  await expect(search.locator('#orbit-panel #start')).toBeVisible();
 
   // Updating the extension leaves the panel of an open page behind, cut off from the extension.
   await options.evaluate(() => chrome.runtime.reload()).catch(() => undefined);
-  await search.locator('#start').click();
+  await search.locator('#orbit-panel #start').click();
 
   await expect(search.locator('#orbit-panel #status')).toHaveText(/recarregue|reload/i);
-  await expect(search.locator('#start')).toBeVisible();
+  await expect(search.locator('#orbit-panel #start')).toBeVisible();
 });

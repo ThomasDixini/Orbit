@@ -1,7 +1,7 @@
 import { PostWindow } from '../../application/post-ports';
 import { PageFile } from '../../domain/page-file';
-import { all, textOf, waitFor } from './dom';
-import { offerFile } from './file-handoff';
+import { all, textOf, waitFor } from '../page/dom';
+import { offerFile } from '../page/file-handoff';
 import { pickMoment } from './schedule-picker';
 
 const START = 'draft-text-replaceable-component';
