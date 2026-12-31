@@ -84,11 +84,12 @@ describe('LinkedInForm', () => {
     const list = '<select id="level"><option>A1</option><option>B2</option></select>';
     document.body.innerHTML = `<dialog open>${list}<input type="checkbox" id="terms"></dialog>`;
     const form = new LinkedInForm(WAITS);
-    const [level, terms] = form.read().questions;
+    const [level, terms] = (await form.read()).questions;
 
     await form.answer(level, 'B2');
     await form.answer(terms, 'yes');
 
-    expect(form.read().questions.map((question) => question.current)).toEqual(['B2', 'yes']);
+    const { questions } = await form.read();
+    expect(questions.map((question) => question.current)).toEqual(['B2', 'yes']);
   });
 });

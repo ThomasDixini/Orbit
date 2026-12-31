@@ -58,6 +58,28 @@ describe('HttpOrbitJobs', () => {
   });
 
   it.each([
+    ['li-7', 'https://jobs.lever.co/acme/1', 'linkedIn', 'https://www.linkedin.com/jobs/view/7'],
+    ['web-1', 'https://jobs.lever.co/acme/1', 'companySite', 'https://jobs.lever.co/acme/1'],
+    ['gupy-9', 'https://acme.gupy.io/jobs/9', 'gupy', 'https://acme.gupy.io/jobs/9'],
+  ])('says where %s was applied to at %s', async (jobId, address, source, url) => {
+    await orbit.create({ ...APPLICATION, jobId, address });
+
+    const job = JSON.parse(server.calls[0].init.body as string);
+    expect(job).toMatchObject({ source, url });
+    expect(job.notes).toMatch(
+      /^Candidatura enviada via formulário (Lever|Gupy) \([a-z.]+\) em 2026/,
+    );
+  });
+
+  it('counts a job applied to on its own LinkedIn page as Easy Apply', async () => {
+    const address = 'https://www.linkedin.com/jobs/view/7/';
+
+    await orbit.create({ ...APPLICATION, jobId: 'li-7', address });
+
+    expect(JSON.parse(server.calls[0].init.body as string).notes).toContain('via Easy Apply em');
+  });
+
+  it.each([
     ['Brasil (Remoto)', 'remote'],
     ['São Paulo, SP', 'onSite'],
   ])('reads the work mode of "%s"', async (place, workMode) => {

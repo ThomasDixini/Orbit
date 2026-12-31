@@ -25,6 +25,14 @@ describe('run log', () => {
     expect(sentOn(log, '2026-12-28')).toBe(2);
   });
 
+  it('keeps one entry of a job for each day', () => {
+    const before = [entry(skipped('newQuestions')), entry({ kind: 'sent' }, '2026-12-27')];
+
+    const log = withEntry(before, entry({ kind: 'sent' }));
+
+    expect(log).toEqual([entry({ kind: 'sent' }, '2026-12-27'), entry({ kind: 'sent' })]);
+  });
+
   it('keeps the last 500 entries', () => {
     const full = Array.from({ length: 500 }, () => entry({ kind: 'sent' }, 'old'));
 

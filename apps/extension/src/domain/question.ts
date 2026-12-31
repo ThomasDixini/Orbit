@@ -1,5 +1,8 @@
-/** How a question takes its answer: typed, picked from a list, or ticked. */
-export type QuestionKind = 'text' | 'choice' | 'checkbox';
+/**
+ * How a question takes its answer: typed, picked from a list, several picked from a list, ticked, or picked from what a
+ * search of the site finds.
+ */
+export type QuestionKind = 'text' | 'choice' | 'choices' | 'checkbox' | 'search';
 
 /** One question of an application form, as the candidate reads it. */
 export interface Question {
@@ -12,4 +15,6 @@ export interface Question {
   readonly options: readonly string[];
   /** What the site already filled in; empty when nothing. */
   readonly current: string;
+  /** The part of the user's name a field takes, when the page says so and its label does not. */
+  readonly namePart?: 'given' | 'family';
 }

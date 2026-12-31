@@ -3,7 +3,7 @@ import { PublishPost } from '../../application/publish-post';
 import { PageFile } from '../../domain/page-file';
 import { ReadyPost } from '../../domain/post';
 import { FakeLinkedInFeed, FeedQuirks } from '../../testing/fake-linkedin-feed';
-import { ATTACH_EVENT } from './file-handoff';
+import { ATTACH_EVENT } from '../page/file-handoff';
 import { LinkedInPostWindow } from './linkedin-post-window';
 
 const WAITS = { window: 400, upload: 400 };

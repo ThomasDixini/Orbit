@@ -29,9 +29,11 @@ export function sentOn(log: readonly LogEntry[], day: string): number {
 }
 
 /**
- * Adds an entry and lets the oldest ones go.
+ * Adds an entry, in place of one of the same job on the same day, and lets the oldest ones go. An application on a
+ * company's site is told by both that site's page and the list it came from, and counts once.
  * @example withEntry([], entry).length // 1
  */
 export function withEntry(log: readonly LogEntry[], entry: LogEntry): readonly LogEntry[] {
-  return [...log, entry].slice(-MAX_ENTRIES);
+  const others = log.filter((kept) => kept.job.id !== entry.job.id || kept.on !== entry.on);
+  return [...others, entry].slice(-MAX_ENTRIES);
 }

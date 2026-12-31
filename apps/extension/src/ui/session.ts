@@ -1,4 +1,4 @@
-import { waitFor } from '../adapters/linkedin/dom';
+import { waitFor } from '../adapters/page/dom';
 import { RunControl, SendApproval } from '../application/ports';
 import { JobCard } from '../domain/outcome';
 

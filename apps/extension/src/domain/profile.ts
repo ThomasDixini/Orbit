@@ -1,3 +1,5 @@
+import { Contact, EMPTY_CONTACT } from './contact';
+
 /** An answer the user gave once, used whenever the same question shows up. */
 export interface SavedAnswer {
   readonly question: string;
@@ -17,6 +19,9 @@ export interface Profile {
   readonly salary?: SalaryExpectation;
   readonly yearsOfExperience: Readonly<Record<string, number>>;
   readonly answers: readonly SavedAnswer[];
+  readonly contact: Contact;
+  /** The user agrees to the privacy terms a company asks every candidate to accept. */
+  readonly acceptsPrivacyTerms: boolean;
 }
 
 /** A resume PDF kept in the extension. */
@@ -32,7 +37,13 @@ export interface Preset {
   readonly resume: Resume;
 }
 
-export const EMPTY_PROFILE: Profile = { city: '', yearsOfExperience: {}, answers: [] };
+export const EMPTY_PROFILE: Profile = {
+  city: '',
+  yearsOfExperience: {},
+  answers: [],
+  contact: EMPTY_CONTACT,
+  acceptsPrivacyTerms: false,
+};
 
 /**
  * Keeps an answer, in place of an earlier one to the same question.

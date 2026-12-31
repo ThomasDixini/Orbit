@@ -1,4 +1,4 @@
-import { ATTACH_EVENT, toFile } from './adapters/linkedin/file-handoff';
+import { ATTACH_EVENT, pickFile } from './adapters/page/file-handoff';
 import { PageFile } from './domain/page-file';
 
 const OFFER_LASTS_MS = 5000;
@@ -11,13 +11,6 @@ function restorePicker(): void {
   HTMLInputElement.prototype.click = openPicker;
 }
 
-function pick(field: HTMLInputElement, file: PageFile): void {
-  const picked = new DataTransfer();
-  picked.items.add(toFile(file));
-  field.files = picked.files;
-  field.dispatchEvent(new Event('change', { bubbles: true }));
-}
-
 /**
  * Answers the next file picker the page opens with a file, instead of showing the picker. Runs inside the
  * page, because LinkedIn creates its file field only at the click and opens it from its own code.
@@ -27,7 +20,7 @@ function answerNextPicker(file: PageFile): void {
   HTMLInputElement.prototype.click = function (this: HTMLInputElement) {
     if (this.type !== 'file') return openPicker.call(this);
     restorePicker();
-    pick(this, file);
+    pickFile(this, file);
   };
   offerEnd = setTimeout(restorePicker, OFFER_LASTS_MS);
 }

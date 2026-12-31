@@ -3,7 +3,7 @@
     "message": "Orbit: LinkedIn"
   },
   "description": {
-    "message": "Applies to the LinkedIn jobs you filtered, and writes and publishes your posts."
+    "message": "Applies to jobs you filtered on LinkedIn or found in posts, there and on company sites, and writes and publishes your posts."
   },
   "openOptions": {
     "message": "Presets"
@@ -21,7 +21,7 @@
     "message": "Skip"
   },
   "ready": {
-    "message": "Filter the jobs with Easy Apply on, pick a preset and start."
+    "message": "Filter the jobs, choose the preset and start."
   },
   "noPresets": {
     "message": "Create a preset first, with a name and a resume."
@@ -48,7 +48,7 @@
     "message": "sent"
   },
   "unconfirmed": {
-    "message": "sent, but LinkedIn did not confirm. Check it by hand"
+    "message": "sent, but the site did not confirm it. Check it by hand"
   },
   "stopped": {
     "message": "stopped"
@@ -57,7 +57,7 @@
     "message": "new question"
   },
   "answerRefused": {
-    "message": "LinkedIn refused"
+    "message": "the site refused"
   },
   "formDidNotOpen": {
     "message": "the form did not open"
@@ -346,5 +346,107 @@
   },
   "neverMention": {
     "message": "Names that never go in a post, one per line"
+  },
+  "applyingEverywhere": {
+    "message": "Applying to the jobs of this list. The ones outside LinkedIn open in a tab of their own and come back here."
+  },
+  "applyingWithoutContact": {
+    "message": "Applying only to the Easy Apply jobs: fill in your contact in the presets to apply on the sites of the companies too."
+  },
+  "applyingHere": {
+    "message": "Applying to the job at $1..."
+  },
+  "readyHere": {
+    "message": "Choose the preset and start to apply to this job."
+  },
+  "needsPerson": {
+    "message": "The site wants to know that you are a person. Answer it here and the application goes on."
+  },
+  "siteEnded": {
+    "message": "This application is over."
+  },
+  "unsupportedSite": {
+    "message": "the extension does not know this site"
+  },
+  "signIn": {
+    "message": "the site asks for your account. Sign in there once"
+  },
+  "humanCheck": {
+    "message": "nobody answered the check for people"
+  },
+  "siteDidNotAnswer": {
+    "message": "the page of the job did not answer"
+  },
+  "closed": {
+    "message": "the job is closed"
+  },
+  "alreadyApplied": {
+    "message": "you had already applied"
+  },
+  "byHandTitle": {
+    "message": "Apply by hand"
+  },
+  "byHandHelp": {
+    "message": "Jobs outside LinkedIn's search that the extension could not finish. Open each one, and press Done so it does not come back."
+  },
+  "openJob": {
+    "message": "Open"
+  },
+  "done": {
+    "message": "Done"
+  },
+  "contactTitle": {
+    "message": "Your contact"
+  },
+  "contactHelp": {
+    "message": "Only used on the forms of the companies: LinkedIn already has it. It stays in this browser. Name, e-mail and phone are needed to apply outside LinkedIn."
+  },
+  "contactName": {
+    "message": "Full name"
+  },
+  "contactEmail": {
+    "message": "E-mail"
+  },
+  "contactPhone": {
+    "message": "Phone, with area code"
+  },
+  "contactCpf": {
+    "message": "CPF"
+  },
+  "contactCep": {
+    "message": "Postal code (CEP)"
+  },
+  "contactState": {
+    "message": "State (two letters)"
+  },
+  "contactLinkedIn": {
+    "message": "LinkedIn address"
+  },
+  "contactGitHub": {
+    "message": "GitHub address"
+  },
+  "contactPortfolio": {
+    "message": "Portfolio address"
+  },
+  "acceptsPrivacyTerms": {
+    "message": "I accept the privacy terms the companies require from every candidate"
+  },
+  "companySites": {
+    "message": "Also apply on the sites of the companies (InHire, Gupy, Greenhouse, Lever and Ashby)"
+  },
+  "readyPosts": {
+    "message": "Choose the preset and start: the extension goes down the posts of this search and applies to the jobs they announce."
+  },
+  "applyingToPosts": {
+    "message": "Going down the posts of this search. Each job opens in a tab of its own and comes back here."
+  },
+  "severalJobs": {
+    "message": "the post announces several jobs"
+  },
+  "byEmail": {
+    "message": "the post asks for the resume by e-mail"
+  },
+  "elsewhere": {
+    "message": "on site or hybrid in another city"
   }
 }

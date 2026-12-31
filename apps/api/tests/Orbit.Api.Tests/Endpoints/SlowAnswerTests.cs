@@ -50,9 +50,16 @@ public sealed class SlowAnswerTests
         await Should.ThrowAsync<OperationCanceledException>(EventsAsync(
             async token =>
             {
-                using var registration = token.Register(stopped.SetResult);
-                await Task.Delay(Timeout.Infinite, token);
-                return "";
+                // Not token.Register: the work can end, and drop what it registered, before its turn to be told.
+                try
+                {
+                    await Task.Delay(Timeout.Infinite, token);
+                    return "";
+                }
+                finally
+                {
+                    stopped.SetResult();
+                }
             },
             caller.Token));
 

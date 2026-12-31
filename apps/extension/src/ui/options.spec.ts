@@ -1,7 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Settings } from '../adapters/chrome/chrome-store';
+import { skipped } from '../domain/outcome';
 import { FakeChrome } from '../testing/fake-chrome';
+import { jobCard } from '../testing/fakes';
 
 const PAGE = readFileSync('public/options.html', 'utf-8');
 let browser: FakeChrome;
@@ -69,6 +71,38 @@ describe('options page', () => {
 
     await vi.waitFor(() => expect(settings()).toMatchObject({ dailyLimit: 12 }));
     expect(settings().reviewBeforeSend).toBe(true);
+  });
+
+  it('saves the contact and what the user accepts outside LinkedIn', async () => {
+    part('contact-name').value = ' Ana Souza ';
+    part('contact-phone').value = '(11) 99999-0000';
+    part('acceptsPrivacyTerms').checked = true;
+    submit('contactForm');
+    await vi.waitFor(() => expect(settings()?.profile.contact.name).toBe('Ana Souza'));
+    expect(settings().profile).toMatchObject({
+      contact: { phone: '(11) 99999-0000', email: '' },
+      acceptsPrivacyTerms: true,
+    });
+
+    part('companySites').checked = false;
+    submit('runForm');
+
+    await vi.waitFor(() => expect(settings().companySites).toBe(false));
+  });
+
+  it('lists the jobs to apply to by hand and settles the ones that are done', async () => {
+    const job = { ...jobCard('1'), address: 'https://careers.acme.com/1' };
+    const outcome = skipped('unsupportedSite', ['careers.acme.com']);
+    await browser.storage.local.set({ byHand: [{ job, outcome, on: '2026-12-30' }] });
+    submit('runForm');
+    await vi.waitFor(() => expect(part('byHand').children).toHaveLength(1));
+    expect(part('byHand').textContent).toContain('Acme: unsupportedSite · careers.acme.com');
+    expect(part('byHand').querySelector('a')!.href).toBe(job.address);
+
+    part('byHand').querySelector('button')!.click();
+
+    await vi.waitFor(() => expect(part('byHand').children).toHaveLength(0));
+    expect(browser.kept['settled']).toEqual(['1', 'careers.acme.com/1']);
   });
 
   it('turns a new question into a saved answer', async () => {

@@ -31,6 +31,12 @@
       </section>
 
       <section>
+        <h2 data-text="byHandTitle"></h2>
+        <p data-text="byHandHelp"></p>
+        <ul id="byHand"></ul>
+      </section>
+
+      <section>
         <h2 data-text="profileTitle"></h2>
         <label
           ><span data-text="import"></span><input id="import" type="file" accept="application/json"
@@ -52,11 +58,60 @@
       </section>
 
       <section>
+        <h2 data-text="contactTitle"></h2>
+        <p data-text="contactHelp"></p>
+        <form id="contactForm">
+          <label
+            ><span data-text="contactName"></span><input id="contact-name" autocomplete="name"
+          /></label>
+          <label
+            ><span data-text="contactEmail"></span
+            ><input id="contact-email" type="email" autocomplete="email"
+          /></label>
+          <label
+            ><span data-text="contactPhone"></span
+            ><input id="contact-phone" type="tel" autocomplete="tel"
+          /></label>
+          <label
+            ><span data-text="contactCpf"></span><input id="contact-cpf" autocomplete="off"
+          /></label>
+          <label
+            ><span data-text="contactCep"></span><input id="contact-cep" autocomplete="postal-code"
+          /></label>
+          <label
+            ><span data-text="contactState"></span
+            ><input id="contact-state" autocomplete="address-level1"
+          /></label>
+          <label
+            ><span data-text="contactLinkedIn"></span
+            ><input id="contact-linkedIn" type="url" autocomplete="off"
+          /></label>
+          <label
+            ><span data-text="contactGitHub"></span
+            ><input id="contact-gitHub" type="url" autocomplete="off"
+          /></label>
+          <label
+            ><span data-text="contactPortfolio"></span
+            ><input id="contact-portfolio" type="url" autocomplete="off"
+          /></label>
+          <label class="tick"
+            ><input id="acceptsPrivacyTerms" type="checkbox" /><span
+              data-text="acceptsPrivacyTerms"
+            ></span
+          ></label>
+          <button data-text="save"></button>
+        </form>
+      </section>
+
+      <section>
         <h2 data-text="runTitle"></h2>
         <form id="runForm">
           <label><span data-text="limit"></span><input id="limit" type="number" min="1" /></label>
           <label class="tick"
             ><input id="review" type="checkbox" /><span data-text="review"></span
+          ></label>
+          <label class="tick"
+            ><input id="companySites" type="checkbox" /><span data-text="companySites"></span
           ></label>
           <button data-text="save"></button>
         </form>

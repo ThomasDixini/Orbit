@@ -1,7 +1,9 @@
 import {
   Advance,
+  Application,
   ApplicationForm,
   FormPage,
+  JobApplier,
   JobList,
   RunControl,
   RunJournal,
@@ -12,7 +14,7 @@ import {
   PendingApplications,
   SentApplication,
 } from '../application/record-applications';
-import { JobCard, Outcome } from '../domain/outcome';
+import { JobCard, Outcome, SkipReason } from '../domain/outcome';
 import { Preset, Profile, Resume } from '../domain/profile';
 import { Question } from '../domain/question';
 
@@ -27,6 +29,18 @@ export const PROFILE: Profile = {
   salary: { clt: 5000, pj: 7000, unknownContract: 6000 },
   yearsOfExperience: { 'C#': 4, '.NET': 3, 'ASP.NET Core': 2, React: 1 },
   answers: [{ question: 'Aceita viajar?', answer: 'Sim, sem problema' }],
+  contact: {
+    name: 'Ana Souza Lima',
+    email: 'ana@example.com',
+    phone: '(11) 99999-0000',
+    cpf: '000.000.000-00',
+    cep: '01000-000',
+    state: 'SP',
+    linkedIn: 'https://www.linkedin.com/in/ana-example',
+    gitHub: 'https://github.com/ana-example',
+    portfolio: '',
+  },
+  acceptsPrivacyTerms: true,
 };
 
 export function question(changes: Partial<Question> = {}): Question {
@@ -45,27 +59,33 @@ export function formPage(changes: Partial<FormPage> = {}): FormPage {
 export class FakeForm implements ApplicationForm {
   readonly answered: string[] = [];
   readonly attached: string[] = [];
-  opens = true;
-  confirms = true;
+  obstacle: SkipReason | undefined;
+  /** How each send ends, in order; the last one stays. */
+  endings: (Outcome | undefined)[] = [{ kind: 'sent' }];
   attaches = true;
   refuses: readonly string[] = [];
+  /** The questions that show up on the page after the first answer. */
+  adds: Question[] = [];
   sends = 0;
   closes = 0;
+  private readonly shownToo: Question[] = [];
   private page = 0;
 
   constructor(private readonly pages: readonly FormPage[]) {}
 
-  async open(): Promise<boolean> {
+  async open(): Promise<SkipReason | undefined> {
     this.page = 0;
-    return this.opens;
+    return this.obstacle;
   }
 
-  read(): FormPage {
-    return this.pages[Math.min(this.page, this.pages.length - 1)];
+  async read(): Promise<FormPage> {
+    const page = this.pages[Math.min(this.page, this.pages.length - 1)];
+    return { ...page, questions: [...page.questions, ...this.shownToo] };
   }
 
   async answer(asked: Question, answer: string): Promise<void> {
     this.answered.push(`${asked.label} ${answer}`);
+    this.shownToo.push(...this.adds.splice(0));
   }
 
   async attach(resume: Resume): Promise<boolean> {
@@ -79,9 +99,10 @@ export class FakeForm implements ApplicationForm {
     return { moved, refused: this.refuses };
   }
 
-  async send(): Promise<boolean> {
+  async send(): Promise<Outcome | undefined> {
     this.sends += 1;
-    return this.confirms;
+    this.page += 1;
+    return this.endings.length > 1 ? this.endings.shift() : this.endings[0];
   }
 
   async close(): Promise<void> {
@@ -113,6 +134,18 @@ export class FakeJobList implements JobList {
 
   async next(): Promise<JobCard | undefined> {
     return this.waiting.shift();
+  }
+}
+
+/** A job applier that ends every application the same way. */
+export class FakeApplier implements JobApplier {
+  readonly jobs: string[] = [];
+
+  constructor(private readonly outcome: Outcome = { kind: 'sent' }) {}
+
+  async execute(job: JobCard): Promise<Application> {
+    this.jobs.push(job.id);
+    return { job, outcome: this.outcome };
   }
 }
 

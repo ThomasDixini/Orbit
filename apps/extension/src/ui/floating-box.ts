@@ -19,7 +19,7 @@ const STYLE = `
   [hidden] { display: none !important; }
 </style>`;
 
-/** A box of Orbit's shown over LinkedIn. Its own shadow root keeps LinkedIn's styles out. */
+/** A box of Orbit's shown over a site. Its own shadow root keeps the styles of the site out. */
 export class FloatingBox {
   protected readonly host = document.createElement('div');
   private readonly root = this.host.attachShadow({ mode: 'open' });

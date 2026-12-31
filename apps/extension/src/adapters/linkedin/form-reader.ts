@@ -1,5 +1,5 @@
 import { Question } from '../../domain/question';
-import { all, textOf } from './dom';
+import { all, textOf } from '../page/dom';
 
 type Field = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 

@@ -1,11 +1,11 @@
 import { Advance, ApplicationForm, FormPage } from '../../application/ports';
-import { JobCard } from '../../domain/outcome';
+import { JobCard, Outcome, SkipReason } from '../../domain/outcome';
 import { Resume } from '../../domain/profile';
 import { Question } from '../../domain/question';
 import { plain } from '../../domain/text';
-import { all, buttonNamed, sleep, textOf, waitFor, writeValue } from './dom';
+import { all, buttonNamed, sleep, textOf, waitFor, writeValue } from '../page/dom';
 import { optionText, radiosNamed, readQuestions, readRefusals, RESUMES } from './form-reader';
-import { offerFile } from './file-handoff';
+import { offerFile } from '../page/file-handoff';
 
 const APPLY_BUTTON =
   'button[aria-label*="candidatura simplificada" i],button[aria-label*="easy apply" i]';
@@ -33,9 +33,9 @@ export class LinkedInForm implements ApplicationForm {
   /** The answer to "save this application?" when the form is closed. */
   private leaveBy = DISCARD;
 
-  constructor(private readonly waits: FormWaits = DEFAULT_WAITS) {}
+  constructor(protected readonly waits: FormWaits = DEFAULT_WAITS) {}
 
-  async open(job: JobCard): Promise<boolean> {
+  async open(job: JobCard): Promise<SkipReason | undefined> {
     const button = await waitFor(() => applyControl(job.id), this.waits.long);
     // An application the user had started is theirs: leaving it must not throw their answers away.
     this.leaveBy = button?.matches('a') ? SAVE : DISCARD;
@@ -44,12 +44,11 @@ export class LinkedInForm implements ApplicationForm {
       button &&
       (await waitFor(() => (this.hasForm() ? this.dialog() : undefined), this.waits.long));
     // The side panel may still show the job before: its form must never get this job's application.
-    return (
-      dialog !== undefined && plain(textOf(dialog.querySelector('h2'))).includes(plain(job.company))
-    );
+    const title = plain(textOf(dialog?.querySelector('h2')));
+    return title !== '' && title.includes(plain(job.company)) ? undefined : 'formDidNotOpen';
   }
 
-  read(): FormPage {
+  async read(): Promise<FormPage> {
     const dialog = this.requireDialog();
     return {
       questions: readQuestions(dialog),
@@ -93,11 +92,12 @@ export class LinkedInForm implements ApplicationForm {
     return { moved, refused: moved ? [] : this.refusals() };
   }
 
-  async send(): Promise<boolean> {
+  async send(): Promise<Outcome> {
     const before = this.confirmations();
     buttonNamed(this.requireDialog(), SEND)?.click();
     const confirmed = () => this.confirmations() > before || undefined;
-    return (await waitFor(confirmed, this.waits.long)) === true;
+    const sent = (await waitFor(confirmed, this.waits.long)) === true;
+    return { kind: sent ? 'sent' : 'unconfirmed' };
   }
 
   async close(): Promise<void> {
@@ -179,7 +179,7 @@ export class LinkedInForm implements ApplicationForm {
 }
 
 /** The button that opens the job's form, or the link LinkedIn puts in its place once an application was started. */
-function applyControl(jobId: string): HTMLElement | undefined {
+export function applyControl(jobId: string): HTMLElement | undefined {
   const started = `a[href*="/jobs/view/${jobId}/apply"]`;
   return document.querySelector<HTMLElement>(`${APPLY_BUTTON},${started}`) ?? undefined;
 }
